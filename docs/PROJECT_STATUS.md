@@ -76,9 +76,10 @@ v3.10.1 (2026-11-23) tradability 收口包（P-022：紧凑缓存/零拷贝/work
 v3.11.0 (2026-11-24) tradability 内存第二阶（P-023：name npz + worker 日期分片；M-2 171.5 MB / M-3 618.6 MB） [x]
 v3.11.1 (2026-11-24) stock_return 百分数契约口径修正（P-025：unit-aware 一致性检查；误告警 2,387,218 → 15 格） [x]
 v3.11.2 (2026-11-24) 内生性 τ 披露字段（P-027 Stage 0b：weights_version/effective_weights/阶段回退 + E5 experimental） [x]
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ← 当前在 v3.11.2
+v3.11.3 (2026-12-01) Claude 评审遗留收口（P-031：AET 可估计契约 / OOS 中性化 / 文档漂移） [x]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ← 当前在 v3.11.3
 v3.4.x (候选)     非生产路径解耦器数值修复 — ❌ 不修复 (ADR-043 已弃用)          [—]
-v3.5.x (远期)     内生性-溢价诊断交互                                           [ ]
+v3.5.x (远期)     内生性-溢价诊断交互 — ❌ 不实现 (P-027 Stage 1 G1/G2/G3 全失败)   [—]
 ```
 
 > **v3.8.1 spec 状态（2026-11-20）**: **全 10 步完成（含步骤 10 审计复审）** — TDD 实施 8 文件白名单 + 21 例（19 + 2），全量 `pytest -q` **2047 passed / 15 skipped / 0 failed**（步骤 9: 808.70 s；步骤 10 审计独立复跑: 869.00 s，计数一致）；G5 日频层 exit 0（`evidence_level=ohlc`）、G6 全量 39 月 exit 0（`evidence_level=minutes`，审计以最终代码独立复跑）；默认 `out/capacity_impact.json` SHA256 `82728CE1…` 审计重跑逐位一致；单月 27.37 s / tracemalloc 峰值 296.6 MB（≤300 MB）；包版本 **3.9.1**。
@@ -130,10 +131,10 @@ v3.5.x (远期)     内生性-溢价诊断交互                                
 
 ---
 
-## §2. 当前待办 (v3.11.2 完成后)
+## §2. 当前待办 (v3.11.3 完成后)
 
-> **待办真值源已迁移**：P 级待办统一登记在 [PROGRESS.md](PROGRESS.md)（P-001 ~ P-028），本文件不再重复维护。
-> 当前优先级视图：P0 =（无）；P1 =（无执行项，**P-027 已 done**：Stage 0b 披露字段 v3.11.2 落盘并全量回归通过；P-026 已由用户 2026-11-24 裁决暂时 suspend，保留 blocked）；P2 =（无执行项，**P-028 EIV 审计已 done**；P-023 已于 v3.11.0 完成）；P3 = P-018（P-009 已关闭——Stage 1 未通过）。
+> **待办真值源已迁移**：P 级待办统一登记在 [PROGRESS.md](PROGRESS.md)（P-001 ~ P-032），本文件不再重复维护。
+> 当前优先级视图：P0 =（无）；P1 =（无）—— **P-032 已 done**（Premium health 3.1+3.2 口径校准 v3.11.4；Step 1-10 完成，CHECKLIST v1.2 done 53/53，全量 2316/36/0；U-1 符号门稳健化已登记 **P-033**）；**P-027 已 done**（Stage 0b 披露字段 v3.11.2 落盘并全量回归通过）；P-026 已由用户 2026-11-24 裁决暂时 suspend，保留 blocked；P2 = P-031 已 done（Claude 评审 4.3/4.4/4.5 遗留收口；全量回归 2286/36/0）+ **P-029**（pending：反向因果诊断，Wave 1 低风险可选模块）+ **P-033**（pending：U-1 符号门噪声稳健化裁决，需独立 spec 批次）+ **P-035 已 done**（评审 3.6 E8 状态变量 as-of z + FH 1991 署名；v3.11.5，全量 2327/36/0，CHECKLIST v1.2 done 58/58，E-TODO 12/12 闭环）+ **P-036**（评审 3.3+2.1+2.4 DF τ / VR H₀ / Little MCAR 口径）（**P-028 EIV 审计已 done**；P-023 已于 v3.11.0 完成）；P3 = **P-030**（pending：IPCA/DML/贝叶斯收缩研究分支，需独立立项）+ P-018 + **P-034**（pending：P-031 遗留——内部化副本 `volume_data` 死参数清理）+ **P-037**（评审 3.4+3.5 E9 White + 滚动窗口）+ **P-038**（评审 4.6 学术归属 + tox 配置对齐，T3）（P-009 已关闭——Stage 1 未通过）。
 > 治理批 P-001（`spec/` 骨架 + 四模板 + v3.9.2 四件套迁移 + front-matter + PROGRESS + ADOPTION）已完成。
 
 ### ✅ 最近完成 — 因子路由统一化治理 + 非生产路径弃用 + 断点调度 + 组件可分离 + decoupler 消融臂 + 市值口径全层对齐 + L3/L4 旋钮接线审计 + trivial 口径修正 + L1/L2 口径清扫 + HAC NaN 过滤 + 技术债小包 + 面板 HAC 标准误 + 短样本断点退化 + 多断点支持 + 多断点接入 diagnose + NaN 间隙守卫 + 自相关稳健断点 + 治理底座 + 统计证据链 + 执行/容量证据层 + 模拟数据验证骨架 + 真实分钟面板编排接线 (v3.4.0 – v3.9.1)
@@ -284,6 +285,10 @@ v3.5.x (远期)     内生性-溢价诊断交互                                
 | — | 面板 HAC 稳健估计 (Newey-West) | ✅ v3.4.12 (`estimate_with_errors`) | DESIGN_DISCUSSION_V3.3.0 §6.3 |
 | — | 流式处理支持 (v3.0.0 T2) | → **P-018**（P3 远期） | §3 T2.1-T2.5；P-011 裁决 2026-11-22 |
 | — | `stock_return` 百分数契约口径（decimal `[-1,10]` vs percent） | ✅ v3.11.1（P-025：unit-aware，`%` → `[-100,1000]`；误告警 2,387,218 → 15 格） | [决策锚点](research/RESEARCH_TRADABILITY_DECISION_ANCHORS.md#L129) |
+| — | 反向因果诊断（lead-lag / pre-trend / PIT 审计，仅诊断） | [ ] **转 P-029**（P2 pending，独立入口 + 默认关） | [治理分析 §12.7 Wave 1](analysis/ENDOGENEITY_PREMIUM_GOVERNANCE_ANALYSIS.md#L545-L562) |
+| — | IPCA / DML / 贝叶斯收缩研究分支 | [ ] **转 P-030**（P3 pending，需独立立项；不接生产） | [治理分析 §12.7 Wave 2](analysis/ENDOGENEITY_PREMIUM_GOVERNANCE_ANALYSIS.md#L545-L562) |
+| — | Claude 评审遗留 4.3/4.4/4.5（AET 死路径 / OOS NaN / 文档漂移） | ✅ **P-031**（done；全量回归 2286/36/0） | [REVIEW_V3.3.0_STRICT](private/REVIEW_V3.3.0_STRICT.md) §4.3-4.5 |
+| — | Claude 评审遗留 3.1/3.2（decay 输入/符号/HAC；FM t 的 T_eff） | ✅ **P-032**（done，v3.11.4：Step 1-10 完成，CHECKLIST 53/53，全量 2316/36/0） | [REVIEW_V3.3.0_STRICT](private/REVIEW_V3.3.0_STRICT.md) §3.1-3.2 |
 | — | Anderson-Rubin 后验检验 (中性化质量监控) | ✅ v3.2.0 (`enable_ar_check`, 默认关闭) | v3.2.0 Step 8；P-011 裁决：关闭 |
 
 ---

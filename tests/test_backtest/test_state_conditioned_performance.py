@@ -11,6 +11,9 @@ Newey-West HAC 标准误, BH-FDR 多重检验校正.
 
 TDD Red 阶段: 测试先于实现.
 """
+import inspect
+import math
+
 import pytest
 import numpy as np
 import pandas as pd
@@ -92,6 +95,45 @@ def make_state_dependent_data(n_obs: int = 300, n_stocks: int = 100, seed: int =
     fwd_vals = beta * np.outer(mt, np.ones(n_stocks)) * f_vals.T + rng.normal(0, 0.3, (n_obs, n_stocks))
     fwd_returns = pd.DataFrame(fwd_vals, index=dates, columns=stocks)
 
+    return factor_returns, state_data, regime_labels, fwd_returns
+
+
+def make_stationary_state_dependent_data(
+    n_obs: int = 300, n_stocks: int = 100, seed: int = 42,
+):
+    """平稳状态已知依赖: market_turnover = 1.5*sin(2πt/50) + N(0,0.1).
+
+    与 make_state_dependent_data 的 ramp 区分: rolling z 会去除趋势水平,
+    ramp 依赖只在 raw 口径下可检出; 平稳正弦在默认 z 下仍保留显著依赖.
+    """
+    from factor_pipeline.backtest.state_data_loader import StateDataLoader
+    rng = np.random.default_rng(seed)
+    dates = pd.date_range('2020-01-01', periods=n_obs, freq='B')
+    stocks = [f'S{i:03d}' for i in range(n_stocks)]
+
+    state_dict = {}
+    for var in StateDataLoader.ALL_VARIABLES:
+        state_dict[var] = rng.normal(0, 1, n_obs)
+    t = np.arange(n_obs)
+    state_dict['market_turnover'] = (
+        1.5 * np.sin(2 * np.pi * t / 50.0) + rng.normal(0, 0.1, n_obs)
+    )
+    state_data = pd.DataFrame(state_dict, index=dates)
+
+    regime_labels = np.zeros(n_obs, dtype=int)
+    regime_labels[n_obs // 2:] = 1
+
+    f_vals = rng.normal(0, 1, (n_stocks, n_obs))
+    factor_returns = {
+        'factor_dep': pd.DataFrame(f_vals, index=stocks, columns=dates)
+    }
+    beta = 0.5
+    mt = state_data['market_turnover'].values
+    fwd_vals = (
+        beta * np.outer(mt, np.ones(n_stocks)) * f_vals.T
+        + rng.normal(0, 0.3, (n_obs, n_stocks))
+    )
+    fwd_returns = pd.DataFrame(fwd_vals, index=dates, columns=stocks)
     return factor_returns, state_data, regime_labels, fwd_returns
 
 
@@ -238,7 +280,10 @@ class TestStateConditionedAnalyzer:
         """构造已知状态依赖, beta 应显著非零"""
         from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
         fr, sd, rl, fwd = make_state_dependent_data(n_obs=300, n_stocks=100)
-        analyzer = StateConditionedAnalyzer(enable=True, min_obs_per_cell=30, n_lags=3)
+        analyzer = StateConditionedAnalyzer(
+            enable=True, min_obs_per_cell=30, n_lags=3,
+            standardize=False,
+        )
         analyzer.fit(fr, sd, rl, fwd)
         result = analyzer.factor_return_regression('factor_dep')
         # market_turnover beta should be significant (p < 0.05)
@@ -248,3 +293,198 @@ class TestStateConditionedAnalyzer:
         pval = result['beta_pvalues']['market_turnover']
         assert abs(beta) > 0.01, f"beta too small: {beta}"
         assert pval < 0.10, f"p-value not significant: {pval}"
+
+    def test_13_standardized_known_dependency(self):
+        """平稳状态 + 默认 as-of z: market_turnover β 仍显著."""
+        from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
+        fr, sd, rl, fwd = make_stationary_state_dependent_data()
+        analyzer = StateConditionedAnalyzer(
+            enable=True, min_obs_per_cell=30, n_lags=3,
+        )
+        analyzer.fit(fr, sd, rl, fwd)
+        result = analyzer.factor_return_regression('factor_dep')
+        assert 'market_turnover' in result['betas']
+        assert abs(result['betas']['market_turnover']) > 0.01
+        assert result['beta_pvalues']['market_turnover'] < 0.10
+
+    def test_14_docstring_attribution(self):
+        """T035-1: FS 1996 署名删除, FH 1991 保留."""
+        from factor_pipeline.backtest import state_conditioned_performance as scp
+        module_doc = inspect.getdoc(scp) or ''
+        class_doc = inspect.getdoc(scp.StateConditionedAnalyzer) or ''
+        method_doc = inspect.getdoc(
+            scp.StateConditionedAnalyzer.factor_return_regression
+        ) or ''
+        for doc in (module_doc, class_doc, method_doc):
+            assert 'Ferson & Schadt' not in doc
+        assert 'Ferson & Harvey 1991' in method_doc
+
+    def test_15_default_standardization_diagnostics(self):
+        """T035-2: 默认 rolling W=12 诊断披露."""
+        from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
+        fr, sd, rl, fwd = make_e8_data()
+        analyzer = StateConditionedAnalyzer(enable=True)
+        analyzer.fit(fr, sd, rl, fwd)
+        diag = analyzer.get_diagnostics()
+        assert diag['standardized'] is True
+        assert diag['standardize_mode'] == 'rolling'
+        assert diag['zscore_window'] == 12
+        assert diag['state_vif_max'] is None or diag['state_vif_max'] >= 1.0
+
+    def test_16_standardization_no_lookahead(self):
+        """T035-3: 未来状态不污染过去 X."""
+        from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
+        fr, sd, rl, fwd = make_e8_data(n_obs=300)
+        analyzer = StateConditionedAnalyzer(enable=True)
+        analyzer.fit(fr, sd, rl, fwd)
+        y = fwd.mean(axis=1)
+        _, x_before = analyzer._prepare_regression_data(y)
+
+        cut = sd.index[200]
+        sd_future = sd.copy()
+        sd_future.loc[cut:, :] = 999.0
+        analyzer2 = StateConditionedAnalyzer(enable=True)
+        analyzer2.fit(fr, sd_future, rl, fwd)
+        _, x_after = analyzer2._prepare_regression_data(y)
+
+        pd.testing.assert_frame_equal(
+            x_before.loc[x_before.index < cut],
+            x_after.loc[x_after.index < cut],
+        )
+
+    def test_17_legacy_raw_reproduction(self):
+        """T035-4: standardize=False 逐值复现旧口径."""
+        from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
+        fr, sd, rl, fwd = make_e8_data()
+        analyzer = StateConditionedAnalyzer(enable=True, standardize=False)
+        analyzer.fit(fr, sd, rl, fwd)
+        y = fwd.mean(axis=1)
+        _, x_actual = analyzer._prepare_regression_data(y)
+
+        lagged = sd.shift(1)
+        common = y.index.intersection(lagged.index)
+        expected = lagged.loc[common].dropna()
+        pd.testing.assert_frame_equal(x_actual, expected)
+
+    def test_18_expanding_and_invalid_config(self):
+        """T035-5: expanding 可运行; 非法配置 ValueError."""
+        from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
+        with pytest.raises(ValueError):
+            StateConditionedAnalyzer(enable=True, standardize_mode='row')
+        with pytest.raises(ValueError):
+            StateConditionedAnalyzer(enable=True, zscore_window=1)
+
+        fr, sd, rl, fwd = make_e8_data()
+        analyzer = StateConditionedAnalyzer(
+            enable=True, standardize=True, standardize_mode='expanding',
+        )
+        analyzer.fit(fr, sd, rl, fwd)
+        assert analyzer.get_diagnostics()['standardize_mode'] == 'expanding'
+        assert 'betas' in analyzer.factor_return_regression('factor_1')
+
+        short_state = sd.iloc[:5]
+        short_labels = rl[:5]
+        short_fwd = fwd.iloc[:5]
+        short_factors = {
+            name: frame.iloc[:, :5] for name, frame in fr.items()
+        }
+        analyzer_short = StateConditionedAnalyzer(enable=True)
+        with pytest.raises(ValueError):
+            analyzer_short.fit(
+                short_factors, short_state, short_labels, short_fwd,
+            )
+
+    def test_19_zero_variance_window(self):
+        """T035-6: 常数列 -> z NaN, 无 inf; 回归 error."""
+        from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
+        fr, sd, rl, fwd = make_e8_data()
+        sd = sd.copy()
+        sd['market_turnover'] = 1.0
+        analyzer = StateConditionedAnalyzer(enable=True)
+        analyzer.fit(fr, sd, rl, fwd)
+        z = analyzer._standardize_state_data(sd)
+        assert z['market_turnover'].isna().all()
+        assert not np.isinf(z['market_turnover'].dropna().to_numpy()).any()
+        result = analyzer.factor_return_regression('factor_1')
+        assert 'error' in result
+
+    def test_20_regime_label_validation(self):
+        """T035-7: regime_labels 形状/长度/NaN/Series 索引校验."""
+        from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
+        fr, sd, rl, fwd = make_e8_data()
+        analyzer = StateConditionedAnalyzer(enable=True)
+        with pytest.raises(ValueError):
+            analyzer.fit(fr, sd, rl[:-1], fwd)
+        with pytest.raises(ValueError):
+            analyzer.fit(fr, sd, np.column_stack([rl, rl]), fwd)
+        bad = np.array(rl, dtype=float)
+        bad[0] = np.nan
+        with pytest.raises(ValueError):
+            analyzer.fit(fr, sd, bad, fwd)
+        with pytest.raises(ValueError):
+            analyzer.fit(fr, sd, pd.Series(rl, index=sd.index[::-1]), fwd)
+
+        good = pd.Series(rl, index=sd.index)
+        analyzer.fit(fr, sd, good, fwd)
+        assert np.array_equal(analyzer._regime_labels, rl)
+
+    def test_21_date_alignment_validation(self):
+        """T035-8: 日期轴/索引/列名校验; enable=False 不校验."""
+        from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
+        fr, sd, rl, fwd = make_e8_data()
+        analyzer = StateConditionedAnalyzer(enable=True)
+        with pytest.raises(ValueError):
+            analyzer.fit(fr, sd, rl, fwd.iloc[::-1])
+        with pytest.raises(ValueError):
+            analyzer.fit(
+                {'f': fr['factor_1'].iloc[:, ::-1]}, sd, rl, fwd,
+            )
+        with pytest.raises(ValueError):
+            analyzer.fit(fr, sd.iloc[::-1], rl, fwd)
+
+        dup_idx = pd.concat([sd, sd.iloc[[-1]]])
+        with pytest.raises(ValueError):
+            analyzer.fit(fr, dup_idx, np.append(rl, rl[-1]), fwd)
+
+        dup_cols = sd.copy()
+        dup_cols.columns = list(sd.columns[:-1]) + [sd.columns[0]]
+        with pytest.raises(ValueError):
+            analyzer.fit(fr, dup_cols, rl, fwd)
+
+        disabled = StateConditionedAnalyzer(enable=False)
+        assert disabled.fit(
+            fr, sd.iloc[::-1], rl[:-1], fwd.iloc[::-1],
+        ) is disabled
+
+    def test_22_diagnostics_additive_and_vif(self):
+        """T035-9: 诊断 14 键 + VIF 正常/共线."""
+        from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
+        fr, sd, rl, fwd = make_e8_data()
+        analyzer = StateConditionedAnalyzer(enable=True)
+        analyzer.fit(fr, sd, rl, fwd)
+        diag = analyzer.get_diagnostics()
+        for key in (
+            'enabled', 'fitted', 'n_factors', 'n_state_variables',
+            'n_regimes', 'n_observations', 'min_obs_per_cell',
+            'n_lags', 'correction', 'n_regression_results',
+            'standardized', 'standardize_mode', 'zscore_window',
+            'state_vif_max',
+        ):
+            assert key in diag
+        assert diag['state_vif_max'] is None or diag['state_vif_max'] >= 1.0
+
+        sd_dup = sd.copy()
+        sd_dup['market_turnover_copy'] = sd_dup['market_turnover']
+        analyzer2 = StateConditionedAnalyzer(enable=True)
+        analyzer2.fit(fr, sd_dup, rl, fwd)
+        assert math.isinf(analyzer2.get_diagnostics()['state_vif_max'])
+
+    def test_23_performance_matrix_guard(self):
+        """T035-11: fit 后篡改 fwd_returns 长度 -> ValueError."""
+        from factor_pipeline.backtest.state_conditioned_performance import StateConditionedAnalyzer
+        fr, sd, rl, fwd = make_e8_data()
+        analyzer = StateConditionedAnalyzer(enable=True)
+        analyzer.fit(fr, sd, rl, fwd)
+        analyzer._fwd_returns = analyzer._fwd_returns.iloc[:-1]
+        with pytest.raises(ValueError):
+            analyzer.compute_performance_matrix(metric='ic')

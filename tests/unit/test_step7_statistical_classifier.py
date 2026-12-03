@@ -40,7 +40,7 @@ class TestStatisticalClassifier:
         assert result in ('static', 'dynamic', 'mixed'), f"invalid type: {result}"
 
     def test_static_panel_classified_as_static(self, static_panel):
-        """AR(1)=0.95 — VR rejects RW + stationary → static"""
+        """AR(1)=0.95 — VR rejects uncorrelated + stationary → static"""
         clf = StatisticalClassifier(alpha=0.05, vr_q=5)
         result = clf.classify(static_panel)
         print(f"static panel classified as: {result}")

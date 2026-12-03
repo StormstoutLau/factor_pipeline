@@ -1089,7 +1089,7 @@ class TestAutocorrRobustSupF:
         assert np.isfinite(res['chow_critical'])
 
     def test_f8_default_diagnose_contract(self):
-        """F8: 默认 diagnose → asymptotic + 30 键, chow_critical=8.85"""
+        """F8: 默认 diagnose → asymptotic + 41 键, chow_critical=8.85"""
         from factor_pipeline.modules.factor_health import FactorHealthDiagnoser
         diag = FactorHealthDiagnoser(bandwidth=24, alpha=0.05)
         y = self._ar1(0.3, 200, 8, delta=2.0)
@@ -1098,7 +1098,12 @@ class TestAutocorrRobustSupF:
         res = diag.diagnose(df, df, return_type='static')
         assert res['breakpoint_sup_f_method'] == 'asymptotic'
         assert res['chow_critical'] == pytest.approx(8.85)
-        assert len(res) == 30
+        assert len(res) == 41  # P-032: 30 → 41 (v3.11.4)
+        for k in ('decay_basis', 'decay_sign_anchor', 'decay_hac_lag',
+                  'decay_n_used', 'fm_t_stat', 'fm_t_basis', 'fm_t_n_valid',
+                  'fm_t_hac_lag', 'premium_sign_flip_rate',
+                  'premium_nonpositive_share', 'premium_sign_unstable'):
+            assert k in res, f'missing P-032 key: {k}'
 
     def test_f9_validation(self):
         """F9: 未知方法 / bootstrap 下 n_bootstrap < 50 → ValueError"""

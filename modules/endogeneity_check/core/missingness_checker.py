@@ -18,9 +18,9 @@ from scipy import stats as scipy_stats
 class MissingnessMechanismChecker:
     """缺失机制诊断器 (S1, 插补前).
 
-    识别 MCAR / MAR / MNAR, 为后续 tau_i 提供 MNAR 风险先验.
-    包装 factor_imputer.MissingTypeDiagnoser._little_mcar_test 并扩展
-    MNAR 候选识别 (缺失比例与未来收益的相关性).
+    识别 MCAR / MAR 标签, 并输出 MNAR 风险先验; MNAR 不可由观测数据
+    直接检验 (Li 2013). 包装 factor_imputer.MissingTypeDiagnoser
+    ._little_mcar_test 并扩展 MNAR 候选识别 (缺失比例与未来收益的相关性).
 
     注 (v1.3 修正): S1 输出分类标签 + mnar_risk_prior ∈ [0,1], 与 S2-S4 的连续 τ 量纲不同,
     不能直接做数值差分 (S2-S1 无意义). S1 的 mnar_risk_prior 作为 S2 基线的
@@ -36,15 +36,19 @@ class MissingnessMechanismChecker:
 
         Returns:
             {
-                'missingness_mechanism': str,  # 'MCAR' / 'MAR' / 'MNAR'
+                'missingness_mechanism': str,  # 'MCAR' / 'MAR'
                 'mnar_risk_prior': float,     # ∈ [0, 1]
-                'little_mcar_pvalue': float,
+                'little_mcar_pvalue': float,  # NaN if not testable
+                'little_mcar_status': str,    # 'tested' | 'not_testable'
                 'missing_return_correlation': float,
                 'missing_pattern': str,
                 'interpretation': str,
             }
+
+        MNAR 标签由时序缺失依赖启发式给出, 非形式检验 (Li 2013).
         """
         little_pvalue = self._little_mcar_test_simplified(raw_factor_with_missing)
+        little_status = 'tested' if little_pvalue is not None else 'not_testable'
 
         missing_ratio = raw_factor_with_missing.isna().mean(axis=0)
         if returns is not None and returns.shape[1] == raw_factor_with_missing.shape[1]:
@@ -64,7 +68,7 @@ class MissingnessMechanismChecker:
             mechanism = 'MAR'
             mar_prior = min(1.0, abs(corr))
             pattern = 'MAR_candidate'
-        elif not np.isnan(little_pvalue) and little_pvalue > 0.05:
+        elif little_pvalue is not None and little_pvalue > 0.05:
             mechanism = 'MCAR'
             mar_prior = 0.1
             pattern = 'random'
@@ -76,25 +80,20 @@ class MissingnessMechanismChecker:
         return {
             'missingness_mechanism': mechanism,
             'mnar_risk_prior': float(mar_prior),
-            'little_mcar_pvalue': float(little_pvalue) if not np.isnan(little_pvalue) else float('nan'),
+            'little_mcar_pvalue': (
+                float(little_pvalue) if little_pvalue is not None else float('nan')
+            ),
+            'little_mcar_status': little_status,
             'missing_return_correlation': float(corr) if not np.isnan(corr) else float('nan'),
             'missing_pattern': pattern,
             'interpretation': f'缺失机制判定为 {mechanism}, MNAR 风险先验={mar_prior:.2f}',
         }
 
-    def _little_mcar_test_simplified(self, data: pd.DataFrame) -> float:
-        """Little's MCAR Test 简化版 (包装 factor_imputer 现有实现).
+    def _little_mcar_test_simplified(self, data: pd.DataFrame) -> Optional[float]:
+        """Return Little p-value, or None when the test is not testable.
 
-        前置改动 (已在 E3 实施时同步扩展 factor_imputer):
-        - MissingDiagnosisResult 新增 mechanism_analysis 字段 (默认 {})
-        - MissingTypeDiagnoser.diagnose() 将 mechanism_analysis 存入结果
-
-        顶层无 little_mcar_pvalue 键; Little's MCAR p-value 通过
-        mechanism_analysis['mcar_test']['p_value'] 获取.
-
-        若真实检验返回 nan (如 data.dropna() 后完整案例不足), 回退到
-        基于缺失指示与观测值相关性的启发式: MCAR 下相关性 ≈ 0 → p=0.5;
-        值依赖缺失 (MNAR 候选) → p=0.01.
+        No heuristic fallback: an untestable case returns None so callers
+        can emit ``little_mcar_status='not_testable'`` instead of a pseudo p.
         """
         try:
             from factor_pipeline.modules.factor_imputer.core.missing_diagnoser import (
@@ -104,18 +103,8 @@ class MissingnessMechanismChecker:
             diagnosis = diagnoser.diagnose(data)
             mcar_test = diagnosis.get('mechanism_analysis', {}).get('mcar_test', {})
             p_value = mcar_test.get('p_value', float('nan'))
-            if not np.isnan(p_value):
+            if np.isfinite(p_value):
                 return float(p_value)
-            # 真实检验返回 nan (如完整案例不足), 回退到启发式
         except Exception:
             pass
-        # 回退: 使用缺失率作为启发式信号 (无造假 p 值)
-        # 高缺失率 → 低 MCAR 置信度; 低缺失率 → 高 MCAR 置信度
-        missing_indicator = data.isna().astype(float)
-        n_missing = missing_indicator.sum().sum()
-        total = data.shape[0] * data.shape[1]
-        if n_missing == 0 or total == 0:
-            return 1.0  # 无缺失 → MCAR 可信
-        missing_rate = n_missing / total
-        # 缺失率 ≤ 5% → 高置信度; 缺失率 ≥ 50% → 低置信度
-        return max(0.01, 1.0 - missing_rate * 2.0)
+        return None

@@ -693,7 +693,7 @@ class StaticFactorPipeline(_BaseFactorPipeline):
     典型代表：市净率（PB）、市盈率（PE）、股息率
 
     处理流程：
-        缺失插补 → 自适应非线性变换 → (可选)GARCH白化 → 中性化 → 线性Z-Score
+        缺失插补 → 去极值 → 中性化 → 自适应非线性变换 → (可选)GARCH白化 → 标准化
 
     为何这样处理：
         静态因子的价值在截面排序，非线性变换可有效驯服厚尾和偏态。
@@ -1819,6 +1819,7 @@ class FactorProcessingPipelineV2:
         decoupled_factor: Optional[pd.DataFrame] = None,
         returns: Optional[pd.DataFrame] = None,
         controls: Optional[pd.DataFrame] = None,
+        aet_nested_controls: Optional[List[List[int]]] = None,
     ) -> Optional[Dict[str, Any]]:
         """v3.1.0 E3 (§1): 事后内生性四阶段诊断 (S1-S4).
 
@@ -1840,6 +1841,8 @@ class FactorProcessingPipelineV2:
             decoupled_factor: 解耦后因子 (T, N), 用于 S4
             returns: 未来收益 (T, N)
             controls: 控制变量 (T, N, K), 可选
+            aet_nested_controls: P-031: AET 三级嵌套列索引
+                ``[M0, M1, M2]``; 缺省时 AET 不可估计并退出融合
 
         Returns:
             诊断 dict (含 s1/s2/s4 报告与 final_threat_tau), 或 None (功能关闭).
@@ -1883,7 +1886,11 @@ class FactorProcessingPipelineV2:
             if stage_report is None:
                 return
             stage_report['weights_version'] = weights_version
-            stage_report['effective_weights'] = dict(effective_weights)
+            # P-031: 阶段报告自带 actual 权重时以其为准 (不可估计方法已退出分母)
+            stage_weights = stage_report.get('effective_weights')
+            if stage_weights is None:
+                stage_weights = effective_weights
+            stage_report['effective_weights'] = dict(stage_weights)
             if s4:
                 stage_report['s4_input_stage'] = input_stage
                 stage_report['stage_fallback'] = bool(stage_fallback)
@@ -1908,12 +1915,24 @@ class FactorProcessingPipelineV2:
         s2_data = imputed_factor if imputed_factor is not None else raw_factor_with_missing
         if s2_data is not None and returns is not None:
             try:
-                report['s2'] = orch.diagnose_s2_post_imputation(s2_data, returns, controls)
+                report['s2'] = orch.diagnose_s2_post_imputation(
+                    s2_data, returns, controls,
+                    aet_nested_controls=aet_nested_controls,
+                )
             except Exception as e:
                 logger.warning(f"S2 内生性诊断失败: {e}")
                 report['s2'] = None
         else:
             report['s2'] = None
+        if report['s2'] is not None:
+            # P-031: 顶层披露实际参与融合的权重与退出方法
+            s2_weights = report['s2'].get('effective_weights')
+            if s2_weights is not None:
+                effective_weights = dict(s2_weights)
+            report['effective_weights'] = dict(effective_weights)
+            report['excluded_methods'] = list(
+                report['s2'].get('excluded_methods', [])
+            )
         _attach_stage_meta(report['s2'], 'imputed')
 
         # S3: 中性化后残留 (可选)
@@ -1935,7 +1954,10 @@ class FactorProcessingPipelineV2:
         s4_data = decoupled_factor if decoupled_factor is not None else imputed_factor
         if s4_data is not None and returns is not None:
             try:
-                report['s4'] = orch.diagnose_s4_post_decoupling(s4_data, returns, controls)
+                report['s4'] = orch.diagnose_s4_post_decoupling(
+                    s4_data, returns, controls,
+                    aet_nested_controls=aet_nested_controls,
+                )
             except Exception as e:
                 logger.warning(f"S4 内生性诊断失败: {e}")
                 report['s4'] = None

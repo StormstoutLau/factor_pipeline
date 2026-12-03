@@ -322,17 +322,26 @@ class MissingTypeDiagnoser(BaseDiagnoser):
         }
 
     def _little_mcar_test(self, data: np.ndarray) -> Dict[str, Any]:
-        """Little (1988) MCAR test: EM-based chi-squared test.
+        """Little (1988) MCAR test: exact-EM chi-squared test.
 
         Little, R. J. A. (1988). "A Test of Missing Completely at Random
         for Multivariate Data with Missing Values."
         JASA, 83(404), 1198-1202.
 
         Algorithm:
-        1. EM estimation of μ̂, Σ̂
-        2. Group observations by missingness pattern (optimized: pattern grouping)
-        3. For each pattern g, d²_g = n_g · (ȳ_g - μ̂_g)′ Σ̂_g⁻¹ (ȳ_g - μ̂_g)
-        4. d² = Σ_g d²_g ~ χ²(Σ_g k_g - k) under MCAR
+        1. Exact EM estimation of mu_hat, Sigma_hat (conditional covariance
+           included in the E-step; M-step is MLE, divide by n).
+        2. Group observations by missingness pattern.
+        3. For each pattern g with p_j > 0 observed columns:
+           d2_g = n_g * (ybar_g - mu_g)' Sigma_tilde_g^-1 (ybar_g - mu_g),
+           Sigma_tilde = n/(n-1) * Sigma_hat (Li 2013, eq. 7).
+        4. d2 = sum_g d2_g ~ chi2(df), df = sum_j p_j - p over all patterns
+           with p_j > 0 (singletons included).
+
+        Not testable (N < 2 / df < 1 / no observed columns): p=NaN, df=0,
+        statistic=NaN, is_mcar=False. Singular Sigma_g: pattern dropped from
+        both d2 and df. Small-df chi2 approximation is unreliable; disclosed
+        in the docstring, no arbitrary code threshold.
 
         Args:
             data: (T, N) numpy array with NaN for missing values.
@@ -344,124 +353,128 @@ class MissingTypeDiagnoser(BaseDiagnoser):
 
         T, N = data.shape
         if N < 2:
-            return {'statistic': np.nan, 'p_value': np.nan, 'df': 0, 'patterns': 0, 'is_mcar': False}
+            return {'statistic': np.nan, 'p_value': np.nan, 'df': 0,
+                    'patterns': 0, 'is_mcar': False}
 
-        # Step 1: EM estimation of μ, Σ
+        n_missing = int(np.isnan(data).sum())
+        if n_missing == 0:
+            # no missing: trivial MCAR (single complete pattern)
+            return {'statistic': 0.0, 'p_value': 1.0, 'df': 0,
+                    'patterns': 1, 'is_mcar': True}
+
         mu, sigma = self._em_estimate(data)
-
-        # Step 2: Identify missingness patterns (optimized: group by pattern)
+        sigma_tilde = sigma * T / max(T - 1, 1)
         patterns = self._group_by_missingness(data)
 
-        if len(patterns) < 2:
-            return {'statistic': 0.0, 'p_value': 1.0, 'df': 0, 'patterns': 1, 'is_mcar': True}
-
-        # Step 3: d² statistic
         d2 = 0.0
         total_df = 0
         for mask_tuple, indices in patterns.items():
-            if len(indices) < 2:
-                continue
-            group_data = data[indices]
-            nan_mask = np.array(mask_tuple)  # True = NaN (missing)
-            observed_cols = np.where(~nan_mask)[0]  # not NaN
+            nan_mask = np.array(mask_tuple)
+            observed_cols = np.where(~nan_mask)[0]
             if len(observed_cols) == 0:
                 continue
-
             mu_g = mu[observed_cols]
-            sigma_g = sigma[np.ix_(observed_cols, observed_cols)]
-
-            # Group mean of observed variables
-            y_bar_g = np.nanmean(group_data[:, observed_cols], axis=0)
-
-            # Mahalanobis distance
+            sigma_g = sigma_tilde[np.ix_(observed_cols, observed_cols)]
+            y_bar_g = np.nanmean(data[indices][:, observed_cols], axis=0)
+            diff = y_bar_g - mu_g
             try:
-                sigma_inv = np.linalg.inv(sigma_g)
-                diff = y_bar_g - mu_g
-                d2 += len(indices) * diff @ sigma_inv @ diff
+                d2 += len(indices) * diff @ np.linalg.inv(sigma_g) @ diff
             except np.linalg.LinAlgError:
-                d2 += 0  # Skip singular covariance
-
+                continue  # drop from BOTH d2 and df (P-036 D7)
             total_df += len(observed_cols)
 
-        total_df -= N  # Subtract total parameters
-        total_df = max(total_df, 1)
+        total_df -= N
+        if total_df < 1:
+            return {'statistic': np.nan, 'p_value': np.nan, 'df': 0,
+                    'patterns': len(patterns), 'is_mcar': False}
 
-        p_value = float(1 - chi2.cdf(d2, total_df))
+        p_value = float(chi2.sf(d2, total_df))
         return {
             'statistic': float(d2),
             'p_value': p_value,
-            'df': total_df,
+            'df': int(total_df),
             'patterns': len(patterns),
-            'is_mcar': p_value > 0.05,
+            'is_mcar': bool(p_value > 0.05),
         }
 
     def _em_estimate(
         self, data: np.ndarray, max_iter: int = 100, tol: float = 1e-6
     ):
-        """EM algorithm for multivariate normal mean and covariance
-        with missing data. Optimized with missingness pattern grouping.
+        """Exact EM for multivariate normal mean/covariance with missing data.
 
-        Complexity: O(max_iter × P × N³) where P = number of distinct
-        missingness patterns (typically P << T).
+        E-step includes the conditional covariance
+            C = Sigma_mm - Sigma_mo inv(Sigma_oo) Sigma_om.
+        M-step is MLE (divide by n); convergence checks both mu and Sigma.
+        Unconverged runs return the current estimate (no exception).
 
         Args:
             data: (T, N) numpy array with NaN for missing values.
             max_iter: maximum EM iterations.
-            tol: convergence tolerance for mean change.
+            tol: absolute convergence tolerance for mu and Sigma.
 
         Returns:
             mu: (N,) estimated mean vector.
             sigma: (N, N) estimated covariance matrix.
         """
         T, N = data.shape
-        # Initialize with complete-case estimates
         mu = np.nanmean(data, axis=0)
-        # Handle all-NaN columns
         mu = np.where(np.isnan(mu), 0.0, mu)
         sigma = np.ma.cov(np.ma.masked_invalid(data), rowvar=False).data
-        sigma = np.nan_to_num(sigma, nan=0.0, posinf=0.0, neginf=0.0)
+        sigma = np.atleast_2d(np.nan_to_num(sigma, nan=0.0,
+                                           posinf=0.0, neginf=0.0))
+        sigma = (sigma + sigma.T) / 2.0
 
-        # 识别缺失模式 → 分组 (优化: 避免逐观测求逆)
         pattern_groups = self._group_by_missingness(data)
-
         for iteration in range(max_iter):
             mu_old = mu.copy()
+            sigma_old = sigma.copy()
+            sum_y = np.zeros(N)
+            sum_yy = np.zeros((N, N))
 
-            # E-step: 按模式分组计算，非逐观测
-            data_imputed = data.copy()
             for mask_tuple, indices in pattern_groups.items():
-                nan_mask = np.array(mask_tuple)  # True = NaN (missing)
-                observed = ~nan_mask  # True = observed (not NaN)
-                missing = nan_mask   # True = missing (NaN)
+                nan_mask = np.array(mask_tuple)
+                obs_idx = np.where(~nan_mask)[0]
+                mis_idx = np.where(nan_mask)[0]
+                group = data[indices]
+                n_g = len(indices)
 
-                if not observed.any() or not missing.any():
-                    continue
+                if len(obs_idx) == 0:
+                    fill = np.tile(mu, (n_g, 1))
+                    c_block = sigma
+                elif len(mis_idx) == 0:
+                    fill = group.copy()
+                    c_block = None
+                else:
+                    s_oo = sigma[np.ix_(obs_idx, obs_idx)]
+                    s_mo = sigma[np.ix_(mis_idx, obs_idx)]
+                    s_mm = sigma[np.ix_(mis_idx, mis_idx)]
+                    try:
+                        b = s_mo @ np.linalg.inv(s_oo)
+                    except np.linalg.LinAlgError:
+                        b = np.zeros((len(mis_idx), len(obs_idx)))
+                    c_block = s_mm - b @ s_mo.T
+                    fill = np.empty((n_g, N))
+                    fill[:, obs_idx] = group[:, obs_idx]
+                    fill[:, mis_idx] = (
+                        mu[mis_idx]
+                        + (group[:, obs_idx] - mu[obs_idx]) @ b.T
+                    )
 
-                sigma_oo = sigma[np.ix_(observed, observed)]
-                sigma_mo = sigma[np.ix_(missing, observed)]
+                sum_y += fill.sum(axis=0)
+                sum_yy += fill.T @ fill
+                if c_block is not None:
+                    sum_yy[np.ix_(mis_idx, mis_idx)] += n_g * c_block
 
-                try:
-                    sigma_oo_inv = np.linalg.inv(sigma_oo)
-                    beta = sigma_mo @ sigma_oo_inv  # 一次求逆，全体复用
-                except np.linalg.LinAlgError:
-                    beta = np.zeros((missing.sum(), observed.sum()))
-
-                # 对所有同模式观测批量计算
-                group_data = data[indices]
-                diff = group_data[:, observed] - mu[observed]  # (n_group, n_obs)
-                imputed = mu[missing] + diff @ beta.T  # (n_group, n_miss)
-                data_imputed[np.ix_(indices, np.where(missing)[0])] = imputed
-
-            # M-step: update μ, Σ
-            mu_new = np.mean(data_imputed, axis=0)
-            sigma_new = np.cov(data_imputed, rowvar=False)
-
-            # 收敛检查
-            if np.max(np.abs(mu_new - mu_old)) < tol:
-                mu, sigma = mu_new, sigma_new
-                break
+            mu_new = sum_y / T
+            sigma_new = sum_yy / T - np.outer(mu_new, mu_new)
+            sigma_new = (sigma_new + sigma_new.T) / 2.0
+            converged = (
+                np.max(np.abs(mu_new - mu_old)) < tol
+                and np.max(np.abs(sigma_new - sigma_old)) < tol
+            )
             mu, sigma = mu_new, sigma_new
-
+            if converged:
+                break
         return mu, sigma
 
     @staticmethod

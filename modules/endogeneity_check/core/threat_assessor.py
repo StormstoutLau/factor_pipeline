@@ -40,11 +40,15 @@ class EndogeneityThreatAssessor:
         self.final_threshold = final_threshold
 
     def get_effective_weights(self, methods: Optional[List[str]] = None) -> Dict[str, float]:
-        """返回启用方法的归一化有效权重 (仅披露, 不参与融合计算).
+        """返回**配置启用**方法的归一化权重 (静态视图, 仅披露).
 
         只保留权重 > 0 的方法, 并按启用方法重新归一化; 因此同一因子在
         不同 `endogeneity_methods` 配置下的 ``effective_weights`` 不同,
         τ 不可跨配置直接比较.
+
+        注意 (P-031): 实际融合权重取决于分量是否可估计 (如 AET 需显式
+        `nested_controls`)。报告中的 `effective_weights` 以 ``assess()``
+        输出为准 (不可估计方法已退出分母)。
         """
         active = {}
         for method in methods or []:
@@ -80,21 +84,43 @@ class EndogeneityThreatAssessor:
             {
                 'final_threat_tau': float,    # ∈ [0, 1], 供 E5 使用
                 'component_taus': Dict[str, float],
+                'component_estimable': Dict[str, bool],  # 各分量是否可估计
+                'effective_weights': Dict[str, float],   # 实际参与融合的归一化权重
+                'excluded_methods': List[str],           # 因不可估计退出融合的方法
                 's1_mechanism': str,          # S1 上下文 (MCAR/MAR/MNAR/unknown)
                 's1_context_note': str,       # S1→S2 逻辑衔接说明
                 'recommended_regularization': str,  # 'none' / 'mild' / 'strong'
             }
         """
         component_taus = {}
+        component_estimable = {}
+        effective_weights: Dict[str, float] = {}
+        excluded_methods = []
         weighted_sum = 0.0
         weight_total = 0.0
 
         for method, result in checker_results.items():
-            tau = result.get('threat_tau', 0.5)
-            weight = self.weights.get(method, 0.0)
-            component_taus[method] = float(tau)
+            tau = float(result.get('threat_tau', 0.5))
+            estimable = bool(result.get('estimable', True))
+            component_taus[method] = tau
+            component_estimable[method] = estimable
+            weight = float(self.weights.get(method, 0.0))
+            if not estimable:
+                # P-031: 不可估计分量 (如缺 nested_controls 的 AET) 退出融合,
+                # 不再以占位值 0.5 参与加权.
+                excluded_methods.append(method)
+                continue
+            if weight <= 0:
+                continue
+            effective_weights[method] = weight
             weighted_sum += tau * weight
             weight_total += weight
+
+        if weight_total > 0:
+            effective_weights = {
+                method: weight / weight_total
+                for method, weight in effective_weights.items()
+            }
 
         base_tau = weighted_sum / max(weight_total, 1e-10)
 
@@ -136,6 +162,9 @@ class EndogeneityThreatAssessor:
         return {
             'final_threat_tau': final_tau,
             'component_taus': component_taus,
+            'component_estimable': component_estimable,
+            'effective_weights': effective_weights,
+            'excluded_methods': excluded_methods,
             's1_mechanism': s1_mechanism,
             's1_context_note': s1_context_note,
             'recommended_regularization': recommendation,

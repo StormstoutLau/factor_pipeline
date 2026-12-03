@@ -427,38 +427,45 @@ class TestOrchestrator:
         assert np.isfinite(traj['s4_minus_s2'])
 
     def test_E3_T21_orchestrator_s4_s3_critical_alert(self):
-        """E3-T21: S4>S3 → CRITICAL alert (加强: 验证触发条件, 非仅字段存在).
+        """E3-T21: 仅真实 τ 差值触发 CRITICAL (P-031 修订).
 
-        加强: 原测试仅断言字段存在 (恒真). 改为:
-        1. 正向: 多个 seed 中至少一组触发 critical_alert=True
-        2. 验证触发时 interpretation 含 'CRITICAL'
-        3. 验证 s4_minus_s3 字段存在且为有限数
+        (a) 相同输入且无控制: S3=S4 → 不误报. 旧实现依赖 AET 伪装的 0.5,
+            修复后该 false positive 消失.
+        (b) S4 引入混淆控制 → τ 升高 → 触发 CRITICAL.
         """
-        triggered = False
-        for seed in range(50, 70):
-            f_df, r_df = _make_factor_returns(n_t=40, n_n=60, seed=seed)
-            orch = EndogeneityDiagnosticOrchestrator(enable_s3=True)
-            orch.diagnose_s1_pre_imputation(f_df, r_df)
-            orch.diagnose_s2_post_imputation(f_df, r_df, None)
-            orch.diagnose_s3_post_neutralization(f_df, r_df, None)
-            s4 = orch.diagnose_s4_post_decoupling(f_df, r_df, None)
-            traj = s4['threat_trajectory']
-            # 字段存在
-            assert 'critical_alert' in traj
-            assert 'interpretation' in traj
-            # s4_minus_s3 应存在 (enable_s3=True) 且为有限数
-            assert 's4_minus_s3' in traj
-            assert np.isfinite(traj['s4_minus_s3'])
-            # 若触发 CRITICAL, 验证语义正确
-            if traj['critical_alert']:
-                triggered = True
-                assert 'CRITICAL' in traj['interpretation'], (
-                    f"critical_alert=True 但 interpretation 缺 'CRITICAL': {traj['interpretation']}"
-                )
-        # 至少一组触发 (避免所有 seed 退化)
-        assert triggered, (
-            "20 个 seed 中无一触发 critical_alert, 可能 S4>S3 逻辑失效"
+        # (a) 相同输入: 不误报
+        f_df, r_df = _make_factor_returns(n_t=40, n_n=60, seed=50)
+        orch = EndogeneityDiagnosticOrchestrator(enable_s3=True)
+        orch.diagnose_s1_pre_imputation(f_df, r_df)
+        orch.diagnose_s2_post_imputation(f_df, r_df, None)
+        orch.diagnose_s3_post_neutralization(f_df, r_df, None)
+        traj_same = orch.diagnose_s4_post_decoupling(
+            f_df, r_df, None,
+        )['threat_trajectory']
+        assert np.isfinite(traj_same['s4_minus_s3'])
+        assert traj_same['s4_minus_s3'] == pytest.approx(0.0, abs=1e-12)
+        assert traj_same['critical_alert'] is False
+
+        # (b) 混淆场景: S4 τ 显著高于 S3 (无控制基线 0)
+        rng = np.random.default_rng(2)
+        n = 500
+        u = rng.standard_normal(n)
+        f = u + 0.3 * rng.standard_normal(n)
+        r = u + 0.3 * rng.standard_normal(n)
+        factor_df = pd.DataFrame(f.reshape(-1, 1))
+        returns_df = pd.DataFrame(r.reshape(-1, 1))
+        controls_df = pd.DataFrame(u.reshape(-1, 1))
+        orch2 = EndogeneityDiagnosticOrchestrator(enable_s3=True)
+        orch2.diagnose_s2_post_imputation(factor_df, returns_df, None)
+        orch2.diagnose_s3_post_neutralization(factor_df, returns_df, None)
+        s4 = orch2.diagnose_s4_post_decoupling(
+            factor_df, returns_df, controls_df,
+            aet_nested_controls=[[], [0], [0]],
         )
+        traj = s4['threat_trajectory']
+        assert traj['s4_minus_s3'] > 0
+        assert traj['critical_alert'] is True
+        assert 'CRITICAL' in traj['interpretation']
 
     def test_E3_T22_orchestrator_s3_disabled_by_default(self):
         """E3-T22: enable_s3=False → S3 返回 None."""
@@ -760,9 +767,12 @@ class TestP2EndToEndS1S2S4:
         )
         assert report['weights_version'] == 'v1'
         assert report['tau_is_heuristic'] is True
+        # P-031: 未传 controls/nested_controls → AET 不可估计, 退出融合
         assert report['effective_weights'] == pytest.approx({
-            'oster_delta': 4.0 / 7.0, 'aet': 3.0 / 7.0,
+            'oster_delta': 1.0,
         })
+        assert report['excluded_methods'] == ['aet']
+        assert report['s2']['component_estimable']['aet'] is False
         assert report['s2']['input_stage'] == 'imputed'
         assert report['s4']['s4_input_stage'] == 'imputed_fallback'
         assert report['s4']['stage_fallback'] is True

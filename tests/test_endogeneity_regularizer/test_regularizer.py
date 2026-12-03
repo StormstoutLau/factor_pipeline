@@ -308,6 +308,7 @@ class TestEndogeneityRegularizerDependency:
         result = pipeline.apply_endogeneity_regularization()
         assert result is not None
         assert result['weights_version'] == 'v1'
+        # P-031: 无 nested_controls → AET 不可估计, 仅 Oster 参与融合
         assert result['effective_weights'] == pytest.approx({
-            'oster_delta': 4.0 / 7.0, 'aet': 3.0 / 7.0,
+            'oster_delta': 1.0,
         })

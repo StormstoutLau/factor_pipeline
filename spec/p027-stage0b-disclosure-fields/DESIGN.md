@@ -3,7 +3,7 @@
 ---
 id: p027-stage0b-disclosure-DESIGN
 type: design
-version: 1.0
+version: 1.1
 status: verified
 date: 2026-11-24
 depends: [p027-stage0b-disclosure-RESEARCH]
@@ -44,6 +44,8 @@ EndogeneityDiagnosticOrchestrator.get_effective_weights() -> dict[str, float]
 #   'experimental': True, 'heuristic': True,
 #   'weights_version': str, 'effective_weights': dict | None
 ```
+
+> **P-031 修订（2026-12-01）**：报告中的 `effective_weights` 细化为**实际参与融合**的归一化权重（`estimable=False` 的方法退出分母，如未传 `nested_controls` 的 AET），并新增 `excluded_methods` / `component_estimable`；`EndogeneityThreatAssessor.get_effective_weights()` 仍为配置视图。
 
 ## §3 不变式
 

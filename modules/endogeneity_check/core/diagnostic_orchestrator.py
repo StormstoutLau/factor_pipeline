@@ -94,14 +94,23 @@ class EndogeneityDiagnosticOrchestrator:
         imputed_factor: pd.DataFrame,
         returns: pd.DataFrame,
         controls: Optional[pd.DataFrame] = None,
+        aet_nested_controls: Optional[List[List[int]]] = None,
     ) -> Dict[str, Any]:
-        """S2: 插补后/中性化前 — 原始因子内生性基线."""
+        """S2: 插补后/中性化前 — 原始因子内生性基线.
+
+        Args:
+            aet_nested_controls: P-031: AET 三级嵌套控制列索引
+                ``[M0, M1, M2]``; 缺省时 AET 标记为不可估计并退出融合.
+        """
         results = {}
         if 'oster_delta' in self.methods:
             self._oster.fit(imputed_factor, returns, controls)
             results['oster_delta'] = self._oster.get_diagnostics()
         if 'aet' in self.methods:
-            self._aet.fit(imputed_factor, returns, controls)
+            self._aet.fit(
+                imputed_factor, returns, controls,
+                nested_controls=aet_nested_controls,
+            )
             results['aet'] = self._aet.get_diagnostics()
         if self._ife is not None and 'ife' in self.methods:
             self._ife.fit(imputed_factor, returns, controls)
@@ -142,6 +151,7 @@ class EndogeneityDiagnosticOrchestrator:
         decoupled_factor: pd.DataFrame,
         returns: pd.DataFrame,
         controls: Optional[pd.DataFrame] = None,
+        aet_nested_controls: Optional[List[List[int]]] = None,
     ) -> Dict[str, Any]:
         """S4: 解耦后 — 增量+时序内生性残留, 输出最终 τ_i."""
         results = {}
@@ -149,7 +159,10 @@ class EndogeneityDiagnosticOrchestrator:
             self._oster.fit(decoupled_factor, returns, controls)
             results['oster_delta'] = self._oster.get_diagnostics()
         if 'aet' in self.methods:
-            self._aet.fit(decoupled_factor, returns, controls)
+            self._aet.fit(
+                decoupled_factor, returns, controls,
+                nested_controls=aet_nested_controls,
+            )
             results['aet'] = self._aet.get_diagnostics()
         if self._ife is not None:
             self._ife.fit(decoupled_factor, returns, controls)

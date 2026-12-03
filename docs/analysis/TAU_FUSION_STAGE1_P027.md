@@ -89,6 +89,8 @@ Dirichlet 扰动下 Spearman 中位数仍为 1.0（排序大多保持），但 �
 **F-5｜默认无控制路径是退化的。**
 按代码事实：`controls=None` 时 Oster 的 β_c=β_u、R²_c=R²_u → τ_oster=0（[oster_delta.py L104-L117](../../modules/endogeneity_check/core/oster_delta.py#L104-L117)）；AET 无嵌套控制 → τ_aet=0.5（[aet_checker.py L43-L46](../../modules/endogeneity_check/core/aet_checker.py#L43-L46)）。默认 τ = 0.4·0 + 0.3·0.5 / 0.7 = **0.214（none）**，`max`=0.5（mild），全部因子相同，**没有任何区分度**。因此「无控制」和「多因子控制」两种设计都不能支撑决策标量。
 
+> **P-031 后记（2026-12-01）**：AET 缺 `nested_controls` 时已标记 `estimable=False` 并退出融合（不再以 0.5 参与），默认 `controls=None` 的 τ 由 Oster-only 决定（=0）。本段保留为修复前的实测事实，用于解释 Stage 2 裁决的依据。
+
 **F-6｜固定输入阶段本身是必要的，但不能挽救 τ。**
 本探针已固定 `winsor_rank_z`，排除了 P-028 发现的构造敏感性；τ 仍然不可用。问题在融合层，不在输入阶段。
 

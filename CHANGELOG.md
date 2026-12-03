@@ -1,5 +1,142 @@
 # 开发日志 (Changelog)
 
+## v3.11.7 — 统计口径三缺陷修复：DF τ_μ / VR m+z2 / Little 精确 EM（P-036）(已实施, 2026-12-02)
+
+### 概览
+
+承接 `REVIEW_V3.3.0_STRICT` §2.1 / §3.3 / §2.4。① **DF**：生产路径改为**显式含截距 τ_μ**（Δy_t = α + γ·y_{t−1} + ε_t，残差 df = n_eff−2），临界值用 **MacKinnon (2010)** 响应面；删除「去均值 + 无截距 −1.95」错配。② **VR**：补 **Lo-MacKinlay m 无偏修正** + 异方差稳健 **z2**，`classify` 用 z2 判定；H₀ 统一为 `levels uncorrelated (VR=1)`。③ **Little**：EM 改为**精确 EM**（E-step 条件协方差 C；M-step MLE），覆盖**全部模式**（含 singleton），`df=Σp_j−p`，奇异 Σ_g 从 d² 与 df **同时**删除，检验用 `Σ̃=nΣ̂/(n−1)`。④ **checker**：删除缺失率启发式回退；不可检验时 `little_mcar_pvalue=NaN` + `little_mcar_status='not_testable'`。
+
+### 变更
+
+- `modules/statistical_classifier/__init__.py`：`_compute_panel_df_tau` 改显式截距 τ_μ（valid-pair 均值，残差 df `n_eff−2`），`demean=False` 零均值分支保留；新增 `_DF_TAU_MU_COEF` / `_DF_TAU_COEF` 与 `_df_critical_value(..., intercept=True)`（MacKinnon 2010 响应面）；新增 `_panel_variance_ratio`（m 修正 + z1 + z2 + 退化分支）；`classify` 改用 z2；类 docstring / 规则表 H₀ 文案统一。
+- `modules/factor_imputer/core/missing_diagnoser.py`：`_em_estimate` 精确 EM（条件协方差 + MLE + μ/Σ 双收敛）；`_little_mcar_test` 全模式（含 singleton）、`df=Σp_j−p`、奇异 d²/df 同删、NaN 契约、`chi2.sf`。
+- `modules/endogeneity_check/core/missingness_checker.py`：删除 `max(0.01, 1−2·rate)` 回退；`_little_mcar_test_simplified -> Optional[float]`；`diagnose` 新增 `little_mcar_status`（6 → 7 键）。
+- 新增 `tests/test_p036_statistical_caliber.py`（T036-1~13 + T036-16，**14 passed**）。
+- 新增 `scripts/p036_size_calibration.py`（J2 标定）/ `scripts/p036_classifier_snapshot.py`（before/after + diff）。
+- 包版本 **3.11.6 → 3.11.7** 落 6 锚点 + 本条目。
+
+### 行为影响
+
+- **DF**：随机游走面板 size **31.4% → 4.95% / 5.08% / 5.14%**（T=120/231/500，N=200，500 reps）；T=231 临界值 **−1.95 → −2.8741**；power ρ=0.95 38.97%、ρ=0.98 10.74%；`StatisticalClassifier` 标签分布可能变化（随机游走面板 DF 拒绝率 23.3% → 6.7%，AR(1)=0.95 面板 90.0% → 26.7%）。
+- **VR**：mean VR 由 ≈0.982 → **1.0001–1.0076**；异方差 z1 size **12.77%–13.93% → z2 4.99%–5.57%**（iid / 两段 / 正弦 × T=120/231/500，500 reps）；常数面板不再伪拒绝（vr=1, z=0）。
+- **Little**：MCAR size **36% → 2.5%（10% 缺失）/ 0%（25% 缺失）**；df 由「删 singleton / 奇异累加」改为 `Σp_j−p`（seed42 实测 **194 → 462**；标定 mean df 387.4 / 862.8）；`mean(diag Σ̂)` **0.948 → 0.992**；MAR power 100%；`missing_type` / `recommendations` 可能随 p 修正翻转（合成 E3_T01/E3_T03 探针不翻转）。
+- **checker**：N<2 / 不可检验不再返回伪 p（旧 N=1 → 0.4 判 MCAR）；`little_mcar_pvalue=NaN` + `little_mcar_status='not_testable'`；mechanism 默认 MAR（prior 0.3）。
+- 无新增词表；checker **+1 状态键**（`little_mcar_status`）；零新增运行时依赖。
+
+### 验证
+
+- 定向：P-036 **14 passed**（红基线 **12 failed / 2 passed**，红绿集合与 CHECKLIST §11 预测一致）；既有 `test_fix_p0_df_tau` 7 + `test_step7_statistical_classifier` 4 + `test_fix_p0_little_mcar` 10 + `test_endogeneity_check` 36 = **57 passed**。
+- 标定（J2）：`out/p036_size_calibration.{json,md}` — DF size max **5.14%**、VR z2 size max **5.57%**、Little MCAR size max **2.5%**，全部 ≤7% PASS。
+- 快照：`out/p036_classifier_{before,after}.json` + `out/p036_classifier_diff.md`（7 面板逐项归因）。
+- 性能：classify **3.112 ms**（预算 10 ms）；T036-5 1.68 s（30 s）；T036-6 5.92 s（60 s）；T036-8 1.67 s（90 s）；Little 60×80 **0.996 s**（2 s）、200×10 **0.035 s**（0.5 s）。
+- 全量回归（2026-12-02，最终代码状态）：**2353 passed / 36 skipped / 0 failed**（968.88 s；`out/p036_full_regression.log`；基线 2339 + 14）。
+
+## v3.11.6 — 符号门噪声稳健化：门统计改平滑 λ̂（P-033）(已实施, 2026-12-01)
+
+### 概览
+
+承接 P-032 遗留裁决点 **U-1**。① **对象纠正**：`_detect_decay(mode='raw')` 的符号稳定性门统计对象由 raw β_t 的实现符号改为**同带宽 Epanechnikov 平滑 λ̂**（潜在均值路径）；阈值 `0.25 / 0.30` **继承 P-032 预注册值，未重标定**（T1 路线）。② **单源接线**：`diagnose` 的 `premium_sign_*` 改报 λ̂ 基准，与 `decay_sign_*` 逐值一致。③ **拟合基准不变**：衰减拟合仍用 raw β_t（`decay_basis='raw'` 语义 = 拟合输入），`decay_n_used` 只由 raw β_t 计算。④ **契约不变**：`_detect_decay` 保持单参签名（8 处 `monkeypatch.setattr` + p032 T12 实例属性赋值共 9 处单参替换点兼容）；41 键 / 6 词表不变；`legacy_abs` 逐值不变。
+
+### 变更
+
+- `modules/factor_health/__init__.py`：`_detect_decay` 在 `mode='raw'` 时先 `gate = self.estimator._smooth_betas(arr)` 再统计符号（λ̂ 全 NaN 回退 raw，不静默放行）；`diagnose` 的 `sign_stats` 数据源由 `beta_raw` 改为 `lambda_hat`（含全 NaN 回退）；两处 docstring 披露 `gate/anchor basis = λ̂`、`fit basis = raw β_t`、中心平滑前视与带宽敏感性。
+- 新增 `tests/test_p033_sign_gate.py`（T033-1~12，12 passed）。
+- 新增 `scripts/p033_label_snapshot.py`（真实 6 因子 before/after 标签快照 + `--compare` 归因 diff；legacy 保真基线 = `out/p032_label_snapshot_before.json`）。
+- 包版本 **3.11.5 → 3.11.6** 落 6 锚点 + 本条目。
+
+### 行为影响
+
+- 真实 6 因子面板（bw=12，`E:\Ashare_data`）`premium_health` 由 **suspect×5 + insignificant×1** 变为 **stable×3（reversal_1w / amihud_1m / momentum_3m）+ TD×1（volatility_1m，half_life 49.85 < 60）+ suspect×1（momentum_1m，FM t=−1.893 落在 1<|t|≤2）+ insignificant×1（high_52w，λ̂ nonpositive 0.3973 > 0.25）**；`has_decay` 由 6/6 早退（全 False）变为 volatility_1m 恢复为 True。读数见 `out/p033_label_diff.md`。
+- 6 个 sign 披露键（`premium_sign_*` 3 + `decay_sign_anchor` + `_detect_decay` 内 `decay_sign_{flip_rate,nonpositive_share,unstable}` 3）由 raw 改为 λ̂ 基准；键名 / 数量 / 词表不变。
+- **前视披露**：λ̂ 为中心核平滑（使用 `t±h` 信息），属 smoothed state；若 `premium_health` 进入决策链须改单边 rolling（DESIGN U-2）。门状态依赖 `bandwidth`（类默认 24 / 证据链 12），换带宽需重新披露，不得按标签选择带宽（U-5）。
+- 性能：`_detect_decay` 内单次平滑（T=300, h=24）**5.90 ms**、`diagnose` 因重复平滑增量 **28.8%**（`out/p033_perf.py`）；为 D4 单参契约下不可消除的重复计算，绝对量级可忽略。
+- 无新增诊断键 / 词表 / 运行时依赖。
+
+## v3.11.5 — E8 状态变量 as-of z + FH 1991 归属 + 标签/日期校验（P-035）(已实施, 2026-12-01)
+
+### 概览
+
+承接 `REVIEW_V3.3.0_STRICT` §3.6。① **状态变量标准化**：`StateConditionedAnalyzer` 默认对 12 个状态变量做**逐变量 as-of z-score**（rolling W=12 / expanding 可选；先标准化后 `shift(1)`，只用 `≤ t−1` 信息）；`standardize=False` 精确回退旧口径。② **署名纠正**：删除 `factor_return_regression` 的 Ferson-Schadt 1996 署名，改为 Ferson-Harvey 1991 条件可预测性 / Ferson 2003，并声明无基准收益与交互项。③ **校验**：`regime_labels` 1-D / 长度 / NaN / Series 索引 + `state_data` 日期轴 / 索引 / 重复列 / 数值列 + `fwd_returns` / `factor_returns` 日期轴严格校验；`compute_performance_matrix` 增二次对齐守卫。④ `get_diagnostics` 10→14 键（`standardized` / `standardize_mode` / `zscore_window` / `state_vif_max`）。
+
+### 变更
+
+- `backtest/state_conditioned_performance.py`：`__init__` 新增 `standardize=True` / `standardize_mode='rolling'` / `zscore_window=12`；新增 `_first_mismatch` / `_validate_inputs` / `_standardize_state_data` / `_compute_vif_max`；`fit` 接入校验与标准化缓存；`_prepare_regression_data` 改用 `_state_data_for_regression`；`compute_performance_matrix` 增长度 / 日期轴二次守卫；`get_diagnostics` 追加 4 键。
+- `tests/test_backtest/test_state_conditioned_performance.py`：`test_12` 改 `standardize=False` 保留 raw 口径；新增 `test_13`（平稳正弦 + 默认 z）~ `test_23`（T035-1~11），共 **23 passed**。
+- 新增 `scripts/p035_coef_snapshot.py`（6 因子 before/after 系数 + VIF 快照 + `--compare` 归因 diff；合成面板，非真实 A 股结论）。
+- 包版本 **3.11.4 → 3.11.5** 落 6 锚点 + 本条目。
+
+### 行为影响
+
+- 对显式 `enable=True` 的调用者，默认进入标准化口径；`enable=False` 与 `standardize=False` 不受影响。
+- 合成 6 因子 before/after（`out/p035_coef_diff.md`）：样本 delta **−11**（before 299 → after 288；绝对损失 12 = 11 warm-up + 1 shift）；**144/144** 系数变化（|rel_delta| 中位数 0.754）；**25** 个系数跨 0.05/0.10；`state_vif_max` **10.23 → 1.08**。
+- Legacy 保真：新代码 `standardize=False` 与旧模块 before 快照 **0 diff**（6 因子 × 双轨，alpha / p / R² / n / 全部系数逐值相等）。
+
+### 验证
+
+- 定向：`test_state_conditioned_performance.py` **23 passed**（test_01~test_23）；叠加版本统一测试 **32 passed**。
+- 快照：`out/p035_coef_before.json` / `out/p035_coef_after.json` / `out/p035_coef_diff.md`（6 因子 × 双轨 + 归因）；旧模块 before 留档 `out/p035_coef_before_oldmodule.json`。
+- 性能（10 次中位数）：`_standardize_state_data` **1.084 ms**（预算 ≤10 ms）；`get_diagnostics`（含 VIF）**1.181 ms**（预算 ≤50 ms）；快照脚本全链路 **6.54 s**（合成面板预算 ≤60 s）。
+- 全量回归（2026-12-01，最终代码状态）：**2327 passed / 36 skipped / 0 failed**（1425.06 s；`out/p035_full_regression.log`；基线 2316 + 新增 11）。
+- 机械校验：六版本锚点 grep 全 `3.11.5`；3 个改动 Python 文件 AST 通过、无 PEP 604 / `match`；`pyproject.toml` 仅版本行变化。
+- Step 10 审查验收：CHECKLIST **v1.2 done**（58/58 通过；ADD **4.9/5** 档位 A，2×P3 就地修复（F-12 证据引用勘误）/披露（U-5 合成面板闭环）；E-TODO 门禁 **12/12** 映射闭环——9 done + U-2/U-3/U-4 裁决点保留带触发条件；异构 GLM 复核）。
+
+## v3.11.4 — Premium health 口径校准（P-032：raw β_t 衰减 / 符号门 / NW1994 / raw FM t）(已实施, 2026-12-01)
+
+### 概览
+
+承接 `REVIEW_V3.3.0_STRICT` §3.1/§3.2。① **3.1 衰减检测**：由核平滑 λ̂ 的 `|·|` 折叠改为 **raw β_t + 锚定符号 + 符号稳定性门**（`nonpositive_share>0.25` 或 `sign_flip_rate>0.30` → 不判衰减）；HAC 滞后统一 **NW1994 自动规则** `max(1,⌊4(n/100)^(2/9)⌋)`。② **3.2 FM t**：stable/suspect 分档改用 **raw β_t 均值 / HAC 均值 SE**（`sqrt(Ω/n)`），不再用 `T_eff=非NaN个数`。③ 词表与阈值（2.0/1.0）不变；`diagnose` 追加 11 个口径披露键（30→41）；断点/ES/gap、`premium_mean/premium_std`（平滑 λ̂ 口径）与默认 `run` 管线零变更。
+
+### 变更
+
+- `modules/factor_health/__init__.py`：新增 `FM_T_STABLE` / `FM_T_INSIGNIFICANT` / `SIGN_NONPOSITIVE_MAX` / `SIGN_FLIP_MAX`、`_nw1994_lag`、`_premium_sign_stats`；`estimate_with_errors` 全局滞后改调 `_nw1994_lag`（等价重构，行为不变）；`_detect_decay(y, mode='raw')` 重写（12 键结果、符号不稳定早退、`legacy_abs` 复现旧口径用于归因）；新增 `_premium_fm_t`；`_classify_premium_health` 改收 raw β_t + 可选 `sign_stats`/`fm_t`，符号不稳定 `stable→suspect` 降档；`diagnose` 改传 `beta_raw` 并追加 11 键（`decay_basis/decay_sign_anchor/decay_hac_lag/decay_n_used/fm_t_stat/fm_t_basis/fm_t_n_valid/fm_t_hac_lag/premium_sign_flip_rate/premium_nonpositive_share/premium_sign_unstable`）。
+- 新增 `tests/test_p032_premium_health.py`（T01-T13，30 例含参数化）；`test_f8_default_diagnose_contract` 契约 30→41 键。
+- 新增 `scripts/p032_label_snapshot.py`（before/after 真实数据快照 + `--compare` 转移表 + legacy 保真机械断言：`has_decay` 逐项相等、`half_life` 相对差 ≤ 1e-9）。
+- 包版本 **3.11.3 → 3.11.4** 落 6 锚点 + 本条目。
+
+### 行为影响
+
+- 真实 6 因子（`momentum_1m/reversal_1w/volatility_1m/amihud_1m/momentum_3m/high_52w`，bandwidth=12）标签 before→after：`stable×4 + TD×1 + insignificant×1` → `suspect×5 + insignificant×1`；combined `pricing×4 + review×1` → `suspect×5`（`out/p032_label_diff.md`）。
+- **U-1 登记**：月末横截面 β_t 抽样噪声使 `sign_flip_rate ∈ [0.433, 0.537]`（阈值 0.30）、`sign_unstable` 6/6 触发 → 当前数据上 `stable` 不可达、raw 衰减整体早退。按 DESIGN D2 / E4 预注册**本批不调整阈值**；符号门噪声稳健化口径留待独立 spec 批次裁决。
+- 旧口径可机械复现：`_detect_decay(·, mode='legacy_abs')` 对 6 因子 `has_decay` 逐项相等、`half_life` 相对差 ≤ 1e-9。
+- 既有键：`premium_mean/premium_std` 6/6 逐位不变；断点/ES/gap 与默认 `run` 管线数值/SHA 不变；零新增运行时依赖。
+
+### 验证
+
+- 定向：P-032 **30 passed** + `test_layer3_factor_health` **60 passed**（合计 90）；`test_health_bridge` + `test_fix7_import_order` **27 passed / 1 skipped**；版本统一 **9 passed**。
+- 快照：`out/p032_label_snapshot_before.json` / `out/p032_label_snapshot_after.json` / `out/p032_label_diff.md`（legacy 保真断言 PASS）。
+- 全量回归（2026-12-01，最终代码状态）：**2316 passed / 36 skipped / 0 failed**（1536.08 s；`out/p032_full_regression.log`；基线 2286 + 新增 30）。
+- Step 10 审查验收：CHECKLIST **v1.2 done**（53/53 通过；ADD 4.9/5 档位 A，3×P3 勘误已闭环；E-TODO 门禁 13/13 映射闭环；U-1 符号门稳健化留独立批次）。
+
+## v3.11.3 — Claude 评审遗留收口（P-031：AET 可估计契约 / OOS 中性化 / 文档漂移）(已实施, 2026-12-01)
+
+### 概览
+
+承接 `REVIEW_V3.3.0_STRICT` §4.3/4.4/4.5。① **4.3 AET 死路径**：编排器从未传 `nested_controls`，`selection_ratio` 恒 NaN、`threat_tau` 恒 0.5，却以 0.3 权重进入 τ 融合（默认 `controls=None` 时 τ=0.214 的来源）；现改为显式 `estimable` 契约，不可估计即退出融合并重归一化。② **4.4 OOS 中性化**：transform 遇 fit 未见日期整行 NaN；现按 fit 绑定的行业/市值数据现算 dummies。③ **4.5 文档漂移**：三处文档与实现对齐。E3/E5 仍默认关闭，默认 fit/transform 路径零变更。
+
+### 变更
+
+- `modules/endogeneity_check/core/aet_checker.py`：新增 `estimable` 契约与 `[M0, M1, M2]` 校验（M0 空、∅≠M1⊆M2、索引界内）；controls 按 `valid` 掩码对齐（修原前缀截断）；诊断输出增 `estimable`。
+- `modules/endogeneity_check/core/diagnostic_orchestrator.py` / `pipelines_v2.py`：新增 `aet_nested_controls` 透传（S2/S4）。
+- `modules/endogeneity_check/core/threat_assessor.py`：`assess()` 跳过 `estimable=False` 分量并按剩余权重重归一化；输出 `component_estimable` / `excluded_methods` / `effective_weights`（实际参与）。
+- `pipelines_v2.py`：顶层 `effective_weights` 以 S2 实际融合为准，追加 `excluded_methods`。
+- `adapters.py`：`NeutralizerAdapter` 绑定 fit 市值数据；未见日期经 `_build_dummies_for_date` 现算（含 `industry_marketcap`）。
+- 文档：`factor_health` FM t 阈值（0.5σ/1σ → |t| 分档）、`StaticFactorPipeline` 处理顺序、`StateConditionedAnalyzer` 已实现/规划分层。
+- 新增 `tests/test_p031_review_closure.py`（12 例）；修订 `E3-T21`（旧断言依赖 AET 伪造 0.5）。
+
+### 行为影响
+
+- E3/E5（opt-in）：无 `nested_controls` 时 AET 不参与融合，τ 由 Oster-only 决定（`controls=None` 时 0.214 → 0.0）；显式嵌套时 AET 正常估计，与旧口径一致。
+- E3 报告 `effective_weights` 语义细化为「实际参与融合」，并新增 `excluded_methods` / `component_estimable`。
+- 默认管线、已缓存日期的中性化结果、显式 nested 路径数值不变；零新增运行时依赖。
+
+### 验证
+
+- 定向：P-031 **12 passed**；内生性三模块 + P-031 **104 passed**；管线/适配器定向 **81 passed**。
+- 版本：包版本 **3.11.2 → 3.11.3** 落 6 锚点。
+- 全量回归（2026-12-01，最终代码状态）：**2286 passed / 36 skipped / 0 failed**（1075.13 s；`out/p031_full_regression_rerun.log`）。
+- 首跑 2 failed 为测试环境漂移 + 级联污染（非 P-031 回归）：`test_health_bridge.py::test_12` 硬编码外部 `F:/Coding/Factor_Fingerprint/core/health.py`，外部 v1.1.0（commit `5d1e715`）已移除 `volume_data`；断言失败早于 `sys.modules['core']` 清理，级联污染 `test_fix7_import_order.py::test_core_not_pointing...`。已改为校验内部化生产模块签名/函数对象不变；两文件 **27 passed / 1 skipped**，全量复跑 0 failed。
+
+
 ## v3.11.2 — 内生性 τ 披露字段（P-027 Stage 0b）(已实施, 2026-11-24)
 
 ### 概览

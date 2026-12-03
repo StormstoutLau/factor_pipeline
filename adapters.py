@@ -815,6 +815,8 @@ class NeutralizerAdapter(PipelineStep):
         self._market_cap_data_cache: Dict[Any, np.ndarray] = {}
         # fit() 时绑定的 industry_data (可能来自 kwargs 或 __init__)
         self._fitted_industry_data: Optional[pd.Series] = None
+        # P-031: fit() 时绑定的市值数据 (OOS 新日期现算 dummies 时可用)
+        self._fitted_market_cap_data: Optional[pd.DataFrame] = None
 
         # 存储外部模块导入覆盖参数
         self._module_path_override = module_path
@@ -887,6 +889,8 @@ class NeutralizerAdapter(PipelineStep):
         market_cap_data = kwargs.get('market_cap_data', None)
         if market_cap_data is None:
             market_cap_data = self.market_value_data
+        # P-031: 绑定市值数据供 transform 未见日期使用
+        self._fitted_market_cap_data = market_cap_data
 
         # 重置缓存 (允许重复 fit)
         self._industry_dummies_cache = {}
@@ -943,6 +947,49 @@ class NeutralizerAdapter(PipelineStep):
         self.is_fitted = True
         return self
 
+    def _build_dummies_for_date(
+        self,
+        date: Any,
+        date_factor: pd.Series,
+    ) -> Optional[tuple]:
+        """P-031: 用 fit 绑定的行业/市值数据为任意日期现算回归矩阵.
+
+        与 fit() 的预计算口径一致 (dropna → 行业交集 → dummies+const →
+        可选 log_mv 列)。返回 ``(dummy_matrix, common, mv_series)``;
+        数据不足返回 None (调用方保持 NaN + warning)。
+        """
+        industry_data = self._fitted_industry_data
+        if industry_data is None:
+            return None
+
+        date_factor = date_factor.dropna()
+        if len(date_factor) < MIN_CROSS_SECTIONAL_OBS:
+            return None
+
+        common = date_factor.index.intersection(industry_data.index)
+        if len(common) < MIN_INDUSTRY_COMMON_OBS:
+            return None
+
+        industries = industry_data[common]
+        dummies = pd.get_dummies(industries, drop_first=True).astype(float)
+        if dummies.empty or dummies.shape[1] == 0:
+            return None
+
+        dummy_matrix = sm.add_constant(dummies, has_constant='add').astype(float)
+        if dummy_matrix.shape[0] != len(common):
+            return None
+
+        mv_series = None
+        market_cap_data = self._fitted_market_cap_data
+        if (
+            self.neutralization_type == 'industry_marketcap'
+            and market_cap_data is not None
+            and date in market_cap_data.index
+        ):
+            mv_series = market_cap_data.loc[date]
+
+        return dummy_matrix, common, mv_series
+
     def transform(self, X: pd.DataFrame, **kwargs) -> pd.DataFrame:
         """应用中性化 — TD-3 (ADR-018): 用 fit() 缓存的 dummies 做 OLS + 残差
 
@@ -980,19 +1027,26 @@ class NeutralizerAdapter(PipelineStep):
         Step 8 (P2): enable_ar_check=True 时计算 R²(residuals~dummies) 监控.
         """
         result = pd.DataFrame(index=X.index, columns=X.columns, dtype=float)
-        use_mcap = (len(self._market_cap_data_cache) > 0)
 
         self._ar_r2_history = []
 
         for date in X.index:
-            if date not in self._industry_dummies_cache:
-                continue
-
-            dummy_matrix, common = self._industry_dummies_cache[date]
             date_factor = X.loc[date]
 
-            if use_mcap and date in self._market_cap_data_cache:
-                mv_series = self._market_cap_data_cache[date]
+            if date in self._industry_dummies_cache:
+                dummy_matrix, common = self._industry_dummies_cache[date]
+                mv_series = self._market_cap_data_cache.get(date)
+            else:
+                # P-031: fit 未见的 OOS 日期 → 用绑定数据现算, 不再整行 NaN
+                built = self._build_dummies_for_date(date, date_factor)
+                if built is None:
+                    logger.warning(
+                        f"日期 {date} 无可用行业数据, 该行保持 NaN"
+                    )
+                    continue
+                dummy_matrix, common, mv_series = built
+
+            if mv_series is not None:
                 mv_common = mv_series.reindex(common).values
                 dummy_matrix_ext = np.column_stack([dummy_matrix, mv_common])
             else:

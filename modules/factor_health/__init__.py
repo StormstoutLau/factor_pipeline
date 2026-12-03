@@ -27,6 +27,50 @@ from scipy import stats
 from typing import Dict, Tuple, Optional
 
 
+# ---- P-032 (v3.11.4): premium health 口径常量 (D5) ----
+FM_T_STABLE = 2.0          # 单检验双侧 5% (≈1.96) 的可读整数化阈值
+FM_T_INSIGNIFICANT = 1.0   # 描述性缓冲: |t| 低于此值视为不显著
+SIGN_NONPOSITIVE_MAX = 0.25  # D2 符号门阈值 (E4 预注册, 不得看标签后调整)
+SIGN_FLIP_MAX = 0.30         # D2 符号门阈值 (E4 预注册)
+
+
+def _nw1994_lag(n: int) -> int:
+    """Newey & West (1994) automatic Bartlett lag: floor(4*(n/100)^(2/9))."""
+    n = max(int(n), 1)
+    return max(1, int(4.0 * (n / 100.0) ** (2.0 / 9.0)))
+
+
+def _premium_sign_stats(beta: np.ndarray) -> Dict[str, object]:
+    """Premium 符号统计 (P-032 D2)。
+
+    sign_flip_rate 只在两端均非零的相邻对上统计, 避免精确零值双计;
+    零值风险由 nonpositive_share 捕获。
+    """
+    arr = np.asarray(beta, dtype=float).ravel()
+    arr = arr[np.isfinite(arr)]
+    n = int(arr.size)
+    if n == 0:
+        return {'sign_anchor': 1, 'sign_flip_rate': None,
+                'nonpositive_share': None, 'sign_unstable': False,
+                'n_valid': 0}
+    anchor = 1 if float(np.median(arr)) >= 0.0 else -1
+    y = anchor * arr
+    nonpositive_share = float(np.mean(y <= 0.0))
+    if n >= 2:
+        s = np.sign(arr)
+        pair = (s[:-1] != 0) & (s[1:] != 0)
+        denom = int(pair.sum())
+        flips = int(np.sum((s[:-1] != s[1:]) & pair))
+        flip_rate = float(flips / denom) if denom else 0.0
+    else:
+        flip_rate = 0.0
+    unstable = bool(nonpositive_share > SIGN_NONPOSITIVE_MAX
+                    or flip_rate > SIGN_FLIP_MAX)
+    return {'sign_anchor': anchor, 'sign_flip_rate': flip_rate,
+            'nonpositive_share': nonpositive_share,
+            'sign_unstable': unstable, 'n_valid': n}
+
+
 class PremiumEstimator:
     """Fama-MacBeth + Epanechnikov kernel estimator of time-varying cross-sectional premium.
 
@@ -100,7 +144,7 @@ class PremiumEstimator:
         if max_lag is not None:
             q_global = max(1, int(max_lag))
         else:
-            q_global = max(1, int(4 * (n_valid / 100) ** (2 / 9)))
+            q_global = _nw1994_lag(n_valid)
 
         lambda_se = np.full(T, np.nan)
         h = self.bandwidth
@@ -734,11 +778,13 @@ class FactorHealthDiagnoser:
     States
     ------
     Premium health (from λ̂_t):
-      - 'stable' : |Δpremium| < 0.5σ, no breakpoint, no decay
-      - 'ES'     : structural breakpoint detected
-      - 'TD'     : exponential decay detected (half-life < threshold)
-      - 'ES+TD'  : both breakpoint + decay
-      - 'suspect': borderline (breakpoint detected but pre-post difference small)
+      - 'stable'      : |FM t| > 2 (mean premium significant), no breakpoint, no decay
+      - 'suspect'     : 1 < |FM t| <= 2, or breakpoint detected but pre-post difference small
+      - 'insignificant': |FM t| <= 1 (no reliable premium level)
+      - 'ES'          : structural breakpoint detected
+      - 'TD'          : exponential decay detected (half-life < threshold)
+      - 'ES+TD'       : both breakpoint + decay
+    Thresholds: |premium| > 1σ 的旧口径已由 FM t 统计量替代 (P-031 文档对齐).
 
     Combined label (return_type × premium_health):
       - 'pricing'       : stable/healthy + any type
@@ -831,6 +877,14 @@ class FactorHealthDiagnoser:
             n_nan / n_gaps / max_gap_run / breakpoints_gap_missing /
             gap_missing_at_bp / breakpoint_gap_risk : 连续性描述与守卫键
             (v3.5.2; single 模式 breakpoint_gap_risk 恒 False)
+            decay_basis / decay_sign_anchor / decay_hac_lag / decay_n_used :
+                衰减检测口径披露键 (v3.11.4 / P-032)
+            fm_t_stat / fm_t_basis / fm_t_n_valid / fm_t_hac_lag :
+                raw β_t FM t 与 HAC 口径披露键 (v3.11.4 / P-032)
+            premium_sign_flip_rate / premium_nonpositive_share /
+            premium_sign_unstable : 溢价符号稳定性披露键 (v3.11.4 / P-032;
+                v3.11.6 / P-033: 门统计基准为平滑 λ̂, 阈值继承 P-032
+                raw 预注册值 0.25/0.30)
         """
         if breakpoint_mode not in ('single', 'multiple'):
             raise ValueError(
@@ -845,11 +899,20 @@ class FactorHealthDiagnoser:
         # Step 2: Breakpoint detection on RAW betas (not kernel-smoothed)
         bp_result = self._resolve_breakpoints(beta_raw, breakpoint_mode, m_max)
 
-        # Step 3: Decay detection on smoothed lambda_hat
-        td_result = self._detect_decay(lambda_hat)
+        # Step 3: Sign stats on smoothed lambda_hat (P-033 D1/D5)
+        sign_stats = _premium_sign_stats(lambda_hat)
+        if sign_stats['n_valid'] == 0:
+            sign_stats = _premium_sign_stats(beta_raw)
 
-        # Step 4: Premium health classification
-        premium_health = self._classify_premium_health(lambda_hat, bp_result, td_result)
+        # Step 4: Decay detection on RAW betas; gate inside on lambda_hat
+        td_result = self._detect_decay(beta_raw)   # 单参, 不传 gate_series
+        fm_t = self._premium_fm_t(beta_raw)
+
+        # Step 5: Premium health classification (unchanged)
+        premium_health = self._classify_premium_health(
+            beta_raw, bp_result, td_result,
+            sign_stats=sign_stats, fm_t=fm_t,
+        )
 
         # Step 5: Combined label with return_type
         combined = self._combine_label(return_type, premium_health)
@@ -885,6 +948,18 @@ class FactorHealthDiagnoser:
             'breakpoints_gap_missing': bp_result['breakpoints_gap_missing'],
             'gap_missing_at_bp': bp_result['gap_missing_at_bp'],
             'breakpoint_gap_risk': bp_result['breakpoint_gap_risk'],
+            # P-032 (v3.11.4): 口径披露键 (30 → 41)
+            'decay_basis': td_result.get('decay_basis', 'raw'),
+            'decay_sign_anchor': td_result.get('decay_sign_anchor'),
+            'decay_hac_lag': td_result.get('decay_hac_lag'),
+            'decay_n_used': td_result.get('decay_n_used', 0),
+            'fm_t_stat': fm_t.get('fm_t_stat'),
+            'fm_t_basis': fm_t.get('fm_t_basis', 'raw'),
+            'fm_t_n_valid': fm_t.get('fm_t_n_valid', 0),
+            'fm_t_hac_lag': fm_t.get('fm_t_hac_lag'),
+            'premium_sign_flip_rate': sign_stats.get('sign_flip_rate'),
+            'premium_nonpositive_share': sign_stats.get('nonpositive_share'),
+            'premium_sign_unstable': bool(sign_stats.get('sign_unstable', False)),
             'lambda_hat': lambda_hat,
         }
         return result
@@ -1095,8 +1170,43 @@ class FactorHealthDiagnoser:
         ratio = float(shifts[driver_k] / sd_w)
         return (bool(ratio >= self.multi_break_shift_threshold), ratio, driver_k)
 
-    def _classify_premium_health(self, lambda_hat: np.ndarray,
-                                  bp_result: Dict, td_result: Dict) -> str:
+    def _premium_fm_t(self, beta: np.ndarray) -> Dict:
+        """FM t on raw β_t: mean / HAC SE(mean)（P-032 D4）。
+
+        Ω 复用 `_hac_long_run_variance`（不除 n）；se = sqrt(Ω/n)，
+        与 `estimate_with_errors` 的 `premium_mean_se` 同口径。
+        """
+        arr = np.asarray(beta, dtype=float).ravel()
+        b = arr[np.isfinite(arr)]
+        n = int(b.size)
+        if n < 2:
+            return {'fm_t_stat': None, 'fm_t_n_valid': n,
+                    'fm_t_hac_lag': None, 'fm_t_basis': 'raw'}
+
+        q = _nw1994_lag(n)
+        omega = PremiumEstimator._hac_long_run_variance(b, q)
+        se = float(np.sqrt(omega / n)) if np.isfinite(omega) and omega > 0 else np.nan
+        if not np.isfinite(se) or se <= 0:
+            sd = float(np.std(b, ddof=1))
+            se = sd / np.sqrt(n) if sd > 1e-12 else 0.0
+
+        mean = float(np.mean(b))
+        if se > 1e-12:
+            t = mean / se
+        else:
+            t = 0.0 if abs(mean) <= 1e-12 else float(np.sign(mean) * np.inf)
+
+        return {'fm_t_stat': float(t), 'fm_t_n_valid': n,
+                'fm_t_hac_lag': int(q), 'fm_t_basis': 'raw'}
+
+    def _classify_premium_health(
+        self,
+        premium_series: np.ndarray,
+        bp_result: Dict,
+        td_result: Dict,
+        sign_stats: Optional[Dict] = None,
+        fm_t: Optional[Dict] = None,
+    ) -> str:
         """Classify premium into health state.
 
         Decision tree:
@@ -1105,8 +1215,13 @@ class FactorHealthDiagnoser:
           TD (independent of breakpoint)  → 'TD'
           gap risk (v3.5.2)               → 'suspect'
           unconfirmed but material        → 'suspect' (v3.5.1 多断点降级)
-          no ES, no TD, |premium| > 1σ    → 'stable'
-          no ES, no TD, |premium| < 1σ    → 'suspect'
+          no ES, no TD, |FM t| > 2        → 'stable'
+          no ES, no TD, 1 < |FM t| <= 2   → 'suspect'
+          no ES, no TD, |FM t| <= 1       → 'insignificant'
+          sign_unstable + stable          → 'suspect' (P-032 D6 降档)
+
+        v3.11.4 (P-032 D4): FM t 基于 raw β_t 均值 / HAC 均值 SE；
+        不再用 T_eff=非 NaN 个数作分母。
         """
         has_bp = bp_result['has_breakpoint']
         confirmed = bp_result.get('breakpoint_confirmed', has_bp)
@@ -1122,78 +1237,134 @@ class FactorHealthDiagnoser:
         if has_bp:
             return 'suspect'
 
-        valid = ~np.isnan(lambda_hat)
-        if valid.sum() < 10:
+        arr = np.asarray(premium_series, dtype=float).ravel()
+        valid = np.isfinite(arr)
+        n_valid = int(valid.sum())
+        if n_valid < 10:
             return 'suspect'
 
-        mean_abs = abs(np.mean(lambda_hat[valid]))
-        std_val = np.std(lambda_hat[valid])
+        b = arr[valid]
+        mean_val = float(np.mean(b))
+        std_val = float(np.std(b))
+        if sign_stats is None:
+            sign_stats = _premium_sign_stats(arr)
+        sign_unstable = bool(sign_stats.get('sign_unstable', False))
+
         if std_val < 1e-12:
-            return 'stable' if mean_abs > 0 else 'suspect'
+            label = 'stable' if abs(mean_val) > 0 else 'suspect'
+            return 'suspect' if (label == 'stable' and sign_unstable) else label
 
-        # FM t-statistic: mean_abs / (std_val / sqrt(T_eff))
-        # Uses Fama-MacBeth approach: cross-sectional mean divided by
-        # its time-series standard error. |t| > 2.0 → significant premium.
-        T_eff = np.sum(~np.isnan(lambda_hat))
-        if T_eff > 1 and std_val > 1e-12:
-            fm_t_stat = mean_abs / (std_val / np.sqrt(T_eff))
-            if abs(fm_t_stat) > 2.0:
-                return 'stable'
-            elif abs(fm_t_stat) > 1.0:
-                return 'suspect'
-            else:
-                return 'insignificant'
-        return 'stable' if mean_abs > 0 else 'suspect'
+        if fm_t is None:
+            fm_t = self._premium_fm_t(arr)
+        t = fm_t.get('fm_t_stat')
+        if t is None or not np.isfinite(t):
+            # iid 回退: std_val >= 1e-12 且 n_valid >= 10 → se > 0 恒成立,
+            # 恒可得有限 t, 不存在第三分支 (复审 V-1 已移除死分支)
+            se = std_val / np.sqrt(n_valid)
+            t = mean_val / se
 
-    def _detect_decay(self, lambda_hat: np.ndarray) -> Dict:
+        if abs(t) > FM_T_STABLE:
+            label = 'stable'
+        elif abs(t) > FM_T_INSIGNIFICANT:
+            label = 'suspect'
+        else:
+            label = 'insignificant'
+
+        if label == 'stable' and sign_unstable:
+            label = 'suspect'
+        return label
+
+    def _detect_decay(self, y: np.ndarray, mode: str = 'raw') -> Dict:
         """Detect exponential decay in premium via log-linear fit.
 
-        Model: |λ(t)| = A × exp(-t/τ) + noise
-        log|λ(t)| = log(A) - t/τ
-        Estimate half-life = τ × ln(2).
+        mode='raw'        : fit on raw β_t; sign gate on smoothed λ̂
+                            (same Epanechnikov bandwidth as estimator); NW1994.
+        mode='legacy_abs' : fit on abs(y) with min(4, n//4); no smoothing,
+                            no sign gate (legacy reproduction only).
 
-        Significance: Newey-West HAC t-test for β (decay rate).
-        H₀: β ≥ 0 (no decay), H₁: β < 0 (decay).
+        gate / anchor basis = smoothed λ̂ = _smooth_betas(y)  (mode='raw')
+        fit basis           = raw β_t (mode='raw') / abs(y) (mode='legacy_abs')
+
+        前视披露 (P-033 D8): λ̂ 为中心核平滑 (使用 t±h 信息), 属 smoothed
+        state; 进入决策链前须改单边 rolling (DESIGN U-2)。门状态依赖
+        bandwidth, 换带宽需重新披露, 不得按标签选择带宽 (DESIGN U-5)。
+
+        模型: y_t = sign_anchor · β_t > 0, log(y_t) = log(A) - t/τ
+        half_life = τ·ln2；H₀: β ≥ 0，H₁: β < 0（单侧）。
         """
-        result = {'has_decay': False, 'half_life': None, 'decay_rate': None,
-                  'decay_t_stat': None, 'decay_p_value': None}
+        if mode not in ('raw', 'legacy_abs'):
+            raise ValueError(f"unknown decay mode: {mode!r}")
 
-        valid = ~np.isnan(lambda_hat)
-        y = np.abs(lambda_hat[valid])
-        if len(y) < 30:
+        result = {
+            'has_decay': False, 'half_life': None, 'decay_rate': None,
+            'decay_t_stat': None, 'decay_p_value': None,
+            'decay_basis': mode, 'decay_sign_anchor': None,
+            'decay_sign_flip_rate': None, 'decay_nonpositive_share': None,
+            'decay_sign_unstable': False, 'decay_hac_lag': None,
+            'decay_n_used': 0,
+        }
+
+        arr = np.asarray(y, dtype=float).ravel()
+        valid = np.isfinite(arr)
+        n_valid = int(valid.sum())
+        if n_valid < 30:
             return result
 
-        t = np.arange(len(y))
-        valid_y = y > 1e-12
-        if valid_y.sum() < 10:
+        if mode == 'raw':
+            # P-033 D1: 门统计在平滑 λ̂ 上 (潜在均值), 非 raw β_t
+            gate = self.estimator._smooth_betas(arr)
+            stats_sign = _premium_sign_stats(gate)
+            if stats_sign['n_valid'] == 0:
+                # 平滑异常退化 (全 NaN): 回退 raw, 不静默放行 (P-033 D7)
+                stats_sign = _premium_sign_stats(arr)
+        else:
+            stats_sign = _premium_sign_stats(arr)
+        result.update(
+            decay_sign_anchor=stats_sign['sign_anchor'],
+            decay_sign_flip_rate=stats_sign['sign_flip_rate'],
+            decay_nonpositive_share=stats_sign['nonpositive_share'],
+            decay_sign_unstable=bool(stats_sign['sign_unstable']),
+        )
+        if mode == 'raw' and stats_sign['sign_unstable']:
+            return result  # 符号不稳定 → 不判衰减 (half_life=None)
+
+        if mode == 'raw':
+            # P-033 D3: 拟合仍用 raw β_t; anchor 来自 λ̂
+            series = stats_sign['sign_anchor'] * arr[valid]
+        else:
+            series = np.abs(arr[valid])
+
+        keep = series > 1e-12
+        n_used = int(keep.sum())
+        result['decay_n_used'] = n_used
+        if n_used < 10:
             return result
 
-        log_y = np.log(y[valid_y])
-        t_valid = t[valid_y]
-        n = len(t_valid)
+        t_valid = np.arange(n_valid, dtype=float)[keep]
+        log_y = np.log(series[keep])
 
-        denom = np.sum((t_valid - np.mean(t_valid)) ** 2)
+        denom = float(np.sum((t_valid - np.mean(t_valid)) ** 2))
         if denom < 1e-12:
             return result
-
-        beta = np.sum((t_valid - np.mean(t_valid)) * (log_y - np.mean(log_y))) / denom
+        beta = float(np.sum((t_valid - np.mean(t_valid))
+                            * (log_y - np.mean(log_y))) / denom)
 
         if beta < 0:
-            # Newey-West HAC standard error for significance test
-            residuals = log_y - (np.mean(log_y) + beta * (t_valid - np.mean(t_valid)))
-            se_hac = self._newey_west_se(t_valid, residuals, max_lag=min(4, n // 4))
+            residuals = log_y - (np.mean(log_y)
+                                 + beta * (t_valid - np.mean(t_valid)))
+            q = _nw1994_lag(n_used) if mode == 'raw' else min(4, n_used // 4)
+            se_hac = self._newey_west_se(t_valid, residuals, max_lag=q)
             t_stat = beta / se_hac if se_hac > 1e-12 else 0.0
             # One-sided test: H₀: β ≥ 0, H₁: β < 0
-            p_value = float(stats.t.sf(abs(t_stat), df=max(n - 2, 1)))
-
-            tau = -1.0 / beta
-            half_life = tau * np.log(2)
-            result['decay_rate'] = float(beta)
-            result['half_life'] = float(half_life)
-            result['decay_t_stat'] = float(t_stat)
-            result['decay_p_value'] = float(p_value)
-            # Declare decay only if statistically significant AND half-life below threshold
-            result['has_decay'] = (p_value < 0.05 and half_life < self.half_life_threshold)
+            p_value = float(stats.t.sf(abs(t_stat), df=max(n_used - 2, 1)))
+            half_life = float((-1.0 / beta) * np.log(2.0))
+            result.update(
+                decay_rate=beta, half_life=half_life,
+                decay_t_stat=float(t_stat), decay_p_value=p_value,
+                decay_hac_lag=int(q),
+                has_decay=bool(p_value < 0.05
+                               and half_life < self.half_life_threshold),
+            )
 
         return result
 

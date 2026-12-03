@@ -397,60 +397,45 @@ class TestMetricInjection(unittest.TestCase):
 
     def test_12_no_external_module_mutation(self):
         """
-        [P4-D-12] 适配器不改动外部 FactorHealthMonitor 的代码。
+        [P4-D-12] 适配器不改动 FactorHealthMonitor 的代码。
 
-        手工校验: 原始 HealthMonitor 的 evaluate_health 方法签名不变。
+        P1.2 内部化后，生产路径为
+        ``factor_pipeline.modules.factor_fingerprint.core.health``；
+        不再读取外部 ``F:/Coding/Factor_Fingerprint``（该目录 v1.1.0 已移除
+        ``volume_data``，与本仓内部化副本无关）。
+        手工校验: 适配器构造/使用前后 evaluate_health 签名与函数对象不变。
         """
-        import importlib, inspect, types, sys
-        from pathlib import Path
+        import inspect
 
-        _fpkg_path = Path("F:/Coding/Factor_Fingerprint")
+        from factor_pipeline.modules.factor_fingerprint.core.health import (
+            FactorHealthMonitor,
+        )
 
-        # 临时注册 core 为 package，使 health.py 中的 from .fingerprint 能解析
-        _old_core = sys.modules.get('core', None)
-        _core_pkg = types.ModuleType('core')
-        _core_pkg.__path__ = [str(_fpkg_path / "core")]
-        _core_pkg.__package__ = 'core'
-        sys.modules['core'] = _core_pkg
+        before_sig = inspect.signature(FactorHealthMonitor.evaluate_health)
+        before_func = FactorHealthMonitor.evaluate_health
 
-        _fp_spec = importlib.util.spec_from_file_location(
-            "core.fingerprint", str(_fpkg_path / "core" / "fingerprint.py"))
-        _fp_mod = importlib.util.module_from_spec(_fp_spec)
-        _fp_mod.__package__ = 'core'
-        sys.modules['core.fingerprint'] = _fp_mod
-        _fp_spec.loader.exec_module(_fp_mod)
+        from factor_pipeline.backtest.health_bridge import HealthMonitorAdapter
 
-        _h_spec = importlib.util.spec_from_file_location(
-            "core.health", str(_fpkg_path / "core" / "health.py"))
-        _h_mod = importlib.util.module_from_spec(_h_spec)
-        _h_mod.__package__ = 'core'
-        sys.modules['core.health'] = _h_mod
-        _h_spec.loader.exec_module(_h_mod)
+        adapter = HealthMonitorAdapter()
+        report = adapter.build_report_from_engine(
+            factor_name='signature_factor',
+            engine_results={},
+        )
 
-        FactorHealthMonitor = _h_mod.FactorHealthMonitor
+        self.assertEqual(
+            inspect.signature(FactorHealthMonitor.evaluate_health),
+            before_sig,
+            "适配器改动了 FactorHealthMonitor.evaluate_health 签名",
+        )
+        self.assertIs(
+            FactorHealthMonitor.evaluate_health,
+            before_func,
+            "适配器替换了 FactorHealthMonitor.evaluate_health 函数对象",
+        )
+        self.assertIsNotNone(report)
 
-        sig = inspect.signature(FactorHealthMonitor.evaluate_health)
-        params = list(sig.parameters.keys())
-        expected = ['self', 'factor_name', 'factor_data', 'returns_data',
-                     'market_cap_data', 'volume_data']
-        for p in expected:
-            self.assertIn(p, params, f"缺少参数: {p}")
-
-        monitor = FactorHealthMonitor()
-        self.assertIsNotNone(monitor)
-
-        # 恢复
-        if _old_core is not None:
-            sys.modules['core'] = _old_core
-        else:
-            # P1.3 修复: 若初始无 core 模块, 清理掉注册的临时 core 包,
-            # 避免污染后续测试的 sys.modules['core']
-            sys.modules.pop('core', None)
-            sys.modules.pop('core.fingerprint', None)
-            sys.modules.pop('core.health', None)
-
-        print(f"\n  手工校验: 外部模块未改动 OK")
-        print(f"    evaluate_health 签名: {params}")
+        print(f"\n  手工校验: 生产模块签名未改动 OK")
+        print(f"    evaluate_health 签名: {list(before_sig.parameters)}")
 
     def test_13_empty_engine_results(self):
         """

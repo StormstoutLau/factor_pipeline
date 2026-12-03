@@ -547,8 +547,8 @@ w = {oster_delta: 0.4, aet: 0.3, ife: 0.2, lewbel: 0.1}
 | 波次 | 项目 | 形态 | 风险 | 前置 |
 |------|------|------|------|------|
 | **Wave 0 适用性审计** | EIV remedy 选择、反向因果可检验边界、IPCA/DML/贝叶斯收缩的数据与依赖评估 | T3 研究备忘录，零代码 | 低 | 无 |
-| **Wave 1 低风险可选模块** | ① P-027 Stage 0b 报告字段；② EIV remedy（若审计判定可行）；③ 反向因果诊断（lead-lag / pre-trend / PIT 审计，仅诊断）；④ P-027 Stage 1 权重敏感性 | 独立入口 + 默认关开关 | 低-中 | Wave 0 裁决 |
-| **Wave 2 研究分支** | IPCA、DML、贝叶斯收缩 | 独立 research 批次，不接生产 | 中-高（新依赖/数据） | Wave 0 评估 + 独立立项 |
+| **Wave 1 低风险可选模块** | ① P-027 Stage 0b 报告字段（已 done）；② EIV remedy（若审计判定可行；P-028 裁决：仅披露 + 构造敏感性）；③ 反向因果诊断（lead-lag / pre-trend / PIT 审计，仅诊断）→ **P-029**（pending）；④ P-027 Stage 1 权重敏感性（已 done） | 独立入口 + 默认关开关 | 低-中 | Wave 0 裁决 |
+| **Wave 2 研究分支** | IPCA、DML、贝叶斯收缩 → **P-030**（pending，需独立立项） | 独立 research 批次，不接生产 | 中-高（新依赖/数据） | Wave 0 评估 + 独立立项 |
 
 **松耦合约束（每个模块必须满足）**：
 
@@ -590,7 +590,7 @@ w = {oster_delta: 0.4, aet: 0.3, ife: 0.2, lewbel: 0.1}
 
 ## §13 路线裁决：τ 融合的冻结、探针与降级（2026-11-24，用户批准）
 
-> **执行状态（2026-11-24）**：Stage 0 文档冻结已完成（[SESSION.md](../../spec/p027-tau-fusion-freeze/SESSION.md) v1.1）；**Stage 1 探针**已执行：G1 16.7% / G2 翻转 18.8% / G3 p=0.317，三项全失败 → **Stage 2 判定：τ 仅展示、E5 experimental、P-009 关闭为「不实现」**（[TAU_FUSION_STAGE1_P027.md](TAU_FUSION_STAGE1_P027.md)）。Stage 0 代码字段（`weights_version` / `effective_weights` / `s4_input_stage` / `stage_fallback` / `experimental`）**T1 已实施并验证**（[IMPLEMENTATION](../../spec/p027-stage0b-disclosure-fields/IMPLEMENTATION.md) / [CHECKLIST](../../spec/p027-stage0b-disclosure-fields/CHECKLIST.md) v1.1 accepted：定向 5 passed、两模块 55 passed、全量回归 2274 passed / 0 failed；包版本 **3.11.2**）；P-027 转为 `done`。
+> **执行状态（2026-11-24）**：Stage 0 文档冻结已完成（[SESSION.md](../../spec/p027-tau-fusion-freeze/SESSION.md) v1.1）；**Stage 1 探针**已执行：G1 16.7% / G2 翻转 18.8% / G3 p=0.317，三项全失败 → **Stage 2 判定：τ 仅展示、E5 experimental、P-009 关闭为「不实现」**（[TAU_FUSION_STAGE1_P027.md](TAU_FUSION_STAGE1_P027.md)）。Stage 0 代码字段（`weights_version` / `effective_weights` / `s4_input_stage` / `stage_fallback` / `experimental`）**T1 已实施并验证**（[IMPLEMENTATION](../../spec/p027-stage0b-disclosure-fields/IMPLEMENTATION.md) / [CHECKLIST](../../spec/p027-stage0b-disclosure-fields/CHECKLIST.md) v1.1 accepted：定向 5 passed、两模块 55 passed、全量回归 2274 passed / 0 failed；包版本 **3.11.2**）；P-027 转为 `done`。后续 Wave 1 遗留「反向因果诊断」登记为 **P-029**（pending / P2），Wave 2「IPCA / DML / 贝叶斯收缩」登记为 **P-030**（pending / P3，需独立立项）。
 
 ### 13.1 裁决依据
 
