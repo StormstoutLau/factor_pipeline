@@ -538,7 +538,9 @@ def test_p023_turnover_boundary(tmp_path):
         whole, _ = _run_whole(root, chunk_days=9)
         _assert_equal(whole["turnover"], stream["turnover"], 0.0,
                       "turnover@%d" % chunk_days)
-        assert stream["turnover"].shape == (8,)
+        # P-044 D5：next_open 信号日索引，长度 T、末位 NaN
+        assert stream["turnover"].shape == (9,)
+        assert np.isnan(stream["turnover"][-1])
 
 
 # ── 引擎 / worker 流式逐位 ────────────────────────────────────────
@@ -591,7 +593,8 @@ def test_p023_worker_stream_equal(tmp_path):
                           index=close.index, columns=close.columns)
     spec = _spec(root, chunk_days=2)
     summary = _run_worker((["f1"], {"f1": factor}, price, None,
-                           {"top_n": 0.5}, spec))["f1"]
+                           {"top_n": 0.5}, spec,
+                           None, "auto", None, 0))["f1"]
     close_a = close.to_numpy(float)
     inputs, _ = spec.build(close.index, close.columns)
     whole_engine = FactorBacktestEngine(
@@ -636,7 +639,8 @@ def test_p023_key_freeze(tmp_path):
     _PANEL_CACHE.clear()
     whole, _ = _run_whole(root, 9)
     assert len(whole["report"]) == 9
-    assert len(whole["meta"]) == 13
+    # P-044 D4：meta 加性新增 policy_defaulted / policy_execute_at（13→15）
+    assert len(whole["meta"]) == 15
     assert set(stream["report"]) == set(whole["report"])
     assert set(stream["meta"]) == set(whole["meta"])
     assert set(stream["diagnostics"]) == set(whole["diagnostics"])

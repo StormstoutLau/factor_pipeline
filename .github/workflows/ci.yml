@@ -15,7 +15,15 @@
 #     - Factor_DB           (factor-db)
 #     - Factor_Trading_v3.0 (factor-trading-v3)  — 目录名含版本, 仓库名不含
 #
-# 安装顺序: 先外部模块 (Factor_DB/Factor_Trading_v3.0), 后主项目 (pip install -e .[all])
+# 安装链 (P-039 / v3.12.1 可复现性基线):
+#   1. requirements.lock（uv pip compile --universal --generate-hashes 生成，产物入库）
+#   2. pip install --require-hashes -r requirements.lock（唯一解析来源）
+#   3. 外部仓库按 commit SHA pin（仓库变量 FACTOR_DB_REF / FACTOR_TRADING_REF）
+#   4. 外部包与主项目均 --no-deps 安装（依赖由 lock 唯一确定）
+#   5. pip check 兜底冲突
+#
+# 仓库变量（Settings → Variables）可覆盖以下 pin；默认值为 2026-12-04 首次 pin
+# （Factor_DB ec83f1b / Factor_Trading 916825a），升级走 PR。
 
 name: CI
 
@@ -25,6 +33,11 @@ on:
   pull_request:
     branches: [main, master]
   workflow_dispatch:  # 允许手动触发
+
+env:
+  UV_VERSION: "0.11.14"
+  FACTOR_DB_REF: ${{ vars.FACTOR_DB_REF || 'ec83f1bd420a392d341e32f68b47bfed0e6f5361' }}
+  FACTOR_TRADING_REF: ${{ vars.FACTOR_TRADING_REF || '916825ab9d45222dad8e65a2fb7077432b0c3f64' }}
 
 jobs:
   test:
@@ -45,49 +58,76 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Checkout external modules (monorepo simulation)
+      - name: Set up uv (pinned)
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Checkout external modules (pinned refs)
         env:
           # v2.4.0 (ADR-019): 仅保留数据边界模块, 5 个处理模块已内化
-          EXT_MODULES: |
-            Factor_DB
-            Factor_Trading
+          FACTOR_DB_REF: ${{ env.FACTOR_DB_REF }}
+          FACTOR_TRADING_REF: ${{ env.FACTOR_TRADING_REF }}
         run: |
-          set -e
-          workspace_parent="$(dirname $GITHUB_WORKSPACE)"
+          set -euo pipefail
+          workspace_parent="$(dirname "$GITHUB_WORKSPACE")"
           cd "$workspace_parent"
-          # 克隆外部数据边界模块
-          for repo in Factor_DB Factor_Trading; do
-            echo "Cloning $repo..."
-            git clone "https://github.com/StormstoutLau/${repo}.git" "${repo}" || {
-              echo "WARNING: Failed to clone ${repo}, tests requiring it will fail"
-            }
-          done
+
+          checkout_repo() {
+            repo="$1"
+            ref="$2"
+            target="$3"
+            echo "::group::Checkout ${repo} @ ${ref}"
+            if ! git clone --depth 1 "https://github.com/StormstoutLau/${repo}.git" "${target}"; then
+              echo "WARNING: shallow clone failed for ${repo}; falling back to full clone"
+              rm -rf "${target}"
+              git clone "https://github.com/StormstoutLau/${repo}.git" "${target}"
+            fi
+            cd "${target}"
+            if ! git fetch --depth 1 origin "${ref}"; then
+              echo "WARNING: shallow fetch ${ref} failed; fetching full history"
+              git fetch origin
+            fi
+            git checkout --detach FETCH_HEAD 2>/dev/null || git checkout --detach "${ref}"
+            actual="$(git rev-parse HEAD)"
+            echo "resolved HEAD=${actual}"
+            # SHA 断言: 40 位 commit SHA 必须逐位一致
+            if printf '%s' "${ref}" | grep -Eq '^[0-9a-fA-F]{40}$'; then
+              if [ "${actual}" != "${ref}" ]; then
+                echo "ERROR: ${repo} SHA assertion failed: expected ${ref}, got ${actual}"
+                exit 1
+              fi
+            else
+              echo "WARNING: ${repo} ref '${ref}' is not a commit SHA; set vars.*_REF for reproducibility"
+            fi
+            cd "$workspace_parent"
+            echo "::endgroup::"
+          }
+
+          checkout_repo Factor_DB "${FACTOR_DB_REF}" "Factor_DB"
+          checkout_repo Factor_Trading "${FACTOR_TRADING_REF}" "Factor_Trading"
+
           # Factor_Trading → Factor_Trading_v3.0 (目录名匹配 pyproject.toml)
           if [ -d "Factor_Trading" ] && [ ! -d "Factor_Trading_v3.0" ]; then
             mv Factor_Trading Factor_Trading_v3.0
           fi
           ls -la
 
-      - name: Install external modules (pip install -e .)
+      - name: Install locked dependencies (hash-verified)
         run: |
-          set -e
-          workspace_parent="$(dirname $GITHUB_WORKSPACE)"
-          cd "$workspace_parent"
-          # v2.4.0: 仅安装数据边界模块, 处理模块已内化到 factor_pipeline/modules/
-          for mod in Factor_DB Factor_Trading_v3.0; do
-            if [ -d "$mod" ] && [ -f "$mod/pyproject.toml" ]; then
-              echo "Installing $mod..."
-              pip install -e "$mod" || {
-                echo "WARNING: Failed to install $mod"
-              }
-            else
-              echo "WARNING: $mod not found or missing pyproject.toml"
-            fi
-          done
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r requirements.lock
 
-      - name: Install factor_pipeline
+      - name: Install external modules and factor_pipeline (no deps)
         run: |
-          pip install -e ".[all]" || pip install -e ".[dev]"
+          set -euo pipefail
+          workspace_parent="$(dirname "$GITHUB_WORKSPACE")"
+          # 依赖已由 requirements.lock 唯一确定, 此处不再解析
+          pip install -e "${workspace_parent}/Factor_DB" --no-deps
+          pip install -e "${workspace_parent}/Factor_Trading_v3.0" --no-deps
+          pip install -e "${GITHUB_WORKSPACE}" --no-deps
+          pip check
 
       - name: Show installed packages
         run: |
@@ -96,7 +136,7 @@ jobs:
       - name: Run tests
         run: |
           # 从父目录运行 pytest 避免 types.py 遮蔽 stdlib (ADR-016 技术债)
-          cd "$(dirname $GITHUB_WORKSPACE)"
+          cd "$(dirname "$GITHUB_WORKSPACE")"
           python -m pytest factor_pipeline/tests/ -v --tb=short --no-header
 
       - name: Upload test results
@@ -108,6 +148,26 @@ jobs:
             factor_pipeline/.pytest_cache/
             factor_pipeline/**/test-results.xml
           retention-days: 7
+
+  # lock 新鲜度检查: requirements.in 变更后必须重新 compile 并提交 lock
+  lock-check:
+    name: Lock Freshness
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout factor_pipeline
+        uses: actions/checkout@v4
+
+      - name: Set up uv (pinned)
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Re-compile and diff
+        run: |
+          set -euo pipefail
+          uv pip compile requirements.in --universal --python-version 3.10 \
+            --generate-hashes --output-file /tmp/requirements.lock
+          diff -u requirements.lock /tmp/requirements.lock
 
   # 覆盖率汇总 job (可选, 仅在所有矩阵跑完后运行)
   coverage:

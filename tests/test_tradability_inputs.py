@@ -13,6 +13,7 @@ _META_KEYS = {
     "no_limit_cells", "no_limit_source", "adj_missing_days",
     "one_word_up_cells", "one_word_down_cells", "st_date_unverified",
     "st_calibration_source", "price_basis", "rounding_basis",
+    "policy_defaulted", "policy_execute_at",   # P-044
 }
 
 

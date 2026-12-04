@@ -44,6 +44,15 @@ from .data_bridge import DataBridge
 # 回测引擎
 from .engine import FactorBacktestEngine
 
+# 假设披露报告层（P-040）
+from .report import (
+    AssumptionDisclosureError,
+    BacktestReport,
+    build_assumptions,
+    build_report,
+    render_markdown,
+)
+
 # 健康度与漂移
 from .health_bridge import HealthMonitorAdapter
 from .unified_drift import UnifiedDriftReporter
@@ -88,4 +97,10 @@ __all__ = [
     'ParallelFactorRunner',
     'run_parallel',
     'PipelineBacktestRunner',
+    # 假设披露报告（P-040）
+    'AssumptionDisclosureError',
+    'BacktestReport',
+    'build_assumptions',
+    'build_report',
+    'render_markdown',
 ]

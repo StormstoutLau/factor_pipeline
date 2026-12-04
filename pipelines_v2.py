@@ -43,6 +43,8 @@ from factor_pipeline.modules.factor_fingerprint import (
     SemanticStatisticalFusion, SemanticPrior, ArbitratedResult,
     infer_sampling_frequency,
 )
+# P-041: 仲裁区统计证据（单一真值源）
+from factor_pipeline.modules.statistical_classifier import StatisticalClassifier
 # 引入因子解耦模块
 from factor_pipeline.modules.factor_decoupler import (
     CompositeDecoupler,
@@ -504,6 +506,8 @@ class PipelineV2Config:
     pipeline_mode: str = 'unified'
     # 指纹诊断标签开关 (只读, 不参与路由; 指纹提取本身不受此开关影响)
     enable_fingerprint_diagnostics: bool = True
+    # P-041: 仲裁区内接入统计检验证据 (关闭即回到 3.12.1 纯先验标签)
+    enable_stat_evidence: bool = True
     # A/B 实验标识 (写入规格日志; 非 A/B 为 None)
     ab_experiment_id: Optional[str] = None
 
@@ -1056,6 +1060,8 @@ class FactorProcessingPipelineV2:
         self.fingerprinter = FactorFingerprinter(self.config.fingerprint)
         self.classifier = AdaptiveFactorClassifier(self.config.classification)
         self.semantic_fusion = SemanticStatisticalFusion()
+        # P-041: 单例统计分类器（区内按需计算 evidence）
+        self._stat_classifier = StatisticalClassifier()
 
         # 三条处理管道
         self.static_pipeline: Optional[StaticFactorPipeline] = None
@@ -1234,7 +1240,7 @@ class FactorProcessingPipelineV2:
         #   开关只控制分类标签 (否则连带关闭 get_fingerprint_summary/check_migrations)
         logger.info("Step 2: Classifying factors (diagnostics only)...")
         classifications = self._classify_diagnostics(
-            fingerprints, descriptions, kwargs)
+            fingerprints, descriptions, kwargs, factor_data)
 
         # Step 3+4: 执行管道由 pipeline_mode 唯一决定 (不再调用 StatisticalClassifier;
         # 保留 P4'.3 per-factor 方案: 每因子独立 pipeline 实例, 列名唯一)
@@ -1490,11 +1496,15 @@ class FactorProcessingPipelineV2:
         fingerprints: Dict[str, FactorFingerprint],
         descriptions: Optional[Dict[str, str]],
         kwargs: dict,
+        factor_data: Optional[Dict[str, "pd.DataFrame"]] = None,
     ) -> Dict[str, ClassificationResult]:
         """只产诊断标签, 不选管道. 逻辑与 v3.3.7 fit Step 2 一致.
 
         enable_fingerprint_diagnostics=False 时返回 {} (调用方回填 unknown 标签);
         指纹提取与 monitor.add_fingerprint 不受此开关影响 (E1 设计决策).
+
+        P-041: 纯统计路径仅对 ar1 落入仲裁区 (开区间) 的因子计算 evidence;
+        语义融合路径不接入双判据 (stat_test_status="not_applied")。
         """
         if not getattr(self.config, 'enable_fingerprint_diagnostics', True):
             return {}
@@ -1510,6 +1520,8 @@ class FactorProcessingPipelineV2:
                     result = self.semantic_fusion.classify(desc, fp, months)
                 else:
                     result = self.classifier.classify(fp)
+                # U-1: 融合路径整体不接入统计证据, 显式标记
+                result.stat_test_status = "not_applied"
                 out[name] = result
                 if hasattr(result, 'conflict_reason') and result.conflict_reason:
                     logger.warning(
@@ -1517,8 +1529,26 @@ class FactorProcessingPipelineV2:
                         f"{result.conflict_reason}"
                     )
             return out
-        # 纯统计分类
-        return self.classifier.batch_classify(fingerprints)
+
+        # 纯统计分类（P-041: 区内按需计算 evidence；区外零开销）
+        if not getattr(self.config, 'enable_stat_evidence', True):
+            return self.classifier.batch_classify(fingerprints)
+
+        evidence_map = {}
+        d_thr = self.config.classification.dynamic_ar1_threshold
+        s_thr = self.config.classification.static_ar1_threshold
+        for name, fp in fingerprints.items():
+            ar1 = fp.ar1_median
+            if not (d_thr < ar1 < s_thr):  # NaN 比较恒 False → 自然跳过
+                continue
+            df = factor_data.get(name) if factor_data else None
+            if df is None:
+                continue
+            try:
+                evidence_map[name] = self._stat_classifier.evidence(df)
+            except Exception as e:
+                logger.warning(f"Factor {name}: stat evidence failed - {e}")
+        return self.classifier.batch_classify(fingerprints, evidence_map)
 
     @staticmethod
     def _build_neutralizer_params(industry_data, market_cap_data) -> dict:
@@ -2310,6 +2340,13 @@ class FactorProcessingPipelineV2:
                 'execution_pipe_type': rec.execution_pipe_type if rec else None,
                 'sampling_frequency': (
                     rec.fingerprint_meta.sampling_frequency if rec else None),
+                # P-041 读数与标签来源（追加末尾，既有列序不动）
+                'prior_type': (cls.prior_type.value
+                               if cls.prior_type else None),
+                'tau_mu': cls.tau_mu,
+                'vr_z2': cls.vr_z2,
+                'stat_test_status': cls.stat_test_status,
+                'label_source': cls.label_source,
             })
         return pd.DataFrame(rows)
 

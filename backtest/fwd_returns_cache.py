@@ -20,6 +20,10 @@ Usage:
         adjust="none",
         compute_fn=lambda: engine.compute_fwd_returns(),
     )
+
+注意（P-044）：compute_fn 必须是 same_close（A）口径；引擎在
+next_open / next_close 下调用 `compute_fwd_returns()` 会抛
+`AlignmentUnavailableError`，B1/C 的收益矩阵由引擎自算，不走本缓存。
 """
 
 from __future__ import annotations

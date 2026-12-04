@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from backtest.tradability import (
+    TradabilityPolicy,
     _pct_matrix,
     apply_tradability,
     rule_pct,
@@ -49,7 +50,8 @@ def test_p021_d3_bse_gap_apply():
         is_st=np.zeros(N, dtype=bool),
         dates=np.array(["2020-01-06", "2020-01-07"]),
     )
-    eff, report = apply_tradability(**case)
+    eff, report = apply_tradability(
+        **case, policy=TradabilityPolicy(execute_at="same_close"))
     assert report["limit_unknown"] >= 1
     # 库默认 unknown_policy="pass"：未知限价放行（非阻塞）
     assert eff[1, 0] == 0.5
@@ -71,7 +73,8 @@ def test_p021_d3_unknown_board():
         is_st=np.zeros(N, dtype=bool),
         dates=np.array(["2024-01-02", "2024-01-03"]),
     )
-    _, report = apply_tradability(**case)
+    _, report = apply_tradability(
+        **case, policy=TradabilityPolicy(execute_at="same_close"))
     assert report["limit_unknown"] >= 1
 
 

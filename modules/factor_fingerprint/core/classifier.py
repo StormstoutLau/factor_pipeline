@@ -9,7 +9,7 @@
 软分类：基于sigmoid概率加权，避免硬切换
 """
 
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Optional, Tuple, TYPE_CHECKING
 from dataclasses import dataclass
 from enum import Enum
 import numpy as np
@@ -17,6 +17,9 @@ import pandas as pd
 import logging
 
 from .fingerprint import FactorFingerprint, FactorType
+
+if TYPE_CHECKING:  # 运行时不硬依赖 statistical_classifier（单向依赖）
+    from ...statistical_classifier import StatEvidence
 
 logger = logging.getLogger(__name__)
 
@@ -33,13 +36,20 @@ class ClassificationConfig:
 
 @dataclass
 class ClassificationResult:
-    """分类结果（兼容旧版接口）"""
+    """分类结果（兼容旧版接口；P-041 加法字段均有默认值）"""
     primary_type: FactorType
     primary_prob: float
     secondary_type: Optional[FactorType] = None
     secondary_prob: float = 0.0
     confidence: float = 0.0
     is_hard: bool = True
+    # P-041 加法字段
+    prior_type: Optional[FactorType] = None
+    prior_prob: float = 0.0
+    tau_mu: Optional[float] = None
+    vr_z2: Optional[float] = None
+    stat_test_status: str = "not_run"   # not_run | run | not_testable | not_applied
+    label_source: str = "prior"         # prior | stat_test
 
 
 class AdaptiveFactorClassifier:
@@ -60,19 +70,24 @@ class AdaptiveFactorClassifier:
         self.config = config or ClassificationConfig()
         logger.info(f"AdaptiveFactorClassifier initialized with config: {self.config}")
 
-    def classify(self, fingerprint: FactorFingerprint) -> ClassificationResult:
+    def classify(self, fingerprint: FactorFingerprint,
+                 evidence: Optional["StatEvidence"] = None
+                 ) -> ClassificationResult:
         """
-        对单个因子进行分类
+        对单个因子进行分类（先验软分类 + 可选仲裁区统计判决）
 
         Parameters
         ----------
         fingerprint : FactorFingerprint
             因子指纹
+        evidence : StatEvidence, optional
+            仅当 ar1 落入 (dynamic_ar1_threshold, static_ar1_threshold)
+            开区间时参与判决；None 时行为与 3.12.1 一致。
 
         Returns
         -------
         ClassificationResult
-            分类结果，包含主类型、概率、置信度等
+            分类结果；P-041 字段暴露读数与标签来源
         """
         ar1 = fingerprint.ar1_median
 
@@ -112,13 +127,49 @@ class AdaptiveFactorClassifier:
             secondary_type = None
             secondary_prob = 0.0
 
+        # 先验 argmax 对（改写前，供审计）
+        prior_type, prior_prob = primary_type, primary_prob
+
+        # ── P-041 仲裁区：0.40 < ar1 < 0.80（开区间；阈值读 config） ──
+        stat_status = "not_run"
+        label_source = "prior"
+        tau_mu = None
+        vr_z2 = None
+        in_zone = (self.config.dynamic_ar1_threshold < ar1
+                   < self.config.static_ar1_threshold)
+        if evidence is not None:
+            eligible = bool(getattr(evidence, "eligible", False))
+            if in_zone:
+                vote_label = getattr(evidence, "vote_label", None)
+                if eligible and vote_label:
+                    after = FactorType(vote_label)
+                    if after is not primary_type:
+                        primary_type = after
+                        # 概率 = 先验分布中最终标签的概率（不伪造仲裁置信度）
+                        primary_prob = float(soft_prob[vote_label])
+                    label_source = "stat_test"  # 区内统计确认一律标注
+                    stat_status = "run"
+                else:
+                    stat_status = "not_testable"
+            elif eligible:
+                stat_status = "run"  # 区外但已计算 → 读数可披露
+            if eligible:
+                tau_mu = float(np.nanmedian(evidence.tau_mu))
+                vr_z2 = float(np.nanmedian(evidence.vr_z2))
+
         return ClassificationResult(
             primary_type=primary_type,
             primary_prob=primary_prob,
             secondary_type=secondary_type,
             secondary_prob=secondary_prob,
             confidence=confidence,
-            is_hard=(confidence > 0.8)
+            is_hard=(confidence > 0.8),
+            prior_type=prior_type,
+            prior_prob=prior_prob,
+            tau_mu=tau_mu,
+            vr_z2=vr_z2,
+            stat_test_status=stat_status,
+            label_source=label_source,
         )
 
     def _hard_classify(self, ar1: float) -> FactorType:
@@ -202,7 +253,8 @@ class AdaptiveFactorClassifier:
         )
 
     def batch_classify(self,
-                       fingerprints: Dict[str, FactorFingerprint]
+                       fingerprints: Dict[str, FactorFingerprint],
+                       evidence_map: Optional[Dict[str, "StatEvidence"]] = None
                        ) -> Dict[str, ClassificationResult]:
         """
         批量分类
@@ -211,18 +263,22 @@ class AdaptiveFactorClassifier:
         ----------
         fingerprints : Dict[str, FactorFingerprint]
             因子名字到指纹的映射
+        evidence_map : Dict[str, StatEvidence], optional
+            因子名字到统计证据的映射；缺失项按 None 处理（纯先验）
 
         Returns
         -------
         Dict[str, ClassificationResult]
             因子名字到分类结果的映射
         """
-        return {name: self.classify(fp) for name, fp in fingerprints.items()}
+        evidence_map = evidence_map or {}
+        return {name: self.classify(fp, evidence_map.get(name))
+                for name, fp in fingerprints.items()}
 
     def get_classification_summary(self,
                                     classifications: Dict[str, ClassificationResult]
                                     ) -> pd.DataFrame:
-        """获取分类汇总表"""
+        """获取分类汇总表（P-041：追加 5 列，既有列序不动）"""
         data = []
         for name, result in classifications.items():
             data.append({
@@ -232,7 +288,12 @@ class AdaptiveFactorClassifier:
                 'secondary_type': result.secondary_type.value if result.secondary_type else None,
                 'secondary_prob': result.secondary_prob,
                 'confidence': result.confidence,
-                'is_hard': result.is_hard
+                'is_hard': result.is_hard,
+                'prior_type': result.prior_type.value if result.prior_type else None,
+                'tau_mu': result.tau_mu,
+                'vr_z2': result.vr_z2,
+                'stat_test_status': result.stat_test_status,
+                'label_source': result.label_source,
             })
         return pd.DataFrame(data)
 

@@ -49,6 +49,7 @@ class SpecificationLogger:
         value_type: Optional[str] = None,
         parent_run_id: Optional[str] = None,
         spec: Optional[Dict[str, Any]] = None,
+        environment: Optional[Dict[str, Any]] = None,
     ) -> str:
         """记录一次运行 (append-only, 不可删除).
 
@@ -62,6 +63,9 @@ class SpecificationLogger:
             value_type: v2 必填, ``"returns"`` 或 ``"ic"``
             parent_run_id: v2 派生运行的上游 ``commit_hash``
             spec: v2 完整规格字典
+            environment: P-039 环境指纹 (lock hash / Python / 平台 / 外部
+                commit)；None 时旧 schema 逐字段不变；v2 下不进入
+                ``content_hash``，但参与 ``commit_hash``
 
         Returns:
             commit_hash: 8 字符 SHA1 前缀, 运行的唯一标识 (旧契约不变)
@@ -80,6 +84,8 @@ class SpecificationLogger:
                 'config': _make_json_serializable(config),
                 'result': _make_json_serializable(result),
             }
+            if environment is not None:
+                record['environment'] = _make_json_serializable(environment)
             content_for_hash = {
                 k: v for k, v in record.items() if k != 'timestamp'}
             commit_hash = hashlib.sha1(
@@ -145,6 +151,8 @@ class SpecificationLogger:
         }
         if values_list is not None:
             record['values'] = values_list
+        if environment is not None:
+            record['environment'] = _make_json_serializable(environment)
 
         hash_payload = {k: v for k, v in record.items()
                         if k not in ('timestamp', 'content_hash')}

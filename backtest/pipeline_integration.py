@@ -44,15 +44,28 @@ class PipelineBacktestRunner:
     """
 
     def __init__(self, config: Optional[Any] = None,
-                 tradability_spec=None):
+                 tradability_spec=None,
+                 open_prices=None,
+                 execution_timing: str = "auto",
+                 factor_availability: Optional[str] = None,
+                 factor_lag_days: int = 0):
         """初始化运行器。
 
         Args:
             config: PipelineV2ConfigUnified 或 BacktestConfig 实例
             tradability_spec: 可选 TradabilitySpec；None 时旧路径逐位不变
+            open_prices: 可选开盘价面板；DataFrame（dates×stocks 或与
+                price_data 同向的 stocks×dates）或 (n_dates, n_stocks) ndarray
+            execution_timing: P-044 执行时点（默认 auto）
+            factor_availability: PIT 声明 None / before_close / close
+            factor_lag_days: 本批仅允许 0
         """
         self.config = config
         self.tradability_spec = tradability_spec
+        self.open_prices = open_prices
+        self.execution_timing = execution_timing
+        self.factor_availability = factor_availability
+        self.factor_lag_days = factor_lag_days
 
         # 提取回测配置
         bt_config = self._extract_backtest_config(config)
@@ -144,12 +157,27 @@ class PipelineBacktestRunner:
         if self.tradability_spec is not None:
             tradability_inputs, _ = self.tradability_spec.build(
                 price_data.columns, price_data.index)
+        open_arr = None
+        if self.open_prices is not None:
+            if isinstance(self.open_prices, pd.DataFrame):
+                op = self.open_prices
+                # 约定 dates×stocks；若与 price_data 同向（stocks×dates）则转置
+                if (op.index.equals(price_data.index)
+                        and op.columns.equals(price_data.columns)):
+                    op = op.T
+                open_arr = op.to_numpy(dtype=float)
+            else:
+                open_arr = self.open_prices
         engine = FactorBacktestEngine(dl, config={
             'ic_method': engine_config.get('ic_method', 'rank'),
             'top_n': engine_config.get('top_n', 0.2),
             'ls_method': engine_config.get('ls_method', 'top_n'),
             'max_lag': engine_config.get('max_lag', 12),
-        }, tradability_inputs=tradability_inputs)
+        }, tradability_inputs=tradability_inputs,
+            open_prices=open_arr,
+            execution_timing=self.execution_timing,
+            factor_availability=self.factor_availability,
+            factor_lag_days=self.factor_lag_days)
         engine_results = engine.run()
 
         # 4. 因子排序

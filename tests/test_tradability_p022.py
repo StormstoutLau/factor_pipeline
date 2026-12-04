@@ -470,9 +470,10 @@ def test_p022_worker_payload_summary_equal(monkeypatch):
     factors, price = _parallel_inputs()
     runner = ParallelFactorRunner(n_workers=1)
     fwd = runner._compute_fwd_for_group("pa", factors, price)
-    full = _run_worker((list(factors), factors, price, fwd, None, None))
+    full = _run_worker((list(factors), factors, price, fwd, None, None,
+                        None, "auto", None, 0))
     sub = _run_worker((["pa"], {"pa": factors["pa"]}, price, fwd, None,
-                       None))
+                       None, None, "auto", None, 0))
     assert set(sub) == {"pa"}
     assert json.dumps(sub["pa"], sort_keys=True) == json.dumps(
         full["pa"], sort_keys=True)
@@ -482,8 +483,9 @@ def test_p022_parallel_serial_equal():
     """串行（单因子 `_run_worker`）vs 进程池（`run_parallel`）summary 逐位。"""
     pytest.importorskip("Factor_Trading_v3_0")   # 同 test_p0_parallel 惯例
     factors, price = _parallel_inputs()
-    serial = {fn: _run_worker(([fn], {fn: factors[fn]}, price, None, None,
-                               None))[fn] for fn in factors}
+    serial = {fn: _run_worker(([fn], {fn: factors[fn]}, price, None,
+                               None, None, None, "auto", None, 0))[fn]
+              for fn in factors}
     parallel = run_parallel(factors, price, n_workers=1)
     assert set(parallel) == set(serial)
     for fn in serial:

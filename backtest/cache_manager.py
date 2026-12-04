@@ -45,6 +45,12 @@ from typing import Any, Dict, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
+try:  # 包内导入（factor_pipeline.backtest / backtest 两种包名均可）
+    from ..cache_fingerprint import (
+        content_hash_array, content_hash_dataframe)
+except ImportError:  # 直接脚本导入（仓库根在 sys.path）
+    from cache_fingerprint import content_hash_array, content_hash_dataframe
+
 logger = logging.getLogger(__name__)
 
 # =============================================================================
@@ -55,7 +61,7 @@ ENV_VAR = "FACTOR_PIPELINE_CACHE"
 ENV_DISABLED = "disabled"
 ENV_ENABLED = "enabled"
 
-CODE_VERSION = "v2.3.0-cache"
+CODE_VERSION = "v2.4.0-cache"
 
 
 # =============================================================================
@@ -140,40 +146,30 @@ class CacheStatus:
 # =============================================================================
 
 def _compute_dataframe_fingerprint(df: pd.DataFrame) -> dict:
-    """计算 DataFrame 指纹: head/tail hash + nan_ratio + shape。
+    """计算 DataFrame 全量内容指纹（L1/L2 单一实现）。
 
-    使用前 50 行 + 后 50 行的 tobytes() 哈希，O(1) 复杂度。
+    `content_hash` 覆盖全部行/列（逐行 `hash_pandas_object`）+ metadata；
+    `head_hash` / `tail_hash` 为兼容键（既有测试断言其存在），取全量 hash
+    前/后 8 hex，不再采样。
     """
     arr = df.values
-    n = len(df)
-    k = min(50, n) if n > 0 else 0
-    if k > 0:
-        head_bytes = df.iloc[:k].values.tobytes()
-        tail_bytes = df.iloc[-k:].values.tobytes()
-    else:
-        head_bytes = b""
-        tail_bytes = b""
+    h = content_hash_dataframe(df)
     return {
-        "head_hash": hashlib.sha256(head_bytes).hexdigest()[:16],
-        "tail_hash": hashlib.sha256(tail_bytes).hexdigest()[:16],
+        "content_hash": h,
+        "head_hash": h[:8],
+        "tail_hash": h[8:16],
         "nan_ratio": float(np.isnan(arr).sum() / arr.size) if arr.size > 0 else 0.0,
         "shape": list(df.shape),
     }
 
 
 def _compute_array_fingerprint(arr: np.ndarray) -> dict:
-    """计算 numpy 数组指纹"""
-    n = len(arr)
-    k = min(50, n) if n > 0 else 0
-    if k > 0:
-        head_bytes = arr[:k].tobytes()
-        tail_bytes = arr[-k:].tobytes()
-    else:
-        head_bytes = b""
-        tail_bytes = b""
+    """计算 numpy 数组全量内容指纹（兼容键语义同 DataFrame）。"""
+    h = content_hash_array(arr)
     return {
-        "head_hash": hashlib.sha256(head_bytes).hexdigest()[:16],
-        "tail_hash": hashlib.sha256(tail_bytes).hexdigest()[:16],
+        "content_hash": h,
+        "head_hash": h[:8],
+        "tail_hash": h[8:16],
         "nan_ratio": float(np.isnan(arr).sum() / arr.size) if arr.size > 0 else 0.0,
         "shape": list(arr.shape),
     }

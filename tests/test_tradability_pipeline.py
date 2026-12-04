@@ -157,19 +157,29 @@ def test_p021_partial_limit_source_block(tmp_path, monkeypatch):
 
 
 def test_p021_parallel_summary_contract(tmp_path, monkeypatch):
-    """并行 worker：spec 内部生效；summary 不含块（契约冻结）。"""
+    """并行 worker：spec 内部生效；summary 不含块（契约冻结）。
+
+    P-044：默认 policy 改为 next_open；本用例验证「启用 spec 不改变
+    IC/spread 标量」，故显式固定 same_close 与无 spec 的 A 口径对齐。
+    """
+    from backtest.tradability import TradabilityPolicy
     from backtest.tradability_loader import TradabilitySpec
 
     _patch_bridge(monkeypatch)
     dates, codes, price, factors = _fixture(tmp_path)
-    spec = TradabilitySpec(data_root=str(tmp_path))
-    out = _run_worker((["f1"], factors, price, None, None, spec))
+    spec = TradabilitySpec(
+        data_root=str(tmp_path),
+        policy=TradabilityPolicy(execute_at="same_close",
+                                 unknown_policy="fallback_raw"))
+    out = _run_worker((["f1"], factors, price, None, None, spec,
+                       None, "auto", None, 0))
     assert set(out) == {"f1"}
     assert "tradability" not in out["f1"]
     assert set(out["f1"]) <= {"rank_icir", "pearson_icir", "hit_rate",
                               "spread", "mean_rank_ic"}
 
-    out_none = _run_worker((["f1"], factors, price, None, None, None))
+    out_none = _run_worker((["f1"], factors, price, None, None, None,
+                            None, "auto", None, 0))
     assert "tradability" not in out_none["f1"]
     # INV-2：启用 spec 不改变 summary 的 IC/spread 标量
     for key in out_none["f1"]:
@@ -187,7 +197,8 @@ def test_p021_parallel_worker_error(tmp_path, monkeypatch):
     dates, codes, price, factors = _fixture(tmp_path)
     bad = TradabilitySpec(data_root=str(tmp_path / "missing"))
     with pytest.raises(ValueError):
-        _run_worker((["f1"], factors, price, None, None, bad))
+        _run_worker((["f1"], factors, price, None, None, bad,
+                     None, "auto", None, 0))
 
 
 def test_p021_parallel_signature_passthrough(tmp_path):

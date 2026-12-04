@@ -38,6 +38,10 @@ def _case(T=3, N=1, dates=None):
 
 
 def _run(case, policy=None):
+    # P-044：库默认改为 next_open；本文件为 legacy same_close 语义回归，
+    # 显式固定 same_close（不再依赖默认值）。
+    if policy is None:
+        policy = TradabilityPolicy(execute_at="same_close")
     return apply_tradability(
         case["target_w"], case["prev_close"], case["high"], case["low"],
         case["close"], case["open_"], case["volume"], case["suspended"],
@@ -259,6 +263,7 @@ def test_tp6_6_ex_dividend_ref():
         case["target_w"], case["prev_close"], case["high"], case["low"],
         case["close"], case["open_"], case["volume"], case["suspended"],
         case["board"], case["is_st"], case["dates"],
+        policy=TradabilityPolicy(execute_at="same_close"),
         adj=case["adj"])
     assert report["blocked_buy"] == 1
     assert eff[1, 0] == 0.0
@@ -275,7 +280,8 @@ def test_tp6_7_apply_adj_single_side_missing():
     eff, report = apply_tradability(
         case["target_w"], case["prev_close"], case["high"], case["low"],
         case["close"], case["open_"], case["volume"], case["suspended"],
-        case["board"], case["is_st"], case["dates"], adj=case["adj"])
+        case["board"], case["is_st"], case["dates"],
+        policy=TradabilityPolicy(execute_at="same_close"), adj=case["adj"])
     assert report["limit_unknown"] == 1
     assert report["blocked_buy"] == 0
     assert eff[2, 0] == 0.5           # 不可判定 → 不阻塞（未知即放行并计数）
@@ -293,13 +299,15 @@ def test_tp6_8_apply_st_vs_delisting_and_no_limit():
     eff_st, rep_st = apply_tradability(
         base["target_w"], base["prev_close"], base["high"], base["low"],
         base["close"], base["open_"], base["volume"], base["suspended"],
-        base["board"], np.array([True]), base["dates"])
+        base["board"], np.array([True]), base["dates"],
+        policy=TradabilityPolicy(execute_at="same_close"))
     assert rep_st["blocked_buy"] == 1 and eff_st[1, 0] == 0.0
 
     eff_del, rep_del = apply_tradability(
         base["target_w"], base["prev_close"], base["high"], base["low"],
         base["close"], base["open_"], base["volume"], base["suspended"],
         base["board"], np.array([True]), base["dates"],
+        policy=TradabilityPolicy(execute_at="same_close"),
         is_delisting=np.array([True]))
     assert rep_del["blocked_buy"] == 0 and eff_del[1, 0] == 0.5
 
@@ -309,6 +317,7 @@ def test_tp6_8_apply_st_vs_delisting_and_no_limit():
         base["target_w"], base["prev_close"], base["high"], base["low"],
         base["close"], base["open_"], base["volume"], base["suspended"],
         base["board"], np.array([True]), base["dates"],
+        policy=TradabilityPolicy(execute_at="same_close"),
         no_limit=no_limit)
     assert rep_nl["blocked_buy"] == 0 and eff_nl[1, 0] == 0.5
 
@@ -359,6 +368,7 @@ def test_report_bucket_priority():
     eff, report = apply_tradability(
         target, prev, high, low, prev, prev, np.full((T, N), 1e6), susp,
         board, np.zeros((T, N), dtype=bool), np.array(["2026-01-05"]),
+        policy=TradabilityPolicy(execute_at="same_close"),
         no_limit=no_limit)
     assert len(combos) == 16
     for key, value in expect.items():
@@ -380,7 +390,8 @@ def test_is_st_2d_supported():
         target, prev, high, low, np.full((T, N), 10.0), np.full((T, N), 10.0),
         np.full((T, N), 1e6), np.zeros((T, N), dtype=bool),
         np.array(["main"]), np.array([[False], [True]]),
-        np.array(["2026-01-05", "2026-01-06"]))
+        np.array(["2026-01-05", "2026-01-06"]),
+        policy=TradabilityPolicy(execute_at="same_close"))
     assert report["blocked_buy"] == 1
     assert eff[1, 0] == 0.0
 
@@ -395,8 +406,10 @@ def test_eps_two_readings_u6():
     args = (target, prev, high, low, prev, prev, np.full((T, N), 1e6),
             np.zeros((T, N), dtype=bool), np.array(["main"]),
             np.zeros((T, N), dtype=bool), np.array(["2026-01-05"]))
-    _, rep0 = apply_tradability(*args, policy=TradabilityPolicy(eps=0.0))
-    _, rep1 = apply_tradability(*args, policy=TradabilityPolicy(eps=0.01))
+    _, rep0 = apply_tradability(*args, policy=TradabilityPolicy(
+        execute_at="same_close", eps=0.0))
+    _, rep1 = apply_tradability(*args, policy=TradabilityPolicy(
+        execute_at="same_close", eps=0.01))
     assert (rep0["blocked_buy"], rep1["blocked_buy"]) == (0, 1)
 
 
@@ -436,13 +449,15 @@ def test_error_table_contracts():
     nan_high = np.array([[np.nan], [np.nan]])
     eff, report = apply_tradability(
         **kwargs(target_w=np.array([[0.0], [0.5]]), high=nan_high,
-                 low=nan_high))
+                 low=nan_high),
+        policy=TradabilityPolicy(execute_at="same_close"))
     assert report["blocked_buy"] == 0 and eff[1, 0] == 0.5
 
     # prev NaN + 停牌 → blocked_suspend（而非 limit_unknown）
     _, report = apply_tradability(
         **kwargs(target_w=np.array([[0.5], [0.0]]),
-                 suspended=np.array([[True], [False]])))
+                 suspended=np.array([[True], [False]])),
+        policy=TradabilityPolicy(execute_at="same_close"))
     assert report["blocked_suspend"] == 1
     assert report["limit_unknown"] == 0
 
@@ -454,7 +469,8 @@ def test_error_table_contracts():
     assert gap.all() and np.isnan(pct).all()
     _, report = apply_tradability(
         **kwargs(target_w=np.array([[0.0], [0.5]]), board=np.array(["bse"]),
-                 dates=np.array(["2020-01-06", "2020-01-07"])))
+                 dates=np.array(["2020-01-06", "2020-01-07"])),
+        policy=TradabilityPolicy(execute_at="same_close"))
     assert report["limit_unknown"] >= 1
 
 
@@ -493,7 +509,8 @@ def test_t020_2_ref_direct_path():
     eff, report = apply_tradability(
         case["target_w"], case["prev_close"], case["high"], case["low"],
         case["close"], case["open_"], case["volume"], case["suspended"],
-        case["board"], case["is_st"], case["dates"], ref=ref)
+        case["board"], case["is_st"], case["dates"],
+        policy=TradabilityPolicy(execute_at="same_close"), ref=ref)
     assert report["blocked_buy"] == 1
     assert report["limit_unknown"] == 0
     assert eff[1, 0] == 0.0

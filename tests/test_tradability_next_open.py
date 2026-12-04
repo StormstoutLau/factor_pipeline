@@ -85,7 +85,8 @@ def test_p021_d1_same_close_nan_not_blocked():
     case["high"][:] = np.nan
     case["low"][:] = np.nan
     eff, report, diag = apply_tradability_with_diagnostics(
-        policy=TradabilityPolicy(), adj=np.ones_like(case["prev_close"]),
+        policy=TradabilityPolicy(execute_at="same_close"),
+        adj=np.ones_like(case["prev_close"]),
         **case)
     assert report["blocked_buy"] == 0
     assert eff[1, 0] == 0.5
@@ -156,13 +157,13 @@ def test_p021_unknown_policy_block():
     """D2：unknown_policy=block → 未知限价不成交。"""
     case = _case(T=2, target=[[0.0], [0.5]])
     case["board"] = np.array(["unknown"])
-    eff, report, _ = _apply(case, TradabilityPolicy(mode="full",
-                                                    unknown_policy="block"))
+    eff, report, _ = _apply(case, TradabilityPolicy(
+        execute_at="same_close", mode="full", unknown_policy="block"))
     assert eff[1, 0] == 0.0
     assert report["limit_unknown"] >= 1
 
     case2 = _case(T=2, target=[[0.0], [0.5]])
     case2["board"] = np.array(["unknown"])
     eff2, _, _ = _apply(case2, TradabilityPolicy(
-        unknown_policy="pass"))
+        execute_at="same_close", unknown_policy="pass"))
     assert eff2[1, 0] == 0.5            # pass：未知放行

@@ -41,6 +41,38 @@
 
 ## 版本更新摘要
 
+### v3.13.1 生产分类决策统计证据接入 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 `tests/test_p041_classifier_evidence.py` 17 例；仲裁区内 before/after 快照锁定；全量回归见 [CHANGELOG](CHANGELOG.md) v3.13.1
+> **文档**: [设计](spec/p041-classifier-statistical-evidence/DESIGN.md) / [实施](spec/p041-classifier-statistical-evidence/IMPLEMENTATION.md) / [验收](spec/p041-classifier-statistical-evidence/CHECKLIST.md)
+> **版本 / 缓存**: 3.13.1 / `v2.4.0-cache` (缓存代际未变)
+
+**核心变更**: `(0.40, 0.80)` 仲裁区内用 τ_μ × VR 投票改写诊断标签（区外零计算、标签不变）；`ClassificationResult` 加法暴露 `prior_type` / `tau_mu` / `vr_z2` / `stat_test_status` / `label_source`；执行管道与治理 payload 不变。
+
+### v3.13.0 回测假设披露链 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 `backtest/report.py` + `tests/test_backtest/test_p040_assumption_disclosure.py` 11 例；默认数值与 `p022_baseline.json` 逐位一致；全量回归见 [CHANGELOG](CHANGELOG.md) v3.13.0
+> **文档**: [设计](spec/p040-backtest-assumption-disclosure/DESIGN.md) / [实施](spec/p040-backtest-assumption-disclosure/IMPLEMENTATION.md) / [验收](spec/p040-backtest-assumption-disclosure/CHECKLIST.md)
+> **版本 / 缓存**: 3.13.0 / `v2.4.0-cache` (缓存代际未变)
+
+**核心变更**: 回测结果逐因子强制 5 键 `assumptions`（价格基准 / 收益成交价 / 换手口径 / 空头腿未建模 / 成本模型）；新增独立报告层 `build_report` / `render_markdown`，缺键或枚举越界抛 `AssumptionDisclosureError`；成本口径只标注不合并。
+
+### v3.12.1 结论可复现性基线 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T039 测试 4 文件共 22 例；定向 cache / spec_log / lock / CI **113 passed / 0 failed**；缓存 on/off 工件 SHA 逐位一致（`out/p039_sha_compare.json`）；全量回归见 [CHANGELOG](CHANGELOG.md) v3.12.1
+> **文档**: [设计](spec/p039-reproducibility-baseline/DESIGN.md) / [实施](spec/p039-reproducibility-baseline/IMPLEMENTATION.md) / [验收](spec/p039-reproducibility-baseline/CHECKLIST.md)
+> **版本 / 缓存**: 3.12.1 / `v2.4.0-cache` (L2 全量指纹，旧代缓存失效)
+
+**核心变更**: `requirements.lock`（uv universal + hashes）+ CI `--require-hashes` / 外部 commit SHA pin / `pip check`；新增 `cache_fingerprint.py` 全量内容指纹并接入 L1（sidecar 校验输出 hash）与 L2（`CODE_VERSION` bump）；`SpecificationLogger.log_run` 新增 `environment`（lock hash / 解析器 / Python / 平台 / 外部 commit）。
+
+### v3.12.0 信号-收益对齐 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 `tests/test_p044_alignment.py`（T044-1~14 共 15 例）；tradability + engine + 并行/管道相关面 125 passed / 24 skipped / 0 failed；默认 A 路径双跑 SHA `76580f8704…` 逐位一致；全量回归见 [CHANGELOG](CHANGELOG.md) v3.12.0
+> **文档**: [设计](spec/p044-signal-return-alignment/DESIGN.md) / [实施](spec/p044-signal-return-alignment/IMPLEMENTATION.md) / [验收](spec/p044-signal-return-alignment/CHECKLIST.md)
+> **版本 / 缓存**: 3.12.0 / `v2.3.0-cache` (缓存代际未变)
+
+**核心变更**: 新增 `execution_timing` 单一开关（`same_close` / `next_open` / `next_close`）与 13 字段 `alignment` 披露块；tradability 生产默认改为 `next_open`（信号 t → `open[t+1]` 成交 → `open[t+2]` 收益），`same_close` 保留 legacy `close[t]→close[t+1]` 逐位兼容；`next_open` 下输出 `overnight_gap` 三聚合；`compute_fwd_returns` 非 A 口径抛 `AlignmentUnavailableError`。
+
 ### v3.7.0 P1 统计证据链 (2026.11, 已实施)
 
 > **状态**: 已实施, 新增测试文件 5 个共 55 例 + 扩展 8 例; 全量回归 1929 passed / 15 skipped / 0 failed (+63); 四段自检 `scripts/verify_stat_evidence.py` 全 PASS; 版本统一 15 passed (版本一致性 + golden master); 异构复审 PASS_WITH_FIXES (H1 已修复)

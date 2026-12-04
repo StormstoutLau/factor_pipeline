@@ -203,7 +203,7 @@ def compute_limits(prev_close, pct, ref=None, is_st=None,
 
 @dataclass(frozen=True)
 class TradabilityPolicy(object):
-    execute_at: str = "same_close"    # next_open | same_close（后者为库默认）
+    execute_at: str = "next_open"     # next_open（生产默认）| same_close（legacy）
     t_plus_1: bool = True
     renormalize: bool = False
     eps: float = _EPS
@@ -379,8 +379,9 @@ def apply_tradability_with_diagnostics(
     """权重推进：返回 (effective_w, report, diagnostics)。
 
     execute_at:
-      same_close（库默认）: high/low 判定、target 不后移；与 v3.9.10 逐位一致。
-      next_open:           target 后移 1 日（首日 0、末信号丢弃）、open 成交。
+      next_open（生产默认）: target 后移 1 日（首日 0、末信号丢弃）、open 成交。
+      same_close（legacy）: 同日最差价成交（买入 high、卖出 low），target 不后移；
+        与 v3.9.10 逐位一致，仅作历史对照，不代表收盘价成交。
     mode:
       full / execution_only_open（一字诊断关闭）/ off（no-op）。
     ref/adj 都 None 时按 v3.9.10 行为（不除权对齐）；limit_up/down 成对提供时
@@ -474,6 +475,8 @@ def apply_tradability_with_diagnostics(
         "execution_timing": ("t_plus_1_open"
                              if policy.execute_at == "next_open"
                              else "same_close"),
+        "price_basis": ("high_low"
+                        if policy.execute_at == "same_close" else "open"),
         "limit_table_source": ("stk_limit" if limit_up is not None
                                else "self_computed"),
         "exec_up_touch_cells": 0,

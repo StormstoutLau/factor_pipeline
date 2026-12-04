@@ -37,6 +37,11 @@ from .factor_metrics import (
 )
 from .tradability import (apply_tradability_with_diagnostics,
                           TradabilityApplyState)
+from .alignment import (AlignmentUnavailableError, align_turnover,
+                        build_aligned_returns, build_alignment_info,
+                        compute_overnight_gap, resolve_timing,
+                        summarize_overnight_gap, validate_pit)
+from .report import build_assumptions
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +73,11 @@ class FactorBacktestEngine:
         fwd_returns: Optional[np.ndarray] = None,
         tradability_inputs=None,
         tradability_plan=None,
+        *,
+        execution_timing: str = "auto",
+        open_prices: Optional[np.ndarray] = None,
+        factor_availability: Optional[str] = None,
+        factor_lag_days: int = 0,
     ):
         """初始化因子回测引擎。
 
@@ -75,14 +85,21 @@ class FactorBacktestEngine:
             data_loader: DataLoaderV3 实例 (经 data_bridge 适配)
             config: 配置字典，覆盖默认值
             fwd_returns: 预计算的前向收益率，shape (n_dates - 1, n_stocks)。
-                         若为 None，引擎内部自动计算。
-                         用于多引擎共享前向收益，避免重复计算。
+                         仅 same_close 口径可用；非 A 口径传值抛 ValueError。
             tradability_inputs: 可选 TradabilityInputs；None 时旧路径逐位不变。
             tradability_plan: 可选 TradabilityPlan（P-023 流式路径）；与
                 tradability_inputs 互斥。
+            execution_timing: P-044 执行时点（keyword-only）。`auto` 按
+                显式值 > policy.execute_at > open 存在性解析；其余为
+                `same_close` / `next_open` / `next_close`。
+            open_prices: 可选 (n_dates, n_stocks) 开盘价面板；next_open 必需。
+            factor_availability: PIT 声明 `None` / `before_close` / `close`。
+            factor_lag_days: 本批仅允许 0；>0 抛 ValueError（延后 P-041）。
 
         Raises:
-            ValueError: 因子数据为空时，或 fwd_returns 形状不匹配时
+            ValueError: 因子数据为空时，或 fwd_returns 形状不匹配、口径冲突时
+            AlignmentUnavailableError: next_open 但缺少可用 open 面板
+            PITViolationError: factor_availability 与 execution_timing 冲突
         """
         self.dl = data_loader
         self.n_dates = data_loader.n_dates
@@ -120,21 +137,77 @@ class FactorBacktestEngine:
         # 缓存
         self._fwd_returns: Optional[np.ndarray] = None
         self._results: Optional[Dict[str, Dict[str, Any]]] = None
+        self._returns_cache: Optional[np.ndarray] = None
 
-        # 验证并存储预计算的前向收益
+        # ── P-044 执行时点解析（auto：显式 > policy > open 存在性）──
+        policy = getattr(tradability_inputs, "policy", None)
+        if policy is None and tradability_plan is not None:
+            policy = getattr(getattr(tradability_plan, "spec", None),
+                             "policy", None)
+        input_off = (tradability_inputs is not None
+                     and getattr(policy, "mode", None) == "off")
+        plan_off = (tradability_plan is not None
+                    and getattr(tradability_plan, "mode", None) == "off")
+        trad_enabled = ((tradability_inputs is not None and not input_off)
+                        or (tradability_plan is not None and not plan_off))
+        self._open = open_prices if open_prices is not None else None
+        if self._open is None and tradability_inputs is not None and trad_enabled:
+            self._open = getattr(tradability_inputs, "open_", None)
+        cfg_timing = self.config.get("execution_timing", "auto")
+        if (execution_timing != "auto" and cfg_timing != "auto"
+                and execution_timing != cfg_timing):
+            raise ValueError(
+                f"execution_timing 冲突: 参数={execution_timing!r}, "
+                f"config={cfg_timing!r}")
+        declared = (execution_timing if execution_timing != "auto"
+                    else cfg_timing)
+        self._execution_timing = resolve_timing(
+            declared,
+            tradability_policy=(policy if trad_enabled else None),
+            has_open=self._open is not None)
+        if self._execution_timing == "next_open" and self._open is None:
+            # P-023 流式 plan：按需读取全幅 open 面板（B1 收益矩阵需要）
+            open_getter = getattr(tradability_plan, "open_matrix", None)
+            if open_getter is not None:
+                self._open = open_getter()
+        if self._open is not None:
+            open_shape = np.shape(self._open)
+            if open_shape != (self.n_dates, self.n_stocks):
+                raise ValueError(
+                    f"open_prices 形状不匹配: 期望 "
+                    f"({self.n_dates}, {self.n_stocks}), 实际 {open_shape}")
+        if self._execution_timing == "next_open" and self._open is None:
+            raise AlignmentUnavailableError(
+                "execution_timing='next_open' 需要 open 面板："
+                "请提供 open_prices 或启用 tradability")
+        self._factor_availability = factor_availability
+        self._pit_status = validate_pit(
+            self._execution_timing, factor_availability, factor_lag_days)
+        if (self._execution_timing == "next_close"
+                and (tradability_inputs is not None
+                     or tradability_plan is not None)):
+            raise ValueError(
+                "tradability 不支持 execution_timing='next_close'")
+
+        # 验证并存储预计算的前向收益（仅 A 口径可复用）
         if fwd_returns is not None:
             if fwd_returns.shape != (self.n_dates - 1, self.n_stocks):
                 raise ValueError(
                     f"fwd_returns 形状不匹配: 期望 ({self.n_dates - 1}, {self.n_stocks}), "
                     f"实际 {fwd_returns.shape}"
                 )
+            if self._execution_timing != "same_close":
+                raise ValueError(
+                    "fwd_returns 仅支持 same_close 口径；"
+                    f"当前解析为 {self._execution_timing!r}")
             self._fwd_returns = fwd_returns
 
         logger.info(
             f"FactorBacktestEngine 初始化: "
             f"{self.n_dates} 天 × {self.n_stocks} 股票, "
             f"{len(self.factor_names)} 个因子"
-            f"{', 使用预计算 fwd_returns' if fwd_returns is not None else ''}"
+            f"{', 使用预计算 fwd_returns' if fwd_returns is not None else ''}, "
+            f"execution_timing={self._execution_timing}"
         )
 
     # ── 前向收益 ──────────────────────────────────
@@ -216,13 +289,20 @@ class FactorBacktestEngine:
         return self._compute_fwd_returns()
 
     def _compute_fwd_returns(self) -> np.ndarray:
-        """计算前向收益率。
+        """计算前向收益率（仅 A 口径）。
 
         fwd_ret[t] = (close[t+1] - close[t]) / close[t]
+
+        Raises:
+            AlignmentUnavailableError: 解析后 timing != same_close
 
         Returns:
             np.ndarray, shape (n_dates - 1, n_stocks)
         """
+        if self._execution_timing != "same_close":
+            raise AlignmentUnavailableError(
+                "compute_fwd_returns 仅支持 same_close 口径；"
+                f"当前为 {self._execution_timing!r}，请改用引擎自算对齐收益")
         if self._fwd_returns is not None:
             return self._fwd_returns
 
@@ -238,6 +318,24 @@ class FactorBacktestEngine:
 
         self._fwd_returns = fwd
         return fwd
+
+    def _get_returns(self) -> np.ndarray:
+        """构造并缓存 (T, N) 收益矩阵（全因子共享）。
+
+        same_close：复用 `_compute_fwd_returns()`（A 口径逐位不变），
+        前插一列 NaN；next_open / next_close：由 `build_aligned_returns`
+        按 open / close 构造，两端 NaN。
+        """
+        if self._returns_cache is None:
+            if self._execution_timing == "same_close":
+                fwd = self._compute_fwd_returns()
+                out = np.full((self.n_dates, self.n_stocks), np.nan)
+                out[1:] = fwd
+            else:
+                out, _ = build_aligned_returns(
+                    self._close, self._open, self._execution_timing)
+            self._returns_cache = out
+        return self._returns_cache
 
     # ── 仓位构建 ──────────────────────────────────
 
@@ -305,29 +403,27 @@ class FactorBacktestEngine:
         if self._tradability_plan is not None:
             return self._evaluate_factor_streaming(factor_name)
         factor = self.dl.factor_data[factor_name]  # (n_dates, n_stocks)
-        fwd_ret = self._compute_fwd_returns()       # (n_dates - 1, n_stocks)
+        returns = self._get_returns()               # (n_dates, n_stocks)
 
         # 转置为 factor_metrics 期望的格式: (n_stocks, n_periods)
         factor_t = factor.T   # (n_stocks, n_dates)
-        fwd_ret_t = fwd_ret.T  # (n_stocks, n_dates - 1)
+        returns_t = returns.T  # (n_stocks, n_dates)
 
         # compute_ic_series 约定: factor[:, t] 对应 returns[:, t+1]
-        # returns[:, 0] 是填充位（未使用），returns[:, 1] = fwd_ret[:, 0]
-        # 因此需要在 fwd_ret_t 前插入一列 NaN
-        padding = np.full((fwd_ret_t.shape[0], 1), np.nan)
-        fwd_ret_t = np.hstack([padding, fwd_ret_t])  # (n_stocks, n_dates)
+        # 三种口径的 returns[:, 0] 恒为 NaN，next_open/next_close 末列为 NaN
 
         # Rank IC 系列
-        rank_ic_series = compute_ic_series(factor_t, fwd_ret_t, method='rank')
+        rank_ic_series = compute_ic_series(factor_t, returns_t, method='rank')
         rank_icir = compute_icir(rank_ic_series)
 
         # Pearson IC 系列
-        pearson_ic_series = compute_ic_series(factor_t, fwd_ret_t, method='pearson')
+        pearson_ic_series = compute_ic_series(factor_t, returns_t,
+                                              method='pearson')
         pearson_icir = compute_icir(pearson_ic_series)
 
         # IC Decay
         max_lag = self.config.get('max_lag', 12)
-        ic_decay = compute_ic_decay(factor_t, fwd_ret_t, max_lag=max_lag)
+        ic_decay = compute_ic_decay(factor_t, returns_t, max_lag=max_lag)
 
         # Hit Rate
         hit_rate = compute_hit_rate(rank_ic_series)
@@ -339,7 +435,7 @@ class FactorBacktestEngine:
         policy_mode = getattr(getattr(inputs, "policy", None), "mode", None)
         if inputs is None or policy_mode == "off":
             # mode=off 视同未启用：不挂块、走旧 turnover 路径（INV-13）
-            turnover = compute_turnover(positions)
+            raw_turnover = compute_turnover(positions)
         else:
             prev_close = np.full((self.n_dates, self.n_stocks), np.nan)
             if self.n_dates > 1:
@@ -358,7 +454,7 @@ class FactorBacktestEngine:
             effective = effective_long
             for _t in range(self.n_dates):
                 effective[_t] += np.minimum(positions[_t], 0.0)
-            turnover = compute_turnover(effective)
+            raw_turnover = compute_turnover(effective)
             diag = dict(getattr(inputs, "diagnostics", None) or {})
             diag.update(apply_diag)
             # 审计 P1-①（INV-10）：partial 限价表标记不得被 apply 的全量标记覆盖
@@ -379,7 +475,19 @@ class FactorBacktestEngine:
 
         # 多空收益
         top_n = self.config.get('top_n', 0.2)
-        ls_returns = compute_long_short_returns(factor_t, fwd_ret_t, top_n=top_n)
+        ls_returns = compute_long_short_returns(factor_t, returns_t,
+                                                top_n=top_n)
+
+        # P-044：turnover 索引映射（same_close 保持 legacy 成交日索引）
+        turnover, turnover_index, _turnover_timing = align_turnover(
+            raw_turnover, self._execution_timing)
+        tradability_timing = None
+        tradability_price_basis = None
+        if tradability_block is not None:
+            tradability_timing = getattr(
+                getattr(inputs, "policy", None), "execute_at", None)
+            tradability_price_basis = tradability_block[
+                "diagnostics"].get("price_basis")
 
         # Spread
         spread = compute_spread(ls_returns)
@@ -397,28 +505,43 @@ class FactorBacktestEngine:
         }
         if tradability_block is not None:
             result['tradability'] = tradability_block
+        result['alignment'] = build_alignment_info(
+            self._execution_timing,
+            factor_availability=self._factor_availability,
+            pit_status=self._pit_status,
+            tradability_timing=tradability_timing,
+            tradability_price_basis=tradability_price_basis,
+            turnover_index=turnover_index)
+        result['assumptions'] = build_assumptions(
+            tradability_block=tradability_block,
+            alignment=result['alignment'],
+            cost_model=('tradability_detailed' if tradability_block is not None
+                        else 'none'),
+        )
+        if self._execution_timing == "next_open":
+            gap = compute_overnight_gap(self._close, self._open)
+            result['overnight_gap'] = summarize_overnight_gap(
+                gap, ls_returns)
         return result
 
     def _evaluate_factor_streaming(self, factor_name: str) -> Dict[str, Any]:
         """P-023：分块 positions/apply/turnover；IC/LS 保持整幅。"""
         factor = self.dl.factor_data[factor_name]
-        fwd_ret = self._compute_fwd_returns()
+        returns = self._get_returns()
 
         factor_t = factor.T
-        fwd_ret_t = fwd_ret.T
-        padding = np.full((fwd_ret_t.shape[0], 1), np.nan)
-        fwd_ret_t = np.hstack([padding, fwd_ret_t])
+        returns_t = returns.T
 
-        rank_ic_series = compute_ic_series(factor_t, fwd_ret_t, method='rank')
+        rank_ic_series = compute_ic_series(factor_t, returns_t, method='rank')
         rank_icir = compute_icir(rank_ic_series)
-        pearson_ic_series = compute_ic_series(factor_t, fwd_ret_t,
+        pearson_ic_series = compute_ic_series(factor_t, returns_t,
                                               method='pearson')
         pearson_icir = compute_icir(pearson_ic_series)
         max_lag = self.config.get('max_lag', 12)
-        ic_decay = compute_ic_decay(factor_t, fwd_ret_t, max_lag=max_lag)
+        ic_decay = compute_ic_decay(factor_t, returns_t, max_lag=max_lag)
         hit_rate = compute_hit_rate(rank_ic_series)
         top_n = self.config.get('top_n', 0.2)
-        ls_returns = compute_long_short_returns(factor_t, fwd_ret_t,
+        ls_returns = compute_long_short_returns(factor_t, returns_t,
                                                 top_n=top_n)
         spread = compute_spread(ls_returns)
 
@@ -522,8 +645,17 @@ class FactorBacktestEngine:
                 'turnover_basis': 'effective_long_only',
             }
 
-        turnover = (np.concatenate(turnover_parts) if turnover_parts
-                    else np.array([]))
+        raw_turnover = (np.concatenate(turnover_parts) if turnover_parts
+                        else np.array([]))
+        turnover, turnover_index, _turnover_timing = align_turnover(
+            raw_turnover, self._execution_timing)
+        tradability_timing = None
+        tradability_price_basis = None
+        if tradability_block is not None:
+            tradability_timing = getattr(
+                getattr(plan, "policy", None), "execute_at", None)
+            tradability_price_basis = tradability_block[
+                "diagnostics"].get("price_basis")
         result = {
             'rank_ic_series': rank_ic_series,
             'rank_icir': rank_icir,
@@ -537,6 +669,23 @@ class FactorBacktestEngine:
         }
         if tradability_block is not None:
             result['tradability'] = tradability_block
+        result['alignment'] = build_alignment_info(
+            self._execution_timing,
+            factor_availability=self._factor_availability,
+            pit_status=self._pit_status,
+            tradability_timing=tradability_timing,
+            tradability_price_basis=tradability_price_basis,
+            turnover_index=turnover_index)
+        result['assumptions'] = build_assumptions(
+            tradability_block=tradability_block,
+            alignment=result['alignment'],
+            cost_model=('tradability_detailed' if tradability_block is not None
+                        else 'none'),
+        )
+        if self._execution_timing == "next_open":
+            gap = compute_overnight_gap(self._close, self._open)
+            result['overnight_gap'] = summarize_overnight_gap(
+                gap, ls_returns)
         return result
 
     # ── 运行 ──────────────────────────────────

@@ -409,7 +409,7 @@ for t in range(T):
 - `carried`：期末 `|effective[-1] - target_w[-1]| > 1e-12` 的股票数。
 
 **边界**：
-- `policy.execute_at` 仅 `next_open` / `same_close`（后者仅测试对照）；
+- `policy.execute_at` 仅 `next_open` / `same_close`；生产默认 **`next_open`**（P-044），`same_close` 为 legacy 同日最差价（buy=high / sell=low，非收盘价成交）；
 - `board` 含未知值 → `ValueError`；
 - `is_st` 与 `board` 形状须为 `(N,)`，否则 `ValueError`；
 - `suspended` 与 OHLC 形状一致，否则 `ValueError`。

@@ -1,5 +1,6 @@
 """Step 7: 向量化 StatisticalClassifier — VR + AR(1) stationarity (零 for 循环)"""
-from typing import Tuple
+from dataclasses import dataclass
+from typing import Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -14,6 +15,24 @@ _DF_TAU_MU_COEF = {
 }
 # DF (1979) zero-mean tau asymptotic values (demean=False legacy)
 _DF_TAU_COEF = {0.01: -2.58, 0.05: -1.95, 0.10: -1.62}
+
+
+@dataclass(frozen=True)
+class StatEvidence:
+    """逐列统计检验读数 + 面板可检验性（P-041）。
+
+    数组形状均为 ``(N,)``；``eligible=False`` 时各数组为占位（NaN/False），
+    调用方不得据此改标签。
+    """
+
+    tau_mu: np.ndarray
+    vr_z2: np.ndarray
+    is_stationary: np.ndarray
+    vr_rejects: np.ndarray
+    tau_crit: float
+    vote_label: Optional[str]
+    eligible: bool
+    reason: str
 
 
 class StatisticalClassifier:
@@ -40,37 +59,61 @@ class StatisticalClassifier:
         self.vr_q = vr_q
 
     def classify(self, factor_data: pd.DataFrame) -> str:
-        """向量化分类 — 零 for 循环.
+        """向量化分类 — 委托 evidence()，输出与 3.12.1 逐例一致（INV-9）。
 
         factor_data: (T, N) DataFrame
         Returns: 'static' | 'dynamic' | 'mixed'
+        """
+        ev = self.evidence(factor_data)
+        if not ev.eligible:
+            return 'static'  # 保留旧早退语义（safe 回退）
+        return ev.vote_label
 
-        VR: H0 = level series serially uncorrelated (VR=1); uses LM (1988)
-            m-corrected VR and heteroskedasticity-robust z2.
-        DF: tau_mu from Delta y_t = alpha + gamma*y_{t-1} + eps_t;
-            critical values from MacKinnon (2010) response surface.
+    def evidence(self, factor_data: pd.DataFrame) -> StatEvidence:
+        """返回逐列 tau_mu / z2 与面板可检验性；不改变 classify 的返回值。
+
+        VR: H0 = level series serially uncorrelated (VR=1).
+        DF: tau_mu from Delta y_t = alpha + gamma*y_{t-1} + eps_t.
         """
         arr = factor_data.values  # (T, N)
         T, N = arr.shape
 
         if T < self.vr_q * 2 or N < 10:
-            return 'static'  # 默认 safe 回退
+            reason = ("too_short" if T < self.vr_q * 2
+                      else "too_few_columns")
+            return self._ineligible(N, reason)
+        if not np.isfinite(arr).any():
+            return self._ineligible(N, "non_finite")
 
-        # ── Step 1: Panel Variance Ratio (Lo & MacKinlay 1988) ──
-        # H0: level series serially uncorrelated (VR=1); not a unit-root test.
-        vr, _z1, z2 = self._panel_variance_ratio(arr, self.vr_q)
+        _vr, _z1, z2 = self._panel_variance_ratio(arr, self.vr_q)
         p_vr = 2 * norm.cdf(-np.abs(z2))
         vr_rejects = p_vr < self.alpha  # (N,) bool
 
-        # ── Step 2: Panel AR(1) stationarity (Dickey-Fuller tau_mu) ──
-        # Delta y_t = alpha + gamma*y_{t-1} + eps_t; H0: gamma=0 (rho=1).
-        # tau_mu = gamma_hat / SE(gamma_hat); critical values from
-        # MacKinnon (2010) response surface (constant-only, N=1).
-        tau_df = self._compute_panel_df_tau(arr)      # demean=True -> tau_mu
-        tau_crit = self._df_critical_value(T, self.alpha)
-        is_stationary = tau_df < tau_crit  # (N,) reject unit root if tau < crit
+        tau_df = self._compute_panel_df_tau(arr)
+        tau_crit = float(self._df_critical_value(T, self.alpha))
+        is_stationary = tau_df < tau_crit
 
-        # ── Step 3: Majority vote ──
+        return StatEvidence(
+            tau_mu=tau_df,
+            vr_z2=z2,
+            is_stationary=is_stationary,
+            vr_rejects=vr_rejects,
+            tau_crit=tau_crit,
+            vote_label=self._majority_vote(is_stationary, vr_rejects),
+            eligible=True,
+            reason="ok",
+        )
+
+    @staticmethod
+    def _ineligible(n: int, reason: str) -> StatEvidence:
+        nan = np.full(n, np.nan)
+        return StatEvidence(nan, nan, np.zeros(n, bool), np.zeros(n, bool),
+                            float("nan"), None, False, reason)
+
+    @staticmethod
+    def _majority_vote(is_stationary: np.ndarray,
+                       vr_rejects: np.ndarray) -> str:
+        """逐列多数票（平票 → mixed）；投票逻辑唯一真值源（INV-8）。"""
         n_static = int(np.sum(vr_rejects & is_stationary))
         n_dynamic = int(np.sum(~vr_rejects & is_stationary))
         n_mixed = int(np.sum(~is_stationary))

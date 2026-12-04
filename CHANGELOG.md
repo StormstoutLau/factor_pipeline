@@ -1,5 +1,119 @@
 # 开发日志 (Changelog)
 
+## v3.13.1 — 生产分类决策统计证据接入（P-041）(已实施, 2026-12-04)
+
+### 概览
+
+把 `StatisticalClassifier` 已有的 τ_μ × VR 投票从「可调用能力」接入生产诊断标签：仅当因子 `ar1_median` 落入 `(dynamic_ar1_threshold, static_ar1_threshold)` 开区间时计算 `evidence()`，区内以 `vote_label` 改写诊断标签；`ClassificationResult` 加法暴露读数与来源；执行管道仍由 `pipeline_mode` 唯一决定（ADR-042 不变）。
+
+### 变更
+
+- `modules/statistical_classifier/__init__.py`：新增 frozen `StatEvidence`（tau_mu / vr_z2 / is_stationary / vr_rejects / tau_crit / vote_label / eligible / reason）与 `evidence()`；`classify()` 改为委托 `evidence()`，早退仍返回 `'static'`（INV-9）；投票逻辑抽为 `_majority_vote` 单一真值源。
+- `modules/factor_fingerprint/core/classifier.py`：`ClassificationResult` 追加 6 字段（prior_type / prior_prob / tau_mu / vr_z2 / stat_test_status / label_source，均有默认值）；`classify(fingerprint, evidence=None)` 增加仲裁分支（阈值读 config，无 0.40/0.80 字面量）；`batch_classify(fingerprints, evidence_map=None)`；两处 `get_classification_summary` 追加 5 列，既有列序不动。
+- `pipelines_v2.py`：新增 `PipelineV2Config.enable_stat_evidence: bool = True` 与单例 `_stat_classifier`；`_classify_diagnostics(..., factor_data)` 仅对区内因子计算 evidence（异常 try/except + warning）；语义融合路径显式 `stat_test_status="not_applied"`。
+- 新增 `scripts/p041_boundary_snapshot.py`：seed=20261204 的 3 个合成因子（ar1≈0.46/0.59/0.90）before/after 工件 `out/p041_boundary_before_after.{json,md}`。
+- 新增测试 `tests/test_p041_classifier_evidence.py`（T041-1~15 + P-3/E-3 补充，共 **17 例**）。
+- 包版本 **3.13.0 → 3.13.1** 落 7 锚点 + 本条目。
+
+### 行为影响
+
+1. **仲裁区内诊断标签会变化**：快照中 2 个区内因子 `mixed → static`（`label_source="stat_test"`）；区外标签逐例不变（INV-2）。执行管道、`FactorRoutingRecord` 与治理 payload 不变。
+2. `config_hash` 因新增配置字段 **全量漂移**（预期变化，非缺陷）。
+3. `classify()` 输出与 3.12.1 在 20 个合成面板上逐例一致（`out/p041_classify_regression.json`）。
+4. `evidence()` 性能：231×500 **0.019 s**、242×5589 **0.288 s**（均 ≤1 s/因子，`out/p041_perf.json`）；区外零调用。
+5. 零新增依赖。
+
+## v3.13.0 — 回测假设披露链：强制 assumptions + 独立报告层（P-040）(已实施, 2026-12-04)
+
+### 概览
+
+回测结果逐因子强制携带 5 键 `assumptions`（价格基准 / 收益成交价 / 换手口径 / 空头腿未建模 / 成本模型），新增 `backtest/report.py` 汇总并**再次校验**，缺键或枚举越界抛 `AssumptionDisclosureError`；默认数值读数逐位不变。
+
+### 变更
+
+- 新增 `backtest/report.py`：`REQUIRED_ASSUMPTION_KEYS` / `ASSUMPTION_KEY_VALUES` / `AssumptionDisclosureError` / `build_assumptions` / frozen `BacktestReport`（`to_dict()` 输出 `assumptions_table`）/ `build_report` / `render_markdown`；不 import engine。
+- `backtest/engine.py`：两条评估路径在 `result['alignment']` 之后注入 `result['assumptions']`；未启用 tradability 时 `price_basis="unspecified"` / `turnover_basis="raw_positions"` / `short_leg_unmodeled=False` / `cost_model="none"`。
+- `backtest/__init__.py`：导出 5 个报告层名字。
+- 新增 `scripts/p040_backtest_report_demo.py`（产物 `out/p040_report_sample.{json,md}`）。
+- 新增测试 `tests/test_backtest/test_p040_assumption_disclosure.py`（T040-1~10 + 契约，共 **11 例**）。
+- 包版本 **3.12.1 → 3.13.0** 落 7 锚点 + 本条目。
+
+### 行为影响
+
+1. `run()` 返回每个因子 dict 新增加法键 `assumptions`（全标量/字符串，可 JSON 序列化）；旧消费方按 key 读取不受影响。
+2. `tradability` 子块三键名值不变；off 路径 `turnover` / IC / LS / spread 与基线逐位一致（`out/p040_default_sha.json`）；`p022_baseline.json` 字节不变。
+3. `cost_model` 只标注不参与任何算术；分项口径统一留 P-046。
+4. 零新增依赖。
+
+## v3.12.1 — 结论可复现性基线：依赖锁定 + 全量缓存指纹 + 环境记录（P-039）(已实施, 2026-12-04)
+
+### 概览
+
+补齐「结论可复现」的两条工程基线：① 依赖从范围声明改为 `requirements.lock`（uv universal + `--generate-hashes`）唯一解析，CI 以 `pip install --require-hashes` 安装，外部仓库按 commit SHA pin，`--no-deps` + `pip check` 兜底；② 缓存从采样指纹改为**全量内容指纹**（新增 `cache_fingerprint.py` 单一实现），L1 增加 sidecar 校验 schema/code 版本与输出内容 hash，L2 保留 `code_version` 代际失效并 bump 到 `v2.4.0-cache`。另 `SpecificationLogger.log_run` 新增可选 `environment`（lock hash / 解析器 / Python / 平台 / 外部 commit）。
+
+### 变更
+
+- 新增 `cache_fingerprint.py`：`content_hash_dataframe` / `content_hash_array` / `make_cache_key` / `CacheFingerprintError` + `CACHE_SCHEMA_VERSION=2` / `CACHE_CODE_VERSION=1`。
+  - 数值面板走连续字节快路径（Step 9 实测 1000×5000 约 19 ms；`hash_pandas_object` 逐列路径约 84 ms）；object/category 列回退逐行 `hash_pandas_object`。
+  - metadata：shape / columns / dtypes（单 dtype 面板合并记录）/ index_name / index_dtype / columns_dtype / schema_version。
+- `cache.py`：`_data_hash` → `content_hash_dataframe` 别名；`_make_key` → `make_cache_key`（含 schema/code 版本）；每条目新增 `<key>.meta.json` sidecar（8 字段，`tmp` + `os.replace` 原子写）；`get` 校验 sidecar 缺失/版本不符/输入 hash/输出 hash 不匹配 → 删除 + MISS；`clear` 同删 parquet 与 sidecar。
+- `backtest/cache_manager.py`：`_compute_dataframe_fingerprint` / `_compute_array_fingerprint` 改为全量 `content_hash`（保留 `head_hash`/`tail_hash` 兼容键，取 hash 前/后 8 hex）；`CODE_VERSION` `v2.3.0-cache` → `v2.4.0-cache`。
+- `backtest/specification_logger/spec_log.py`：`log_run` 新增 keyword-only `environment`；旧分支 record 含 environment 且参与 `commit_hash`；v2 分支 `environment` 不进 `content_hash`、进 `commit_hash`；`environment=None` 旧 schema 逐字段不变。
+- 新增 `backtest/specification_logger/environment.py`：`build_environment_fingerprint(lock_path, repo_commits=None, resolver="uv")`（8 键；lock 不可读 → `lock_hash="unknown"` + warning）。
+- 新增 `requirements.in`（15 项第三方输入 + 已测试主版本上界，不含 `factor-db` / `factor-trading-v3`）与生成物 `requirements.lock`（uv 0.11.14 `--universal --python-version 3.10 --generate-hashes`，按 Python 版本分档 pin，每包带 `--hash=sha256:`）。
+- `.github/workflows/ci.yml`：`requirements.lock` + `--require-hashes` 安装；外部仓库 `clone --depth 1` + `fetch --depth 1 origin $REF` + checkout + SHA 断言（默认 pin `Factor_DB ec83f1b` / `Factor_Trading 916825a`，浅拉取失败回退 full clone）；`pip install -e ... --no-deps` 三连 + `pip check`；新增 `lock-check` job；删除 `pip install -e ".[all]"`。
+- 新增测试：`tests/test_p039_cache_fingerprint.py`（T039-1~8/11）、`tests/test_spec_log_environment.py`（T039-9）、`tests/test_ci_contract.py`（T039-10）、`tests/test_lock_coverage.py`（T039-12），共 **22 例**。
+- 包版本 **3.12.0 → 3.12.1** 落 7 锚点 + 本条目（pyproject / `__init__` / `config_v2` / `reporting` / 两版本测试断言 + README / CHANGELOG / PROJECT_STATUS）。
+
+### 行为影响
+
+1. **旧缓存全失效**：L1 旧 parquet 无 sidecar → 首次 `get` MISS（不自动删除，`clear()` 可清）；L2 旧 meta `code_version` 不匹配 → 删除 + 重算。首次运行命中率归零，结果可重新生成；数值不变。
+2. L1 `get` 增加全量输出 hash 校验（O(T×N) 必要正确性成本）；1000×5000 端到端实测 **327.7 ms**，其中 parquet 读取约 260 ms 为 I/O 成本，指纹部分约 39 ms（≤50 ms）。原 P-2 的 100 ms 预算未计 I/O → 预算修订待 Step 10 裁决（U-4 预注册降级可关闭 sidecar 校验，默认仍全量）。
+3. `log_run(environment=...)` 为加性 keyword-only 参数；旧调用记录字段逐字段不变；v2 `content_hash` 不含 environment（同一 spec 跨环境同 hash）。
+4. L2 `head_hash` / `tail_hash` 语义变更：旧为 16 hex 采样 hash，新为全量 `content_hash` 前/后 8 hex（仅 meta.json，无代码消费其值）。
+5. CI 安装方式变更：不再 `pip install -e ".[all]"`；本地开发建议 `pip install --require-hashes -r requirements.lock` + `pip install -e . --no-deps`。
+6. 零新增运行时依赖；`pyproject.toml` 仅 version 行变化。
+
+### 验证
+
+- 定向：T039 **22 passed**；cache / cache_manager / spec_log / spec_curve 既有测试合共 **113 passed / 0 failed**。
+- 性能（`out/p039_hash_perf.json`，1000×5000 float64）：P-1 `content_hash_dataframe` **19.4 ms**（≤50）、P-3 L2 指纹 **26.0 ms**（≤50）、P-2 L1 `get` 端到端 **327.7 ms**（I/O 主导，预算修订披露）。
+- 缓存 on/off / L1 hit / L2 hit 工件 SHA 逐位一致（`out/p039_sha_compare.json`，`bitwise_equal=true`）。
+- 全量回归：**2391 passed / 36 skipped / 0 failed**（903.02 s；`out/p039_full_regression.log`）。
+
+## v3.12.0 — 信号-收益对齐：execution_timing 三口径 + alignment 13 字段（P-044）(已实施, 2026-12-04)
+
+### 概览
+
+引入 `execution_timing` 单一开关（`auto` / `same_close` / `next_open` / `next_close`），把「信号时点 → 成交时点 → 收益窗口」从隐式约定改为显式契约。`next_open`（B1）为 tradability 生产默认，收益口径 `open[t+1]→open[t+2]`（不吃隔夜段）；`same_close`（A）保留 legacy `close[t]→close[t+1]` 逐位兼容；`next_close`（C）为对照口径。每因子结果新增 13 字段 `alignment` 块；`next_open` 下输出 `overnight_gap` 三聚合；`compute_fwd_returns` 在非 A 下抛 `AlignmentUnavailableError`（共享预计算收益仅 A 口径有效）。
+
+### 变更
+
+- 新增 `backtest/alignment.py`：`resolve_timing` / `build_aligned_returns` / `align_turnover` / `validate_pit` / `build_alignment_info` / `compute_overnight_gap` / `summarize_overnight_gap` + `AlignmentUnavailableError` / `PITViolationError`。
+- `backtest/engine.py`：`__init__` 新增 keyword-only `execution_timing` / `open_prices` / `factor_availability` / `factor_lag_days`；`_get_returns()` 统一收益矩阵（same_close 保持 legacy padding）；`_evaluate_factor` / `_evaluate_factor_streaming` 输出 `alignment` 与 `overnight_gap`；open 形状 / timing 冲突 / PIT / next_close+tradability 校验。
+- `backtest/tradability.py`：`TradabilityPolicy.execute_at` 默认 `same_close → next_open`；diagnostics 增 `price_basis`（`high_low` / `open`）。
+- `backtest/tradability_loader.py`：`Spec.build` / 流式 plan 不再强制 `next_open`；`execution_only_open` 仅允许 `next_open`；新增 `TradabilityPlan.open_matrix()`；plan meta 增 `policy_defaulted` / `policy_execute_at`。
+- `backtest/tradability_inputs.py`：meta 增两键；diagnostics 增 `price_basis`。
+- `backtest/parallel_runner.py` / `pipeline_integration.py`：四新 keyword 参数与 worker 10 元载荷；共享 fwd 仅在解析后 `same_close` 且形状匹配时复用。
+- 新增 `tests/test_p044_alignment.py`（T044-1~14，**15 例**）。
+- 包版本 **3.11.7 → 3.12.0** 落 7 锚点 + 本条目（pyproject / `__init__` / `config_v2` / `reporting` / 两版本测试断言 + README / CHANGELOG / PROJECT_STATUS）。
+
+### 行为影响
+
+1. `TradabilityPolicy()` 默认 `execute_at` 由 `same_close` 改为 `next_open`（行为变更；依赖默认值的调用需显式 `same_close` 保持旧读数）。
+2. `TradabilitySpec.build` 不再强制 `next_open`：显式 `same_close` policy 现在生效（行为变更）。
+3. `compute_fwd_returns()` 在解析后非 `same_close` 时抛 `AlignmentUnavailableError`（新增守卫；默认 A 路径不受影响）。
+4. 每因子结果新增 `alignment`（13 键，全部模式）与 `overnight_gap`（仅 `next_open`）加性键；`tradability_inputs.meta` 新增 `policy_defaulted` / `policy_execute_at`（加性）。
+- 默认无 tradability 路径：returns / turnover / IC / ICIR / hit_rate / LS / spread 与 3.11.7 逐位一致（T044-12；`test_tp6_11` 精确值不变）；零新增运行时依赖。
+
+### 验证
+
+- 定向：P-044 **15 passed**（T044-1~14）；tradability + engine + 并行/管道相关面 **125 passed / 24 skipped / 0 failed**。
+- before/after：`out/p044_before_after.md`（A mean IC **0.5401** vs B1 **0.2476**，Δ **−0.2925**；`overnight_gap` std 0.0198 / rank_corr_ls −0.0722）。
+- 性能：`_safe_ratio` / `build_aligned_returns` 优化后 P-2 **73.9 ms**（≤100）、P-4 **227.7 ms**（≤300）、P-1 单次构造 1.93 ms（占比 0.0019%）、P-3 拼接后单次 1.6–2.0 ms。
+- 默认路径双跑 SHA `76580f8704…` 逐位一致（`out/p044_default_artifact_sha.json`）。
+- 全量回归：**2368 passed / 36 skipped / 0 failed**（891.97 s；`out/p044_full_regression.log`）。
+
 ## v3.11.7 — 统计口径三缺陷修复：DF τ_μ / VR m+z2 / Little 精确 EM（P-036）(已实施, 2026-12-02)
 
 ### 概览

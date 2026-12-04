@@ -337,7 +337,11 @@ class TradabilitySpec(object):
                           "degrade_reason": degrade_reason,
                           "coverage": coverage}
 
-        policy = replace(self.policy, mode=resolved, execute_at="next_open")
+        policy = replace(self.policy, mode=resolved)
+        if (policy.mode == "execution_only_open"
+                and policy.execute_at != "next_open"):
+            raise ValueError(
+                "execution_only_open 需要 execute_at='next_open'")
 
         # ── 限价表（可选）─────────────────────────────────────────────
         limit_up = limit_down = None
@@ -656,6 +660,16 @@ class TradabilityPlan(object):
         del frame
         return out, src_cols
 
+    def open_matrix(self):
+        """读取全幅 open 面板 (T, N)，供 P-044 B1 收益矩阵使用。
+
+        缺失 open 面板 → None（engine 将抛 AlignmentUnavailableError）。
+        """
+        frame, _ = self._read_panel_chunk("open", self.index, self.codes)
+        if frame is None:
+            return None
+        return frame.to_numpy(dtype=float)
+
     def _chunk_suspend(self, idx):
         rec = self.suspend_rec
         if rec is None:
@@ -822,8 +836,11 @@ class TradabilityPlan(object):
             self.diagnostics = None
             return
         self.mode = resolved
-        self.policy = replace(self.spec.policy, mode=resolved,
-                              execute_at="next_open")
+        self.policy = replace(self.spec.policy, mode=resolved)
+        if (self.policy.mode == "execution_only_open"
+                and self.policy.execute_at != "next_open"):
+            raise ValueError(
+                "execution_only_open 需要 execute_at='next_open'")
         self._no_limit_global = no_limit
 
     # ── 分块构建 ─────────────────────────────────────────────────────
@@ -997,6 +1014,8 @@ class TradabilityPlan(object):
             "st_calibration_source": "none",
             "price_basis": ("raw_close" if not self._has_adj
                             else "raw_adj_ref"),
+            "policy_defaulted": False,
+            "policy_execute_at": self.policy.execute_at,
             "rounding_basis": (
                 "inferred_half_up" if self._board_counts.get("bse", 0)
                 else "exchange_half_up"),
@@ -1004,6 +1023,9 @@ class TradabilityPlan(object):
         diag = {
             "schema_version": 2,
             "mode": self.mode,
+            "price_basis": ("high_low"
+                            if self.policy.execute_at == "same_close"
+                            else "open"),
             "one_word_disabled": self.mode == "execution_only_open",
             "high_low_coverage": high_low,
             "open_coverage": open_cov,

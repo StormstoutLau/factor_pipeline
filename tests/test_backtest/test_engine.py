@@ -752,7 +752,8 @@ class _FakeDL:
 
 
 def _tradability_case():
-    from factor_pipeline.backtest.tradability import TradabilityInputs
+    from factor_pipeline.backtest.tradability import (TradabilityInputs,
+                                                      TradabilityPolicy)
 
     T, N = 4, 4
     close = np.full((T, N), 10.0)
@@ -770,7 +771,8 @@ def _tradability_case():
     inputs = TradabilityInputs(
         close=close, high=high, low=low, open_=open_, volume=volume,
         suspended=suspended, dates=dates, board=np.array(["main"] * N),
-        is_st=np.zeros((T, N), dtype=bool), adj=np.ones((T, N)))
+        is_st=np.zeros((T, N), dtype=bool), adj=np.ones((T, N)),
+        policy=TradabilityPolicy(execute_at="same_close"))
     return dict(factor=factor, close=close, high=high, low=low, open_=open_,
                 volume=volume, suspended=suspended, dates=dates, inputs=inputs)
 
@@ -838,7 +840,7 @@ def test_tp6_9b_prev_close_derived_from_inputs():
         open_=case["open_"], volume=case["volume"],
         suspended=case["suspended"], dates=case["dates"],
         board=case["inputs"].board, is_st=case["inputs"].is_st,
-        adj=case["inputs"].adj)
+        adj=case["inputs"].adj, policy=case["inputs"].policy)
     res = FactorBacktestEngine(
         dl, config=config, tradability_inputs=inputs2).run()["f"]
     assert res["tradability"]["report"]["blocked_buy"] == 0
@@ -847,7 +849,8 @@ def test_tp6_9b_prev_close_derived_from_inputs():
 def test_tp6_10_short_leg_passthrough():
     """TP6-10 / INV-7：空头腿透传，不参与限价推进。"""
     from factor_pipeline.backtest.engine import FactorBacktestEngine
-    from factor_pipeline.backtest.tradability import apply_tradability
+    from factor_pipeline.backtest.tradability import (TradabilityPolicy,
+                                                      apply_tradability)
 
     case = _tradability_case()
     dl = _FakeDL(case["factor"], case["close"])
@@ -862,6 +865,7 @@ def test_tp6_10_short_leg_passthrough():
         np.clip(positions, 0.0, None), prev, case["high"], case["low"],
         case["close"], case["open_"], case["volume"], case["suspended"],
         case["inputs"].board, case["inputs"].is_st, case["dates"],
+        policy=TradabilityPolicy(execute_at="same_close"),
         adj=case["inputs"].adj)
     effective = eff_long + np.minimum(positions, 0.0)
     assert np.array_equal(effective[positions < 0], positions[positions < 0])

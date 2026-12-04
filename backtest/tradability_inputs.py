@@ -97,6 +97,8 @@ def build_tradability_inputs(close, high, low, open_, volume, suspend, name,
     """面板（dates×stocks）→ (TradabilityInputs, meta)，纯函数、无 IO。
 
     adj 与 ref 至少一个；都 None → ValueError。
+    policy=None → TradabilityPolicy()（生产默认 execute_at='next_open'），
+      并在 meta 写 policy_defaulted=True / policy_execute_at 披露。
     list_date: Series/dict（code → 上市日），用于 IPO 后前 5 个交易日 no_limit。
     st_overrides: DataFrame/list（code, effective_date）公告覆盖表，
         仅用于统计 st_date_unverified，不改变派生状态。
@@ -109,6 +111,7 @@ def build_tradability_inputs(close, high, low, open_, volume, suspend, name,
     """
     if adj is None and ref is None:
         raise ValueError("build_tradability_inputs 需要 adj 或 ref")
+    policy_defaulted = policy is None
     policy = policy or TradabilityPolicy()
     if (limit_up is None) != (limit_down is None):
         raise ValueError("limit_up 与 limit_down 必须成对提供")
@@ -430,6 +433,8 @@ def build_tradability_inputs(close, high, low, open_, volume, suspend, name,
         "st_date_unverified": st_date_unverified,
         "st_calibration_source": st_calibration_source,
         "price_basis": ("raw_close" if adj is None else "raw_adj_ref"),
+        "policy_defaulted": bool(policy_defaulted),
+        "policy_execute_at": policy.execute_at,
         "rounding_basis": ("inferred_half_up" if board_counts.get("bse", 0)
                            else "exchange_half_up"),
     }
@@ -445,6 +450,9 @@ def build_tradability_inputs(close, high, low, open_, volume, suspend, name,
         "data_tier": data_tier,
         "missing_fields": missing_fields,
         "bias_direction": bias_direction,
+        # P-044：执行价口径（与 tradability_loader plan.diagnostics 对齐）
+        "price_basis": ("high_low" if policy.execute_at == "same_close"
+                        else "open"),
         "price_basis_detail": price_basis_detail,
         "unknown_policy": policy.unknown_policy,
         "ref_fallback_cells": ref_fallback_cells,

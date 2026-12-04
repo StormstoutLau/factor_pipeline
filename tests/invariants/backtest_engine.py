@@ -33,6 +33,7 @@ def check_i2(panel):
     eng.n_dates, eng.n_stocks = T, N
     eng._close = panel.close
     eng._fwd_returns = None
+    eng._execution_timing = "same_close"   # P-044：fwd_returns 仅 A 口径
     base = eng.compute_fwd_returns()
 
     t = max(1, T // 2)
@@ -42,6 +43,7 @@ def check_i2(panel):
     eng2.n_dates, eng2.n_stocks = T, N
     eng2._close = close2
     eng2._fwd_returns = None
+    eng2._execution_timing = "same_close"
     alt = eng2.compute_fwd_returns()
 
     same = (base[:t] == alt[:t]) | (np.isnan(base[:t]) & np.isnan(alt[:t]))

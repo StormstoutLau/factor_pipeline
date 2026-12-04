@@ -36,16 +36,20 @@ def _run_worker(args: tuple) -> Dict[str, Dict[str, float]]:
 
     Args:
         args: (factor_names, factor_data, price_data, fwd_returns, config,
-               tradability_spec)
+               tradability_spec, open_prices, execution_timing,
+               factor_availability, factor_lag_days)
 
     Returns:
         {factor_name: {metric: value, ...}, ...}
     """
-    factor_names, factor_data, price_data, fwd_returns, config, spec = args
+    (factor_names, factor_data, price_data, fwd_returns, config, spec,
+     open_prices, execution_timing, factor_availability,
+     factor_lag_days) = args
 
     # Worker 进程内重新导入（Windows spawn 需要）
     from factor_pipeline.backtest.data_bridge import DataBridge
     from factor_pipeline.backtest.engine import FactorBacktestEngine
+    from factor_pipeline.backtest.alignment import resolve_timing
 
     bridge = DataBridge()
     results = {}
@@ -59,12 +63,22 @@ def _run_worker(args: tuple) -> Dict[str, Dict[str, float]]:
 
         dl = bridge.create_dataloader({fn: fa}, pa)
 
-        # 共享 fwd_returns 仅在形状匹配时使用，否则自计算
         n_dates = len(cd)
         n_stocks = len(cs)
-        shared_fwd = None
-        if fwd_returns is not None and fwd_returns.shape == (n_dates - 1, n_stocks):
-            shared_fwd = fwd_returns
+
+        # P-044：open 切片（统一为 engine 需要的 dates×stocks）
+        open_slice = None
+        if open_prices is not None:
+            if isinstance(open_prices, pd.DataFrame):
+                open_slice = open_prices.loc[
+                    list(cd), list(cs)].to_numpy(dtype=float)
+            else:
+                arr = np.asarray(open_prices, dtype=float)
+                stock_pos = {c: i for i, c in enumerate(price_data.index)}
+                date_pos = {d: i for i, d in enumerate(price_data.columns)}
+                ri = [stock_pos[c] for c in cs]
+                ci = [date_pos[d] for d in cd]
+                open_slice = arr[np.ix_(ci, ri)]
 
         tradability_inputs = None
         tradability_plan = None
@@ -74,9 +88,27 @@ def _run_worker(args: tuple) -> Dict[str, Dict[str, float]]:
             else:
                 tradability_plan = spec.build_plan(cd, cs)
 
-        engine = FactorBacktestEngine(dl, config=config, fwd_returns=shared_fwd,
-                                      tradability_inputs=tradability_inputs,
-                                      tradability_plan=tradability_plan)
+        # 共享 fwd_returns 仅在解析后 same_close 且形状匹配时使用（F6-3）
+        policy = getattr(tradability_inputs, "policy", None)
+        if policy is None and tradability_plan is not None:
+            policy = getattr(getattr(tradability_plan, "spec", None),
+                             "policy", None)
+        resolved = resolve_timing(
+            execution_timing, tradability_policy=policy,
+            has_open=open_slice is not None)
+        shared_fwd = None
+        if (resolved == "same_close" and fwd_returns is not None
+                and fwd_returns.shape == (n_dates - 1, n_stocks)):
+            shared_fwd = fwd_returns
+
+        engine = FactorBacktestEngine(
+            dl, config=config, fwd_returns=shared_fwd,
+            tradability_inputs=tradability_inputs,
+            tradability_plan=tradability_plan,
+            open_prices=open_slice,
+            execution_timing=execution_timing,
+            factor_availability=factor_availability,
+            factor_lag_days=factor_lag_days)
         engine.run()
         results[fn] = engine.summary()[fn]
 
@@ -102,15 +134,28 @@ class ParallelFactorRunner:
     """
 
     def __init__(self, n_workers: Optional[int] = None,
-                 tradability_spec=None):
+                 tradability_spec=None,
+                 open_prices=None,
+                 execution_timing: str = "auto",
+                 factor_availability: Optional[str] = None,
+                 factor_lag_days: int = 0):
         """初始化并行运行器。
 
         Args:
             n_workers: worker 进程数。默认: CPU 核心数
             tradability_spec: 可选 TradabilitySpec；None 时旧路径不变
+            open_prices: 可选 DataFrame（dates×stocks）或 (n_dates, n_stocks)
+                ndarray；worker 内按日期/股票切片
+            execution_timing: P-044 执行时点（默认 auto）
+            factor_availability: PIT 声明 None / before_close / close
+            factor_lag_days: 本批仅允许 0
         """
         self.n_workers = n_workers or max(1, os.cpu_count() or 4)
         self.tradability_spec = tradability_spec
+        self.open_prices = open_prices
+        self.execution_timing = execution_timing
+        self.factor_availability = factor_availability
+        self.factor_lag_days = factor_lag_days
 
     # ── 公开 API ──────────────────────────────────
 
@@ -232,7 +277,8 @@ class ParallelFactorRunner:
 
         worker_args = [
             ({fn: factor_data[fn] for fn in chunk}, price_data, fwd, config,
-             self.tradability_spec)
+             self.tradability_spec, self.open_prices, self.execution_timing,
+             self.factor_availability, self.factor_lag_days)
             for chunk in chunks
         ]
 
@@ -300,6 +346,10 @@ def run_parallel(
     n_workers: Optional[int] = None,
     config: Optional[Dict[str, Any]] = None,
     tradability_spec=None,
+    open_prices=None,
+    execution_timing: str = "auto",
+    factor_availability: Optional[str] = None,
+    factor_lag_days: int = 0,
 ) -> Dict[str, Dict[str, float]]:
     """便捷函数: 并行运行因子回测。
 
@@ -309,10 +359,17 @@ def run_parallel(
         n_workers: worker 进程数
         config: 回测配置
         tradability_spec: 可选 TradabilitySpec（worker 内按切片 build）
+        open_prices: 可选 DataFrame（dates×stocks）或 ndarray
+        execution_timing: P-044 执行时点（默认 auto）
+        factor_availability: PIT 声明 None / before_close / close
+        factor_lag_days: 本批仅允许 0
 
     Returns:
         {factor_name: {metric: value, ...}, ...}
     """
-    runner = ParallelFactorRunner(n_workers=n_workers,
-                                  tradability_spec=tradability_spec)
+    runner = ParallelFactorRunner(
+        n_workers=n_workers, tradability_spec=tradability_spec,
+        open_prices=open_prices, execution_timing=execution_timing,
+        factor_availability=factor_availability,
+        factor_lag_days=factor_lag_days)
     return runner.run(factor_data, price_data, config=config)
