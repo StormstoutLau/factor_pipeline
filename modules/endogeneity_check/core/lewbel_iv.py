@@ -31,6 +31,7 @@ class LewbelInternalIVChecker(BaseEndogeneityChecker):
 
     def __init__(self, min_samples: int = 100):
         self.min_samples = min_samples
+        self._estimable = False  # P-045 M-5: 诊断默认不可估计
 
     def fit(
         self,
@@ -40,8 +41,27 @@ class LewbelInternalIVChecker(BaseEndogeneityChecker):
     ) -> 'LewbelInternalIVChecker':
         n_total = factor_data.size
         if n_total < self.min_samples:
+            self._estimable = False
             self._threat_tau = 0.5
             self._warning = f'样本不足 ({n_total}<{self.min_samples}), Lewbel 不可靠'
+            self._bp_pvalue = float('nan')
+            self._has_heteroscedasticity = False
+            self._beta_ols = float('nan')
+            self._beta_iv = float('nan')
+            self._sargan_j_stat = float('nan')
+            self._sargan_j_pvalue = float('nan')
+            self._sargan_j_df = 0
+            self._iv_exogeneity_passed = False
+            return self
+
+        if controls is None:
+            # P-045 M-5: 无控制变量无法构造内部 IV, 标记不可估计并退出融合
+            self._estimable = False
+            self._threat_tau = 1.0
+            self._warning = (
+                'Lewbel 需要 controls 构造内部 IV; '
+                'controls=None 时不可估计, 退出融合'
+            )
             self._bp_pvalue = float('nan')
             self._has_heteroscedasticity = False
             self._beta_ols = float('nan')
@@ -66,7 +86,15 @@ class LewbelInternalIVChecker(BaseEndogeneityChecker):
                 z_flat = c_values.reshape(-1, c_values.shape[-1])
             else:
                 z_flat = c_values
-            z_valid = z_flat[:valid.sum()] if z_flat.shape[0] >= valid.sum() else z_flat
+            if z_flat.shape[0] == n_total:
+                z_valid = z_flat[valid]          # P-045 M-5: 按掩码取子集
+            elif z_flat.shape[0] == int(valid.sum()):
+                z_valid = z_flat                 # 调用方已按 valid 预过滤
+            else:
+                raise ValueError(
+                    f'Lewbel controls 形状无法对齐: z_flat={z_flat.shape[0]}, '
+                    f'n_total={n_total}, n_valid={int(valid.sum())}'
+                )
         else:
             z_valid = np.ones((valid.sum(), 1))
 
@@ -87,6 +115,7 @@ class LewbelInternalIVChecker(BaseEndogeneityChecker):
         # 用内部 IV 做 2SLS
         X_endog = np.column_stack([np.ones(valid.sum()), f_flat[valid]])
         try:
+            self._estimable = True
             beta_iv_1, *_ = np.linalg.lstsq(z_internal, f_flat[valid], rcond=None)
             f_hat = z_internal @ beta_iv_1
             X_2sls = np.column_stack([np.ones(valid.sum()), f_hat])
@@ -117,6 +146,7 @@ class LewbelInternalIVChecker(BaseEndogeneityChecker):
             self._iv_exogeneity_passed = sargan['iv_exogeneity_not_rejected']
             self._warning = ''
         except Exception:
+            self._estimable = False
             self._threat_tau = 0.5
             self._warning = 'Lewbel 2SLS 估计失败'
             self._beta_ols = float('nan')
@@ -182,7 +212,7 @@ class LewbelInternalIVChecker(BaseEndogeneityChecker):
                 'j_statistic': float('nan'),
                 'j_pvalue': float('nan'),
                 'j_df': 0,
-                'iv_exogeneity_not_rejected': True,  # 无过度识别, 默认不拒绝
+                'iv_exogeneity_not_rejected': False,  # 不可检验 ≠ 不拒绝 (P-045 M-5)
             }
         try:
             # P_Z = Z (Z' Z)^{-1} Z'
@@ -233,6 +263,7 @@ class LewbelInternalIVChecker(BaseEndogeneityChecker):
             'sargan_j_df': sargan_df,
             'iv_exogeneity_not_rejected': iv_passed,
             'threat_tau': getattr(self, '_threat_tau', 0.5),
+            'estimable': bool(getattr(self, '_estimable', False)),
             'warning': getattr(self, '_warning', ''),
             'interpretation': (
                 f'Lewbel 内部 IV (Z_internal = (Z - Z̄) × ê²), '

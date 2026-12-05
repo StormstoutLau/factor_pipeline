@@ -472,6 +472,7 @@ class FinalValidator(BaseEvaluator):
             'variance_score': 0.0,
             'stability_score': 0.0,
             'signal_score': 0.0,
+            'condition_number': float('nan'),
             'warnings': [],
             'errors': []
         }
@@ -510,8 +511,10 @@ class FinalValidator(BaseEvaluator):
                     condition_number = 1e10
                     result['warnings'].append("条件数计算异常：所有特征值过小，使用保守估计")
                 else:
-                    condition_number = np.max(eigenvalues) / np.max(valid_eigenvalues)
-                
+                    # P-045 M-6: 分母取最小有效特征值 (原 max/max ≡ 1)
+                    condition_number = np.max(eigenvalues) / np.min(valid_eigenvalues)
+                result['condition_number'] = float(condition_number)
+
                 if condition_number > self.validation_rules['modeling_suitability']['max_condition_number']:
                     result['warnings'].append(f"条件数过高: {condition_number:.2e}")
                 

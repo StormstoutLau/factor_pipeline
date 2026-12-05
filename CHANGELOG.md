@@ -1,5 +1,35 @@
 # 开发日志 (Changelog)
 
+## v3.13.3 — modules 统计实现缺陷批次（P-045）(已实施, 2026-12-05)
+
+### 概览
+
+修复 M-1~M-13 与 AET `abs(SR)` 语义披露：IFE 惩罚项符号、MAR NaN、伪卡方、
+DOLS ADF MacKinnon、Lewbel 掩码/不可估计、条件数、bfill 前视、E6 因果填充、
+SVD 阈值、Andrews alpha、全不可估计推荐、插补 docstring、S1 直调 Little。
+所有 opt-in 开关默认仍为 False；E3/E6/S1 关闭时数值逐位不变。
+
+### 变更
+
+- IFE: `g_nt` 改 `(N+T)/(NT)·ln(NT/(N+T))`（Bai-Ng IC_p1）。
+- 缺失诊断: MAR 非有限值防护 + `n_valid_pairs` / `mar_signal_undefined`；
+  随机模式改列边际二项卡方（新增 `df`/`p_value`）。
+- DOLS: ADF p 改 statsmodels（MacKinnon 2010），新增 `adf_pvalue_method`。
+- Lewbel: `z_flat[valid]` 掩码；`controls=None` → `estimable=False`；
+  Sargan `df<=0` → `iv_exogeneity_not_rejected=False`。
+- E6: 预处理改 expanding 因果均值（不使用未来期）。
+- 其余: 条件数 `max/min`；去除四处 `bfill`；SVD 阈值 `np.max`；
+  Andrews alpha 显式报错；全不可估计 → `'unknown'`；docstring 修正；
+  S1 直调 `_little_mcar_test`（N>80 → not_testable 不变）。
+- AET: `abs(SR)` 语义仅文档披露，数值不变。
+
+### 测试与回归
+
+- 新增 `tests/test_p045_statistical_defects.py` 15 例：红 **14F/1P**（`out/p045_step9_red.log`）→ 绿 **15 passed in 2.37 s**（`out/p045_step9_green.log`）。
+- 定向回归 **98 passed in 4.01 s**（endogeneity_check / estimators / P-043 契约 / TD-3，`out/p045_step9_directed.log`）；K-5 补跑 5 passed（T036-11/16 + E3-T29 + E6-T11 + E6-T27）。
+- 全量回归 **2444 passed / 36 skipped / 0 failed**（1037.32 s，`out/p045_step9_full.log`；基线 2429 + 15）。
+- 探针 after（`out/p045_readings.json`）：M-1 `selected_r` 5→1；M-4 p 0.0363→0.2505；M-5 `controls=None` β_iv→null / iv_not_rejected→False / `estimable` 键出现；M-6 条件数 5992.999；M-9 SVD clipped 0→1；M-13 `diagnose_calls` 1→0、N=81 71.54→0.18 ms。
+
 ## v3.13.2 — S1 Little 输入契约与 N>80 护栏（P-043）(已实施, 2026-12-05)
 
 ### 概览

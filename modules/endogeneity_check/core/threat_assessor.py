@@ -89,7 +89,8 @@ class EndogeneityThreatAssessor:
                 'excluded_methods': List[str],           # 因不可估计退出融合的方法
                 's1_mechanism': str,          # S1 上下文 (MCAR/MAR/MNAR/unknown)
                 's1_context_note': str,       # S1→S2 逻辑衔接说明
-                'recommended_regularization': str,  # 'none' / 'mild' / 'strong'
+                'recommended_regularization': str,  # 'none' / 'mild' / 'strong' / 'unknown'
+                'all_methods_unestimable': bool,   # True 时推荐为 'unknown'
             }
         """
         component_taus = {}
@@ -130,7 +131,12 @@ class EndogeneityThreatAssessor:
         final_tau = float(np.clip(base_tau, 0.0, 1.0))
 
         s1_mechanism = (s1_context or {}).get('missingness_mechanism', 'unknown')
-        if final_tau < 0.3:
+        all_methods_unestimable = weight_total <= 0
+
+        if all_methods_unestimable:
+            # P-045 M-11: 全不可估计 ≠ 无威胁, 显式标记而非推荐 none
+            recommendation = 'unknown'
+        elif final_tau < 0.3:
             recommendation = 'none'
         elif final_tau < 0.7:
             recommendation = 'mild'
@@ -168,4 +174,5 @@ class EndogeneityThreatAssessor:
             's1_mechanism': s1_mechanism,
             's1_context_note': s1_context_note,
             'recommended_regularization': recommendation,
+            'all_methods_unestimable': bool(all_methods_unestimable),
         }

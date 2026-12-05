@@ -59,7 +59,8 @@ class InteractiveFEChecker(BaseEndogeneityChecker):
         for r in range(1, max_r + 1):
             residual_reconstructed = U[:, :r] @ np.diag(s[:r]) @ Vt[:r, :]
             v_r = np.mean((residual_centered - residual_reconstructed) ** 2)
-            g_nt = (N + T) / (N * T) * np.log(1.0 / min(N, T))
+            # P-045 M-1: Bai-Ng (2002) IC_p1 惩罚项 (正)
+            g_nt = (N + T) / (N * T) * np.log(N * T / (N + T))
             ic_r = np.log(v_r + 1e-10) + r * g_nt
             ic_values.append(ic_r)
 

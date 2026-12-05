@@ -91,7 +91,7 @@ class SymmetricOrthogonalizer(BaseOrthogonalizer):
     ) -> float:
         """O1.12.1: 计算特征值截断阈值"""
         if threshold_mode == 'relative':
-            return eigvals[-1] * min_eigval
+            return np.max(eigvals) * min_eigval
         elif threshold_mode == 'absolute':
             return min_eigval
         elif threshold_mode == 'auto':

@@ -137,8 +137,9 @@ class CrossSectionalImputer(BaseImputer):
         - window=None: expanding (用 [0, t] 全部历史, 跨时间聚合 per asset)
         - window=int: rolling (用 [t-W+1, t] 窗口)
 
-        注: expanding/rolling 默认 axis=0 (跨时间 per asset).
-        真正的截面因果 (axis=1, 跨资产) 见 _transform_causal_cross_sectional.
+        注: expanding/rolling 默认 axis=0 (跨时间 per asset)。
+        本方法 (_transform_causal) 仅实现跨时间因果 (axis=0, per asset),
+        无 axis=1 截面因果变体。
         """
         X_imputed = X.copy()
 

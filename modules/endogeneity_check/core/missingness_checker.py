@@ -98,6 +98,8 @@ class MissingnessMechanismChecker:
     def _little_mcar_test_simplified(self, data: pd.DataFrame) -> Optional[float]:
         """Return Little p-value, or None when the test is not testable.
 
+        P-045 M-13: 直调 _little_mcar_test, 不再跑完整 diagnose();
+        P-043 的 N>80 护栏语义保持不变 (p=NaN → None).
         No heuristic fallback: an untestable case returns None so callers
         can emit ``little_mcar_status='not_testable'`` instead of a pseudo p.
         """
@@ -106,9 +108,8 @@ class MissingnessMechanismChecker:
                 MissingTypeDiagnoser,
             )
             diagnoser = MissingTypeDiagnoser()
-            diagnosis = diagnoser.diagnose(data)
-            mcar_test = diagnosis.get('mechanism_analysis', {}).get('mcar_test', {})
-            p_value = mcar_test.get('p_value', float('nan'))
+            result = diagnoser._little_mcar_test(np.asarray(data.values))
+            p_value = result.get('p_value', float('nan'))
             if np.isfinite(p_value):
                 return float(p_value)
         except Exception:

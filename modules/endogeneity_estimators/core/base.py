@@ -20,6 +20,14 @@ import numpy as np
 import pandas as pd
 
 
+def _causal_fill(df: pd.DataFrame) -> pd.DataFrame:
+    """P-045 M-8: 用 [0,t] expanding 列均值填充, 不使用未来期.
+
+    t 期填充只依赖 <= t 的观测; 无历史 (t=0) 或全 NaN 列填 0.0.
+    """
+    return df.fillna(df.expanding(min_periods=1).mean()).fillna(0.0)
+
+
 class BaseEndogeneityEstimator(ABC):
     """内生性缓解估计器抽象基类.
 
@@ -43,7 +51,7 @@ class BaseEndogeneityEstimator(ABC):
     ) -> 'BaseEndogeneityEstimator':
         """拟合估计器.
 
-        通用预处理: 对齐索引、NaN 填充 (列均值), 然后委托给 _fit_impl.
+        通用预处理: 对齐索引、因果 expanding 均值填充 (P-045 M-8), 然后委托给 _fit_impl.
 
         Args:
             factor_data: 因子数据 (T, N)
@@ -59,17 +67,11 @@ class BaseEndogeneityEstimator(ABC):
         if controls is not None:
             controls = controls.copy()
 
-        # NaN 处理: 列均值填充 (不崩溃, E6-T27)
-        factor_data = factor_data.fillna(factor_data.mean())
-        returns = returns.fillna(returns.mean())
+        # NaN 处理: 因果 expanding 列均值填充, 不引入未来信息 (P-045 M-8)
+        factor_data = _causal_fill(factor_data)
+        returns = _causal_fill(returns)
         if controls is not None:
-            controls = controls.fillna(controls.mean())
-
-        # 若全 NaN 列 → 填 0
-        factor_data = factor_data.fillna(0.0)
-        returns = returns.fillna(0.0)
-        if controls is not None:
-            controls = controls.fillna(0.0)
+            controls = _causal_fill(controls)
 
         self._fit_impl(factor_data, returns, controls)
         self._fitted = True

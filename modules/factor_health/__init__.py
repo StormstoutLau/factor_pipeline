@@ -665,6 +665,10 @@ class BreakpointDetector:
         References:
             Andrews (1993), Econometrica, 61(4), 821-856, Table 1.
         """
+        if alpha not in (0.05, 0.10):
+            raise ValueError(
+                f"alpha={alpha} 不在 Andrews (1993) Table 1 支持列表 (0.05, 0.10)"
+            )
         # Andrews (1993) Table 1, p=1
         table = {
             0.05: {0.05: 10.54, 0.10: 8.65},
@@ -676,7 +680,7 @@ class BreakpointDetector:
         eps_values = sorted(table.keys())
 
         if epsilon in table:
-            return table[epsilon].get(alpha, 8.85)
+            return table[epsilon][alpha]
 
         if epsilon < eps_values[0] or epsilon > eps_values[-1]:
             raise ValueError(

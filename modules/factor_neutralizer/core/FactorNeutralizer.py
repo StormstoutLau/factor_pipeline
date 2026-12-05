@@ -656,7 +656,11 @@ class FactorNeutralizer:
             return None
     
     def industry_neutralization(self, factor_data: pd.DataFrame, method: str = 'regression') -> pd.DataFrame:
-        """向量化行业中性化（带缓存）"""
+        """向量化行业中性化（带缓存）.
+
+        结果仅 ffill（P-045 M-7），不保证无 NaN；当前无生产调用方
+        （仅 process_all_factors demo 与 tests mock）。
+        """
         if self.industry_data is None:
             self.logger.warning("无行业数据，跳过行业中性化")
             return factor_data
@@ -687,7 +691,7 @@ class FactorNeutralizer:
             # 重新对齐到原始因子数据格式
             result_aligned = pd.DataFrame(index=factor_data.index, columns=factor_data.columns, dtype=float)
             result_aligned[common_symbols] = cached_result
-            return result_aligned.ffill().bfill()
+            return result_aligned.ffill()  # P-045 M-7: 不 bfill, 避免未来值回填
         
         # 执行中性化计算
         if method == 'regression':
@@ -705,7 +709,7 @@ class FactorNeutralizer:
         result_aligned = pd.DataFrame(index=factor_data.index, columns=factor_data.columns, dtype=float)
         result_aligned[common_symbols] = result
         
-        return result_aligned.ffill().bfill()
+        return result_aligned.ffill()  # P-045 M-7: 不 bfill, 避免未来值回填
     
     def _vectorized_industry_regression(self, factor_data: pd.DataFrame, industry_series: pd.Series) -> pd.DataFrame:
         """向量化行业回归中性化（内存优化版 + 索引安全）"""
@@ -779,7 +783,7 @@ class FactorNeutralizer:
         self.logger.info(f"向量化行业回归完成，处理日期数: {len(valid_dates)}")
         
         # 填充缺失值
-        neutralized_factor = neutralized_factor.ffill().bfill()
+        neutralized_factor = neutralized_factor.ffill()  # P-045 M-7: 不 bfill, 避免未来值回填
         
         # 强制垃圾回收
         self._cleanup_memory()
@@ -828,7 +832,7 @@ class FactorNeutralizer:
         self.logger.info("向量化行业标准化完成")
         
         # 填充缺失值
-        neutralized_factor = neutralized_factor.ffill().bfill()
+        neutralized_factor = neutralized_factor.ffill()  # P-045 M-7: 不 bfill, 避免未来值回填
         
         return neutralized_factor
     

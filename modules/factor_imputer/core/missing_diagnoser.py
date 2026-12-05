@@ -178,6 +178,7 @@ class MissingTypeDiagnoser(BaseDiagnoser):
             "correlation_analysis": correlation_analysis,
             "temporal_dependency": temporal_dependency,
             "mechanism_score": mechanism_score,
+            "mar_signal_undefined": len(correlation_analysis.get("correlations", {})) == 0,
             "confidence": self._calculate_confidence(mechanism_score),
         }
 
@@ -302,32 +303,38 @@ class MissingTypeDiagnoser(BaseDiagnoser):
         }
 
     def _detect_random_missing_pattern(self, missing_mask: pd.DataFrame) -> Dict[str, Any]:
-        """检测随机缺失模式"""
-        # 计算缺失位置的随机性
+        """检测随机缺失模式 (P-045 M-3: 列边际二项卡方).
+
+        H0: 各列缺失计数服从同参数二项分布 T·p̂.
+        score = p 值 (越大越随机); expected_missing_per_cell 重定义为
+        期望列缺失计数 T·p̂; 新增 df / p_value.
+        当前无生产调用方 (RESEARCH F-3).
+        """
         total_missing = missing_mask.sum().sum()
 
         if total_missing == 0:
             return {"score": 0, "is_random_missing": False}
 
-        # 使用卡方检验检验缺失的随机性
-        expected_missing_per_cell = total_missing / (missing_mask.shape[0] * missing_mask.shape[1])
+        T, N = missing_mask.shape
+        counts = missing_mask.sum(axis=0).values.astype(float)
+        p_hat = float(total_missing) / (T * N)
+        expected = T * p_hat
+        var = expected * (1.0 - p_hat)
+        df = max(int(N) - 1, 1)
 
-        # 计算实际缺失分布与期望分布的差异
-        observed_missing = missing_mask.values.flatten()
-        expected_distribution = np.full_like(observed_missing, expected_missing_per_cell)
-
-        # 卡方统计量
-        observed_missing = observed_missing.astype(int)
-        chi2_stat = np.sum((observed_missing - expected_distribution) ** 2 / (expected_distribution + 1e-10))
-
-        # 随机性得分（卡方值越小越随机）
-        random_score = 1 / (1 + chi2_stat)
+        if var <= 1e-12:
+            chi2_stat, p_value = 0.0, 0.0
+        else:
+            chi2_stat = float(np.sum((counts - expected) ** 2 / var))
+            p_value = float(stats.chi2.sf(chi2_stat, df))
 
         return {
             "chi2_statistic": chi2_stat,
-            "expected_missing_per_cell": expected_missing_per_cell,
-            "score": random_score,
-            "is_random_missing": random_score > 0.7,
+            "expected_missing_per_cell": float(expected),
+            "df": df,
+            "p_value": p_value,
+            "score": p_value,
+            "is_random_missing": bool(p_value > 0.05),
         }
 
     def _little_mcar_test(self, data: np.ndarray) -> Dict[str, Any]:
@@ -542,11 +549,13 @@ class MissingTypeDiagnoser(BaseDiagnoser):
         return {k: np.array(v) for k, v in pattern_map.items()}
 
     def _missing_data_correlation(self, data: pd.DataFrame, missing_mask: pd.DataFrame) -> Dict[str, Any]:
-        """分析观察数据与缺失模式的相关性"""
-        # 计算每个资产的缺失指示变量
-        missing_indicators = missing_mask.astype(int)
+        """分析观察数据与缺失模式的相关性.
 
-        # 计算观察数据与缺失指示变量的相关性
+        P-045 M-2: 缺失指示在观测行上恒为 0, corrcoef 必为 NaN;
+        非有限值不登记, 并返回 n_valid_pairs 供上层判定信号是否可用.
+        当前无生产调用方 (RESEARCH F-2).
+        """
+        missing_indicators = missing_mask.astype(int)
         correlations = {}
 
         for asset in data.columns:
@@ -554,16 +563,18 @@ class MissingTypeDiagnoser(BaseDiagnoser):
             asset_missing = missing_indicators[asset].loc[asset_data.index]
 
             if len(asset_data) > 10:
-                correlation = np.corrcoef(asset_data, asset_missing)[0, 1]
-                correlations[asset] = correlation
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", RuntimeWarning)
+                    correlation = np.corrcoef(asset_data, asset_missing)[0, 1]
+                if np.isfinite(correlation):
+                    correlations[asset] = float(correlation)
 
-        # 计算平均绝对相关性
-        avg_abs_correlation = np.mean([abs(c) for c in correlations.values()])
-
+        vals = [abs(c) for c in correlations.values()]
         return {
             "correlations": correlations,
-            "avg_abs_correlation": avg_abs_correlation,
-            "max_correlation": max([abs(c) for c in correlations.values()]) if correlations else 0,
+            "n_valid_pairs": len(correlations),
+            "avg_abs_correlation": float(np.mean(vals)) if vals else 0.0,
+            "max_correlation": float(max(vals)) if vals else 0.0,
         }
 
     def _temporal_missing_dependency(self, data: pd.DataFrame, missing_mask: pd.DataFrame) -> Dict[str, Any]:

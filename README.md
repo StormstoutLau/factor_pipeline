@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.13.3 modules 统计实现缺陷批次 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 `tests/test_p045_statistical_defects.py` 15 例（红 14F/1P → 绿 15P）；14 项统计实现缺陷修正/披露；默认开关零变更；全量回归见 [CHANGELOG](CHANGELOG.md) v3.13.3
+> **文档**: [调研](spec/p045-modules-statistical-defects/RESEARCH.md) / [设计](spec/p045-modules-statistical-defects/DESIGN.md) / [实施](spec/p045-modules-statistical-defects/IMPLEMENTATION.md) / [验收](spec/p045-modules-statistical-defects/CHECKLIST.md)
+> **版本 / 缓存**: 3.13.3 / `v2.4.0-cache` (缓存代际未变)
+
+**核心变更**: IFE 惩罚项符号（Bai-Ng IC_p1）、DOLS ADF MacKinnon p、Lewbel 掩码与不可估计标记、E6 因果 expanding 填充、MAR NaN 防护、列边际二项卡方、条件数 `max/min`、去除四处 `bfill`、SVD 阈值 `np.max`、Andrews alpha 显式报错、全不可估计推荐 `'unknown'`、S1 直调 `_little_mcar_test`；AET `abs(SR)` 仅语义披露。
+
 ### v3.13.2 S1 Little 输入契约与 N>80 护栏 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 `tests/test_p043_little_contract.py` 9 例；`N>80` 且存在缺失 → 不可检验契约 + `RuntimeWarning`；全量回归见 [CHANGELOG](CHANGELOG.md) v3.13.2

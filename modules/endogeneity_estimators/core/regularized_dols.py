@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 from scipy import stats
+from statsmodels.tsa.stattools import adfuller
 
 from .base import BaseEndogeneityEstimator
 
@@ -50,20 +51,32 @@ class RegularizedDOLSEstimator(BaseEndogeneityEstimator):
         self.lag_order = int(lag_order)
         self.lambda_l1 = float(lambda_l1)
         self.lambda_l2 = float(lambda_l2)
+        self._adf_pvalue_method = 'not_run'  # P-045 M-4: 披露 p 值口径
 
     def _adf_test(self, residuals: np.ndarray) -> tuple:
-        """ADF 检验 (简化版): 返回 (adf_stat, p_value).
+        """ADF 检验: 返回 (adf_stat, p_value).
+
+        P-045 M-4: 主路径用 statsmodels.adfuller (MacKinnon 2010 p 值);
+        异常时回退 OLS + 正态近似, 并以 _adf_pvalue_method 披露.
 
         H0: 单位根 (非平稳)
         H1: 平稳 (协整)
         """
-        # 简化 ADF: Δe_t = α + ρ e_{t-1} + ε_t
-        # 检验 ρ = 0 (单位根) vs ρ < 0 (平稳)
         e = residuals
         n = len(e)
         if n < 5:
+            self._adf_pvalue_method = 'insufficient_sample'
             return 0.0, 1.0  # 样本不足, 不拒绝单位根
 
+        try:
+            res = adfuller(e, maxlag=0, regression='c', autolag=None)
+            self._adf_pvalue_method = 'mackinnon'
+            return float(res[0]), float(res[1])
+        except Exception:
+            self._adf_pvalue_method = 'normal_fallback'
+
+        # 简化 ADF: Δe_t = α + ρ e_{t-1} + ε_t
+        # 检验 ρ = 0 (单位根) vs ρ < 0 (平稳)
         de = np.diff(e)
         e_lag = e[:-1]
 
@@ -79,7 +92,6 @@ class RegularizedDOLSEstimator(BaseEndogeneityEstimator):
             adf_stat = rho / se_rho if se_rho > 1e-12 else 0.0
             # 近似 p-value (大样本, 用正态近似)
             p_value = 2 * (1 - stats.norm.cdf(abs(adf_stat)))
-            # ADF 临界值偏移 (MacKinnon), 简化处理
             p_value = float(np.clip(p_value, 0.0, 1.0))
         except (np.linalg.LinAlgError, ValueError):
             adf_stat = 0.0
@@ -247,6 +259,7 @@ class RegularizedDOLSEstimator(BaseEndogeneityEstimator):
             'beta': beta,
             'is_cointegrated': is_cointegrated,
             'cointegration_pvalue': coint_pvalue,
+            'adf_pvalue_method': self._adf_pvalue_method,
             'warning': warning,
             'lag_order': self.lag_order,
             'gamma_lag_coefficients': gamma_coefs_all,
