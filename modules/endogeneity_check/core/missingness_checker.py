@@ -46,6 +46,12 @@ class MissingnessMechanismChecker:
             }
 
         MNAR 标签由时序缺失依赖启发式给出, 非形式检验 (Li 2013).
+
+        输入契约：`raw_factor_with_missing` 应为因子宽表 `(T, N_factors)`。
+        N>80 且有缺失时 Little 检验不执行（精确 EM 工程预算）：
+        `little_mcar_status='not_testable'`、`little_mcar_pvalue=NaN`；
+        无 returns 相关时 `missingness_mechanism='MAR'`、
+        `mnar_risk_prior=0.3`（既有回退链，本批不改代码）。
         """
         little_pvalue = self._little_mcar_test_simplified(raw_factor_with_missing)
         little_status = 'tested' if little_pvalue is not None else 'not_testable'

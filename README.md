@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.13.2 S1 Little 输入契约与 N>80 护栏 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 `tests/test_p043_little_contract.py` 9 例；`N>80` 且存在缺失 → 不可检验契约 + `RuntimeWarning`；全量回归见 [CHANGELOG](CHANGELOG.md) v3.13.2
+> **文档**: [设计](spec/p043-little-input-contract/DESIGN.md) / [实施](spec/p043-little-input-contract/IMPLEMENTATION.md) / [验收](spec/p043-little-input-contract/CHECKLIST.md)
+> **版本 / 缓存**: 3.13.2 / `v2.4.0-cache` (缓存代际未变)
+
+**核心变更**: `MissingTypeDiagnoser._little_mcar_test` 增加精确 EM 工程护栏（`N>80` 且有缺失 → `p=NaN` / `df=0` / `is_mcar=False` + 告警），S1 输出 `little_mcar_status='not_testable'` 并回退 MAR/0.3 先验；三处 docstring 明确「列=变量（因子宽表）」；`N<=80` 路径与 J2 标定读数逐位不变。
+
 ### v3.13.1 生产分类决策统计证据接入 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 `tests/test_p041_classifier_evidence.py` 17 例；仲裁区内 before/after 快照锁定；全量回归见 [CHANGELOG](CHANGELOG.md) v3.13.1

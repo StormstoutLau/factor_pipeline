@@ -14,6 +14,12 @@ from scipy import stats
 from .base import BaseDiagnoser, MissingDiagnosisResult, MissingPattern, MissingType
 
 
+# 精确 EM 的工程预算上限（列数），不是统计常数（P-043 RESEARCH F-6）：
+# T=60 时 N=80 实测 ~1.0 s、N=110 起 11.6–18.8 s、N=120 194.9 s。
+# 真实输入（股票宽表 242/500/5589 列）远超此值，必须走 not_testable。
+_LITTLE_MAX_N = 80
+
+
 class MissingTypeDiagnoser(BaseDiagnoser):
     """缺失类型诊断器"""
 
@@ -33,12 +39,15 @@ class MissingTypeDiagnoser(BaseDiagnoser):
         Parameters:
         -----------
         data : pd.DataFrame
-            因子数据，行为时间，列为资产
+            因子数据，行 = 时间，列 = 变量（因子宽表 `(T, N_factors)`）。
+            不得传股票宽表 `(T, N_stocks)`：Little (1988) 要求变量近似
+            多元正态，且 N>80 超出精确 EM 预算（此时返回不可检验契约）。
 
         Returns:
         --------
         diagnosis : Dict[str, Any]
-            完整的诊断结果
+            完整的诊断结果（`mechanism_analysis['mcar_test']` 含 N>80 的
+            not-testable 契约与 RuntimeWarning）。
         """
         result = MissingDiagnosisResult()
 
@@ -343,6 +352,23 @@ class MissingTypeDiagnoser(BaseDiagnoser):
         both d2 and df. Small-df chi2 approximation is unreliable; disclosed
         in the docstring, no arbitrary code threshold.
 
+        Input contract: rows = time, columns = variables (factors). Callers
+        (S1) must pass a factor-wide panel (T, N_factors); do NOT pass a
+        stock-wide panel (T, N_stocks) -- Little requires the columns to be
+        approximately multivariate normal, which stock cross-sections are not.
+
+        Engineering budget: exact EM is practical for N<=80 only. When
+        N > 80 and missing values exist, the test is NOT run: returns
+        statistic=NaN, p_value=NaN, df=0, patterns=<actual count>,
+        is_mcar=False, and emits a RuntimeWarning. is_mcar=False means
+        "MCAR could not be established" (including not testable); it is
+        NOT a rejection of MCAR.
+
+        工程预算（中文契约句，T043-9 机械断言锚，Step 6 F-1 补）：精确 EM
+        仅适用于 N<=80；S1 只接受因子宽表 `(T, N_factors)`，不得传股票宽表；
+        `N>80` 且有缺失时返回不可检验契约并告警；`is_mcar=False` 表示未能
+        判定 MCAR（含不可检验），不等于拒绝 MCAR。
+
         Args:
             data: (T, N) numpy array with NaN for missing values.
 
@@ -361,6 +387,22 @@ class MissingTypeDiagnoser(BaseDiagnoser):
             # no missing: trivial MCAR (single complete pattern)
             return {'statistic': 0.0, 'p_value': 1.0, 'df': 0,
                     'patterns': 1, 'is_mcar': True}
+
+        if N > _LITTLE_MAX_N:
+            # Engineering budget (P-043 D1/D2): exact EM is unusable above
+            # this width, so disclose "not testable" instead of blocking.
+            warnings.warn(
+                f'Little MCAR skipped: N={N} exceeds exact-EM budget '
+                f'(N<={_LITTLE_MAX_N}); mark not_testable instead of blocking.',
+                RuntimeWarning,
+            )
+            return {
+                'statistic': float('nan'),
+                'p_value': float('nan'),
+                'df': 0,
+                'patterns': len(self._group_by_missingness(data)),
+                'is_mcar': False,
+            }
 
         mu, sigma = self._em_estimate(data)
         sigma_tilde = sigma * T / max(T - 1, 1)

@@ -1,5 +1,29 @@
 # 开发日志 (Changelog)
 
+## v3.13.2 — S1 Little 输入契约与 N>80 护栏（P-043）(已实施, 2026-12-05)
+
+### 概览
+
+`_little_mcar_test` 的精确 EM 在 N>80 时不可用（N=110 实测 11.6–18.8 s、N=120 194.9 s、N=160 >25 min）。本版增加工程护栏：`N>80` 且存在缺失时不再执行检验，返回不可检验契约并告警；`N<=80` 路径逐位不变。
+
+### 变更
+
+- `MissingTypeDiagnoser._little_mcar_test`：`N > 80` 且存在缺失时返回
+  `statistic`/`p_value`=NaN、`df=0`、`patterns`=实际模式数、`is_mcar=False`，
+  并发出 `RuntimeWarning`（消息含实际 N 与阈值 80）。`N<=80` 及无缺失路径不变。
+- S1 `MissingnessMechanismChecker`：上述情形 `little_mcar_status='not_testable'`、
+  `little_mcar_pvalue=NaN`；无 returns 相关时 `missingness_mechanism='MAR'`、
+  `mnar_risk_prior=0.3`（既有回退链，本批未改代码）。
+- 三处 docstring 明确「行=时间，列=变量（因子宽表）」，禁止股票宽表；
+  80 为精确 EM 工程预算（非统计常数）；`is_mcar=False` 不等于拒绝 MCAR。
+
+### 测试与回归
+
+- 新增 `tests/test_p043_little_contract.py` 9 例（红 5F/4P → 绿 9P，1.06 s）。
+- 定向回归 60 passed（endogeneity / P036 / fix_p0）；J2 Little 标定读数逐位不变。
+- 护栏 E2E：242×5589 实测 21.21 ms（含 patterns 计数）。
+- 全量回归：见本条目收口段。
+
 ## v3.13.1 — 生产分类决策统计证据接入（P-041）(已实施, 2026-12-04)
 
 ### 概览
