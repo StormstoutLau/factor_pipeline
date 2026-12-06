@@ -34,7 +34,7 @@ upstream: null
 | 语言 | Python 3.11+（仓内既有） | ✅ |
 | 依赖 | **零新增**；`psutil` 可选（缺失 → RSS 字段 `null`） | ✅ DESIGN INV-11 |
 | 版本 | `3.14.0 → 3.14.1`（patch，八锚点） | ✅ DESIGN D9 |
-| 测试运行器 | `out/p046_run_tests.py`（`types.py` 遮蔽规避） | ✅ 仓内既有 |
+| 测试运行器 | `out/p046_run_tests.py`（`types.py` 遮蔽规避；**U-9 已废弃，现统一 `python -m pytest`**） | ✅ 仓内既有 |
 
 ### 2.2 文件清单
 
@@ -866,6 +866,8 @@ README v3.14.1 区块：
 ```
 
 ### 3.9 I-9 回归与验证计划
+
+> 下表命令为**历史记录**（U-9 已废弃）：`out/p046_run_tests.py` 现统一改用 `python -m pytest`。
 
 | 阶段 | 命令/动作 | 通过标准 |
 |---|---|---|

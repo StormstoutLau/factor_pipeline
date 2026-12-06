@@ -3884,7 +3884,7 @@ holdout 此前只有 warning，无法阻止同一窗口被反复"研究"，样�
   1. `git mv types.py domain_types.py`，文件内容不变（12 个顶层符号）；
   2. `__init__.py` / `reporting.py` 两处导入改为 `.domain_types`；
   3. **不保留** `factor_pipeline.types` 兼容别名（无仓内消费证据，属 E1 推定安全）；
-  4. CI/tox 仅注释同步，**命令不变**；`out/p046_run_tests.py` 绕行保留（U-9 留 P-042b 裁决）。
+  4. CI/tox 仅注释同步，**命令不变**；`out/p046_run_tests.py` 绕行**废弃为规范入口**（U-9 裁决 2026-12-07，方案 A），测试入口统一 `python -m pytest`，详见 [U9 简报](spec/p042a-engineering-baseline-types-config/U9_WORKAROUND_DECISION.md)。
 - **影响**:
   - 正面：`-S` / 嵌入式解释器场景遮蔽风险消除；仓根模块命名语义清晰；
   - 代价：外部 `import factor_pipeline.types` 断裂（patch 版本 + CHANGELOG 明示）；

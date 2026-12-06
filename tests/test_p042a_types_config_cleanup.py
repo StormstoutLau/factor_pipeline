@@ -15,7 +15,7 @@ P-042a 工程基线收口 — 回归测试（T042a-1~11）
   T042a-10 DEGRADATION_INVENTORY.md 覆盖 G-01~G-15; except Exception 计数 == 11
   T042a-11 版本 3.14.2 八锚点
 
-运行: python out\\p046_run_tests.py tests/test_p042a_types_config_cleanup.py
+运行: python -m pytest tests/test_p042a_types_config_cleanup.py
 """
 
 import os

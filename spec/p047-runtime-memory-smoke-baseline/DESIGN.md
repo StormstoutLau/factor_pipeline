@@ -438,7 +438,7 @@ def render_md(artifact) -> str
 - **测试可离线**：T047-1~7/9/11 不依赖 `Factor_Trading_v3_0`；T047-6/7 直接调 `_run_group`（monkeypatch `_run_with_processes` 捕获 args），T047-9 monkeypatch `DataBridge._ensure_dataloader`。
 - **纯函数优先**：`_summarize_ic`、`build_worker_args`、`payload_stats`、`extrapolate_mb`、`gate_decision`、`build_panel`、`compute_input_sha` 均可无 IO 单测。
 - **真实运行 opt-in**：④ 4-worker 与 ⑥ 真实数据不在 pytest 默认集内；Step 9 手工执行并落 `out/` 工件（`out/` 不入库）。
-- **`types.py` 遮蔽**：测试经 `out/p046_run_tests.py` 运行时注入运行，探针/脚本自行 `sys.path.insert(ROOT)`（+ `root.parent`）。
+- **`types.py` 遮蔽**：测试经 `out/p046_run_tests.py` 运行时注入运行，探针/脚本自行 `sys.path.insert(ROOT)`（+ `root.parent`）。（U-9 已废弃：更名后统一经 `python -m pytest`）
 - **版本**：3.14.1 八锚点 + CHANGELOG 条目（patch：新增 `ic_status`、护栏、脚本；无默认数值变化）。**锚点白名单（S4-5）**：`pyproject.toml` L7 / `__init__.py` L58 / `config_v2.py` L371 / `reporting.py` L40 / `tests/test_fix3_version_unification.py` L35 / `tests/test_backtest/verify_fix3_manual.py` L21 / README v3.14.0 区块 / CHANGELOG v3.14.0 条目；全仓 grep `3.14.0` 另命中约 10 处历史注释（panels.py L34/L36/L723、spread.py L40、execution/config.py L7/L39-40、5 个测试文件节注释），**一律不改**。
 
 ### 10.2 风险与缓解

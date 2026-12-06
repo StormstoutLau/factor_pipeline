@@ -37,7 +37,7 @@ upstream: null
 | F-9：`pipelines_v2.py` 11 处纯 `except Exception` + 4 处非 Exception | **D6** 新建 `DEGRADATION_INVENTORY.md`（15 行 + 机器锚），不改代码 | RESEARCH §3 F-9 |
 | F-7：四类缺口无机械断言 | **D7** 新增 `tests/test_p042a_types_config_cleanup.py`（T042a-1~12） | RESEARCH §3 F-7 |
 | U-4/U-7：公开 API 删除且无默认行为变化 | **D8** 版本 **3.14.2 patch**，八锚点 + CHANGELOG 留痕 | RESEARCH §5 |
-| U-9：`python -m` 实测可用，但改测试入口涉 CI | **D9** 本批**不废弃** `out/p046_run_tests.py` 绕行，留 P-042b ① 裁决 | RESEARCH §5 U-9 |
+| U-9：`python -m` 实测可用，但改测试入口涉 CI | **D9** 本批**不废弃** `out/p046_run_tests.py` 绕行，留 P-042b ① 裁决（**2026-12-07 补裁：方案 A 废弃为规范入口**，CI/tox 命令不动，见 [U9 简报](./U9_WORKAROUND_DECISION.md)） | RESEARCH §5 U-9 |
 
 ### 2.2 相关 ADR
 
@@ -239,7 +239,7 @@ def evaluate_health_batch(
 10. **INV-10** `DEGRADATION_INVENTORY.md` 覆盖 11 处纯 `except Exception` + 4 处非 Exception；`grep -c '^\s*except Exception' pipelines_v2.py` == 11。
 11. **INV-11** 版本 3.14.2 在六代码锚点 + README 区块 + CHANGELOG 一致。
 12. **INV-12** 默认数值路径零变更：不修改 `adapters.py` / `pipelines_v2.py` 逻辑 / `backtest/engine.py` 数值代码；零新增依赖。
-13. **INV-13** CI/tox 命令与依赖不变（仅注释同步）；`out/p046_run_tests.py` 绕行保留（U-9 留 P-042b）。
+13. **INV-13** CI/tox 命令与依赖不变（仅注释同步）；`out/p046_run_tests.py` 绕行保留（U-9 留 P-042b；**2026-12-07 已裁决废弃为规范入口，CI/tox 命令仍不变**）。
 
 ## 9. 幻觉抑制审查（Step 3 自查）
 
@@ -293,11 +293,11 @@ def evaluate_health_batch(
 2. 所有断言基于**锚点/正则/计数**，不硬编码易漂移行号（清单文档除外，需标注时点）。
 3. `-S` 子进程测试需清理 `PYTHONPATH`，输出 `types.__file__` 并断言不含仓根。
 4. 删除 `volume_data` 后，批量接口按位置调用（4 参），不得用关键字 `volume_data`。
-5. 测试文件命名 `tests/test_p042a_types_config_cleanup.py`，经 `python out\p046_run_tests.py` 运行。
+5. 测试文件命名 `tests/test_p042a_types_config_cleanup.py`，经 `python -m pytest` 运行（U-9 方案 A；历史命令 `python out\p046_run_tests.py` 已废弃）。
 6. 版本 bump 只改字符串，不改锁文件/依赖。
 7. 文档只改「现行」文件；`docs/EXECUTION_*` 等历史记录列入白名单不改（含 `docs/research/` 中未列出的其他历史链接）。
 8. 子进程断言（T042a-4）用 `subprocess.run` **list 参数（无 shell）**；身份断言（T042a-2）**复用已导入模块**做 `is` 比较（`import factor_pipeline` 冷启动实测 ~3.2 s，禁止逐符号子进程）。
-9. INV-13（CI/tox 命令不变 + `out/p046_run_tests.py` 绕行保留）的承载方式：Step 9 以 **git diff 文件白名单断言**登记于 CHECKLIST（不设独立单测）。
+9. INV-13（CI/tox 命令不变；绕行保留口径已由 U-9 方案 A 更新为「废弃为规范入口」）的承载方式：Step 9 以 **git diff 文件白名单断言**登记于 CHECKLIST（不设独立单测）。
 
 ### 10.2 风险与缓解
 
@@ -352,7 +352,7 @@ def evaluate_health_batch(
 - **U-6 清单落点** → **关闭（D6：spec 内 `DEGRADATION_INVENTORY.md`）**
 - **U-7 版本一致性** → **关闭（D8：八锚点）**
 - **U-8 ADR 记录** → **关闭（新增 ADR-059，ADR-016 交叉引用）**
-- **U-9 废弃 `out/p046_run_tests.py` 绕行** → **关闭（D9：本批不废弃，留 P-042b ①；触发条件 = P-042b 立项时重审）**
+- **U-9 废弃 `out/p046_run_tests.py` 绕行** → **关闭（2026-12-07 方案 A：废弃为规范入口；CI/tox 命令不动，见 [U9 简报](./U9_WORKAROUND_DECISION.md)）**
 
 **11.2 决策矩阵**：不启用（全部 Type-2 可逆项：更名/删除/文档，均可 `git revert`）。
 

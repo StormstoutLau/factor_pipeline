@@ -244,6 +244,7 @@ upstream: null
   - **触发条件**：Step 3 裁决；实施属 P-042b/CI 批次更稳妥（涉及 CI 工作流命令变更）。
   - **当前倾向**：本批**不默认废弃**绕行（避免测试入口变更扩散）；在 P-042b ① CI 收口中一并裁决。
   - **证据等级**：E1。
+  - **裁决（2026-12-07）**：**废弃为规范入口（方案 A）**——文档一律改用 `python -m pytest`；`out/` 文件可留可删（不入库）；CI/tox 命令不动；历史 spec 日志命令保留原文并加「U-9 已废弃」注记。依据 [U9_WORKAROUND_DECISION.md](./U9_WORKAROUND_DECISION.md)（v1.1 accepted）。
 
 ## 6. T042a 测试矩阵（草案，DESIGN 细化）
 

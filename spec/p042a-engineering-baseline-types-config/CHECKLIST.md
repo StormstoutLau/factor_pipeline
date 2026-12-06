@@ -18,6 +18,7 @@ upstream: null
 > **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md)（v1.1 verified）
 > **基于设计**: [DESIGN.md](./DESIGN.md)（v1.2 verified）
 > **基于调研**: [RESEARCH.md](./RESEARCH.md)（v1.1 verified）
+> **U-9 注记（2026-12-07）**：本清单 §14 等处的 `python out\p046_run_tests.py` 均为**历史命令**，已按方案 A 废弃；现行测试入口统一 `python -m pytest`（详见 [U9_WORKAROUND_DECISION.md](./U9_WORKAROUND_DECISION.md)）。
 
 ---
 
@@ -213,7 +214,7 @@ _________ 日期: _________（Step 10 审计后由用户签发）
 | # | 行动 | 触发条件 |
 |---|---|---|
 | F-1 | P-042b：ruff/mypy 进 CI（①）+ adapters 拆分（④） | 本批验收通过后立项 |
-| F-2 | U-9：`out/p046_run_tests.py` 绕行废弃裁决 | P-042b 立项时重审 |
+| F-2 | U-9：`out/p046_run_tests.py` 绕行废弃裁决 | **已裁决（2026-12-07 方案 A：废弃为规范入口）**，文档迁移已随本批执行 |
 | F-3 | G-08 `_fmt_ts` 异常收窄 | 独立批次，逐行回读调用面后执行 |
 | F-4 | 其余 21 个 `verify_*` 脚本迁移或清理 | 独立批次 |
 

@@ -16,6 +16,7 @@ upstream: null
 > **Spec 步骤**: Step 5
 > **基于设计**: [DESIGN.md](./DESIGN.md)（v1.1 verified）
 > **基线**: 3.14.1；全量 **2472 passed / 36 skipped / 0 failed**（P-047 收口，`out/p047_step9_full3.log`）
+> **U-9 注记（2026-12-07）**：本文档中的 `python out\p046_run_tests.py` 均为**历史命令**，已按方案 A 废弃；现行测试入口统一 `python -m pytest`（详见 [U9_WORKAROUND_DECISION.md](./U9_WORKAROUND_DECISION.md)）。
 
 ---
 
@@ -48,7 +49,7 @@ upstream: null
 | manual | `tests/manual --collect-only` == 104 | `python -m pytest tests/manual --collect-only -q` |
 | 环境 | Windows 10 / PowerShell 5 / Python 3.13.5 Anaconda | — |
 
-> **执行入口**：仓根 `types.py` 在更名完成前会使 `python -m pytest` 存在遮蔽风险，统一经 `python out\p046_run_tests.py <args>` 运行（U-9 绕行保留，D9）。
+> **执行入口**：仓根 `types.py` 在更名完成前会使 `python -m pytest` 存在遮蔽风险，统一经 `python out\p046_run_tests.py <args>` 运行（U-9 绕行保留，D9）。**（U-9 已废弃：更名完成后改用 `python -m pytest`，本行为历史口径）**
 
 ## 3. 实施顺序总览
 
@@ -775,7 +776,7 @@ python out\p046_run_tests.py tests/test_fix3_version_unification.py
   1. `git mv types.py domain_types.py`，文件内容不变（12 个顶层符号）；
   2. `__init__.py` / `reporting.py` 两处导入改为 `.domain_types`；
   3. **不保留** `factor_pipeline.types` 兼容别名（无仓内消费证据，属 E1 推定安全）；
-  4. CI/tox 仅注释同步，**命令不变**；`out/p046_run_tests.py` 绕行保留（U-9 留 P-042b 裁决）。
+  4. CI/tox 仅注释同步，**命令不变**；`out/p046_run_tests.py` 绕行**废弃为规范入口**（U-9 裁决 2026-12-07，方案 A），测试入口统一 `python -m pytest`。
 - **影响**:
   - 正面：`-S` / 嵌入式解释器场景遮蔽风险消除；仓根模块命名语义清晰；
   - 代价：外部 `import factor_pipeline.types` 断裂（patch 版本 + CHANGELOG 明示）；
