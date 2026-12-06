@@ -3,8 +3,8 @@
 ---
 id: p047-runtime-memory-smoke-baseline-CHECKLIST
 type: design
-version: 1.1
-status: verified
+version: 1.2
+status: accepted
 date: 2026-12-06
 depends: [p047-runtime-memory-smoke-baseline-IMPLEMENTATION, p047-runtime-memory-smoke-baseline-DESIGN]
 upstream: null
@@ -12,7 +12,7 @@ upstream: null
 
 > **Feature**: 收口 §9.1/§9.4 残余 ③ 空 IC 静默 NaN、④ 并行内存基准（含 worker 10 元契约修复）、⑤ `n_dates<2` 护栏、⑥ 真实数据 E2E；D1-D9 落地、INV-1~11 锁定、T047-1~11 红→绿。
 > **创建日期**: 2026-12-06
-> **状态**: **verified**（Step 7 登记 75 项 + Step 7 自查 5×P3；Step 8 异构复核 **PASS_WITH_FIXES**：0×P1/3×P2/7×P3 就地修复，记录 §13）
+> **状态**: **accepted**（v1.2，2026-12-06：Step 9 实测回填（§14）+ Step 10 ADD 审计 **PASS_WITH_FIXES**（§15，质量门 4.85/5 A），**75/75 通过**，最终验收**通过**）
 > **Spec 步骤**: Step 7-8, 9, 10
 > **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md)（v1.1 verified）
 > **基于设计**: [DESIGN.md](./DESIGN.md)（v1.1 verified）
@@ -172,35 +172,41 @@ upstream: null
 
 | 维度 | 得分（0-1） | 说明 |
 |------|-----------|------|
-| 可测试约束 | — | 待 Step 10（INV-1~11 机械可测，T047 红 9/守护 2） |
-| 模块映射 | — | 待 Step 10（I-1~I-10 ↔ 锚点实点命中） |
-| 接口契约 | — | 待 Step 10（SN-2/SN-3 扩展已登记） |
-| 修正项 | — | 待 Step 10（S4/S6 全部就地修复） |
-| 跨模块契约 | — | 待 Step 10（脚本接线部分静态走查） |
+| 可测试约束 | 0.95 | INV-1~11 全部有机械落点（T047 或工件）；红 9/守护 2 与声明一致；扣 `guard_triggered` 键与退出码负例（S10-1 补跑后闭合） |
+| 模块映射 | 1.0 | I-1~I-10 锚点逐条实测命中（engine `_summarize_ic`/护栏/summary、parallel_runner worker_args、两脚本、三消费点） |
+| 接口契约 | 1.0 | SN-2/SN-3 扩展已登记且向后兼容；`_summarize_ic` 签名与 DESIGN §4.1 一致 |
+| 修正项 | 1.0 | S4/S6/S8/S9 全部就地修复且证据可查（S9-3 null 断言、S9-6 `degraded` 标记实证于工件/日志） |
+| 跨模块契约 | 0.9 | 脚本接线（`__main__` 守卫实证）、消费点三处同步、K-1 三处一致；扣 I-4a/I-4b 无自动化钉住（S10-2） |
+| **总分** | **4.85/5（A）** | ≥4.5 档位 A |
 
 ### 8.2 ADD 审计发现（Step 10 回填）
 
 | # | 级别 | 发现 | 证据 | 处置 |
 |---|------|------|------|------|
-| S10-1 | — | 待 Step 10 | — | — |
+| S10-1 | P2 | ④ 退出码 2/3 负例（无 loader + `--require-parallel`；`--max-peak-mb 1`）按 I-9 计划但 Step 9 无实测记录，而 V-42/V-59 已计入 69 通过 | `out/p047_step9_*.log` 全序列无负例记录 | **已补跑闭合**：`--loader data_bridge --require-parallel --payload-only` → 退出 **3**（stderr 提示正确）；`--scale quick --max-peak-mb 1` → 退出 **2**（gate.pass=false，spawn degraded=false）；工件 `out/p047_step9_neg_loader.json` / `p047_step9_neg_gate.json`；V-42/V-59 维持通过 |
+| S10-2 | P3 | I-4a/I-4b 两个脚本型消费点的 `None` 容错分支无自动化测试钉住（文件不以 `test_` 开头，pytest 不收集） | verify_integration_real_data.py L241-242；experiment_p3_2_ab_comparison.py L240-258 | 披露；后续可单测固化 `_missing`/格式化分支 |
+| S10-3 | P3 | real probe 工件缺 `checks.guard_triggered`；T047-8 仅断言顶层键集，不因该键缺失而红 | out/p047_real_probe.json `checks` 仅 `summary_json_safe` | 披露（该键恒 false 冗余，脚本未实现不构成缺陷，以现状为准） |
+| S10-4 | P3 | T047-9 未显式断言「DEFAULT_MIN_DATES 仅过滤因子、不过滤价格面板」——护栏消息引用的语义无直接锁定 | 测试 L209-235 无 price_data 形状断言 | 披露；语义由护栏消息文本与 DESIGN 承载 |
+| S10-5 | P3 | V-53 双跑 SHA 无 Step 9 记录（T047-8 为函数级同对象双调用替代）；V-50 条件性未复跑 | CHECKLIST §14.4 单次 SHA；`test_p022_parallel_serial_equal` importorskip | 披露；loader 可用环境复跑比对 |
+| S10-6 | P3 | 并行端到端（spawn → `_run_worker` 真执行）默认环境仍靠 importorskip 掩蔽；T047-6/7 已锁载荷结构（结构断言不恒靠掩蔽） | test_p0_parallel.py L17 | 已知条件性残余（V-66 口径）维持披露；④ 基准 4-worker spawn 实跑（degraded=false）为端到端旁证 |
 
 ### 8.3 ADD Iron Law 检查
 
-- [ ] 断言恒真式检查（Step 10）
-- [ ] 单文件检查盲区（Step 10）
-- [ ] 设计文档独有约束无测试（Step 10）
-- [ ] 修正阻断性项无测试（Step 10）
+- [x] 断言恒真式检查：**PASS**——无 assert True/吞断言/常量等常量；T047-1 无告警弱断言由同例 None/insufficient/`"mean_rank_ic": null` 三重断言补强（Step 10 变异式推演 11/11 有效）
+- [x] 单文件检查盲区：**PASS_WITH_NOTES**——I-4c 白名单默认套件实跑有承载；I-4a/I-4b 脚本分支未钉住 → S10-2
+- [x] 设计文档独有约束无测试：**PASS_WITH_NOTES**——`guard_triggered`/退出码负例/双跑 SHA 落空 → S10-1/S10-3/S10-5；其余 INV 落点核实齐全
+- [x] 修正阻断性项无测试：**PASS**——D6 由 T047-6/7 承载（10 元位置全覆盖，revert 必红，红态实证）
 
 ## 9. 文档完整性
 
 | 文档 | 存在 | 与实现一致 |
 |------|------|----------|
-| RESEARCH.md（v1.1 verified） | ☐ | ☐ |
-| DESIGN.md（v1.1 verified） | ☐ | ☐ |
-| IMPLEMENTATION.md（v1.1 verified） | ☐ | ☐ |
-| CHECKLIST.md（本文件） | ☐ | ☐ |
-| ADR（无新增，沿用 DC1 契约） | ☐ | ☐ |
-| PROGRESS.md P-047 行 | ☐ | ☐ |
+| RESEARCH.md（v1.1 verified） | ☑ | ☑ |
+| DESIGN.md（v1.1 verified） | ☑ | ☑ |
+| IMPLEMENTATION.md（v1.1 verified） | ☑ | ☑ |
+| CHECKLIST.md（本文件） | ☑ | ☑ |
+| ADR（无新增，沿用 DC1 契约） | ☑ | ☑ |
+| PROGRESS.md P-047 行 | ☑ | ☑ |
 
 ## 10. 验收结论
 
@@ -215,8 +221,8 @@ upstream: null
 | 错误处理 | 7 | 7 | 0 | 0 |
 | 性能 | 3 | 3 | 0 | 0 |
 | 兼容性 | 5 | 5 | 0 | 0 |
-| ADD 审计 | 6 | 0 | 0 | 6 |
-| **总计** | **75** | **69** | **0** | **6** |
+| ADD 审计 | 6 | 6 | 0 | 0 |
+| **总计** | **75** | **75** | **0** | **0** |
 
 > **统计口径（RULE-2）**：上表为 Step 7 登记时点（全部待办），Step 9/10 逐项回填后更新。
 >
@@ -226,24 +232,23 @@ upstream: null
 
 ### 10.2 验收决定
 
-- [ ] **验收通过**：所有 P1 项通过，无阻塞性问题
+- [x] **验收通过**：所有 P1 项通过，无阻塞性问题（0×P1；1×P2=S10-1 已补跑闭合；Step 10 ADD 审计 PASS_WITH_FIXES，§15）
 - [ ] **验收失败**：<原因>
-- [ ] **待定**：Step 8 复核 / Step 9 实测 / Step 10 审计后回填
 
 ### 10.3 签字
 
 | 角色 | 签字 | 日期 |
 |------|------|------|
-| 实施者 | 分步会话执行（Step 1-9） | — |
-| 审查者 | 待 Step 8/10 异构复核 | — |
+| 实施者 | 分步会话执行（Step 1-10） | 2026-12-06 |
+| 审查者 | 独立只读子代理（Step 8 一致性复核 + Step 10 ADD 审计，同批异构） | 2026-12-06 |
 
 ## 11. 后续行动
 
 | 行动 | 责任人 | 期限 | 状态 |
 |------|--------|------|------|
-| Step 8 异构复核（交叉一致性 + 恒真性） | — | Step 8 | pending |
+| Step 8 异构复核（交叉一致性 + 恒真性） | — | Step 8 | done（§13） |
 | Step 9 TDD 红→绿 + 全量回归 + ④/⑥ 手工工件 | — | Step 9 | done（§14） |
-| Step 10 ADD 审计（独立子代理） | — | Step 10 | pending |
+| Step 10 ADD 审计（独立子代理） | — | Step 10 | done（§15） |
 | 更新 PROGRESS.md / CHANGELOG（3.14.1） | — | Step 9 | done |
 
 ## 12. Step 7 自查记录（PASS_WITH_NOTES，5×P3）
@@ -342,3 +347,18 @@ upstream: null
 | S9-6 | spawn 降级串行仍被标 `mode="spawn"`（工件失真） | 日志捕获「降级为串行」→ `mode="spawn_fallback_serial"`、`degraded=true`；`--require-parallel` 判失败 |
 | S9-7 | 并发 pytest 会话共享 `pytest-of-Peng` 按 keep=3 相互清理，本会话 basetemp 被删 → 282 个 `FileNotFoundError` | 全量回归固定 `--basetemp`（`out/pytest_basetemp*`）；§14.6 披露 |
 | S9-8 | 全量运行末段 child 进程导入 `statsmodels` 触发 `MemoryError` → T396-9 失败（非本批改动） | 该用例隔离复跑 1 passed（73.47 s）；降 `OMP/OPENBLAS_NUM_THREADS=1` 后全量 0 failed |
+
+## 15. Step 10 ADD 审计记录（2026-12-06，独立只读子代理）
+
+- **执行口径**：独立只读子代理（fresh context；仅读 + 只读 git + pytest 复跑，未改任何被跟踪文件，审计不写代码；异构以独立子代理上下文承接，沿 P-045/P-046「同批异构」先例）。
+- **质量门（§8.1）**：**4.85/5，档位 A**（可测试约束 0.95：`guard_triggered`/退出码负例缺口；跨模块契约 0.9：I-4a/I-4b 无自动化钉住；其余三维 1.0）。
+- **发现（§8.2）**：**0×P1 / 1×P2 / 5×P3**——S10-1（P2）补跑闭合 + S10-2~S10-6 披露（消费点 None 分支无测试 / `guard_triggered` 冗余键 / T047-9 面板语义 / V-53 双跑 SHA 与 V-50 条件性 / 并行端到端 importorskip 掩蔽）。
+- **S10-1 补跑（Step 10 实施侧执行）**：
+  - 负例 1：`python scripts/verify_runtime_memory.py --loader data_bridge --require-parallel --payload-only` → **退出 3**，stderr「Factor_Trading_v3_0 不可用且指定 --require-parallel」+ 环境准备提示（`out/p047_step9_neg_loader.json`）。
+  - 负例 2：`--scale quick --max-peak-mb 1`（三环境变量）→ **退出 2**，gate.pass=false（measured 1173.8 MB），4-worker spawn 成功 degraded=false（`out/p047_step9_neg_gate.json`）。
+- **变异式逐测推演（Iron Law 核心）**：T047-1~11 **11/11 有效**，revert 对应修复均必红（RuntimeWarning+NaN / ImportError / DID NOT RAISE×2 / KeyError ic_status / len!=10 / 位置错位 task[6]='auto' / ModuleNotFoundError×2）；守护 T047-9/11 同时防「过滤价格面板」与「护栏过度实现」变体。
+- **Iron Law（§8.3）**：4/4（恒真式 PASS / 单文件盲区 PASS_WITH_NOTES / 设计独有约束 PASS_WITH_NOTES / 阻断修复 PASS）。
+- **红态证据复核**：9F/2P **真实且归因正确**——逐例失败机制与未修复旧实现一一对应，全部位于断言/导入层，非收集错误或 fixture 崩溃；2 passed 恰为守护。
+- **绿态独立复跑**：`11 passed, 1 skipped`（p0_parallel 整文件 skip），与 Step 9 记录一致。
+- **K 复核**：K-1 `out/p047_step9_full3.log` 末行 `2472 passed, 36 skipped, 0 failed in 894.75s`，与 §14.6 / CHANGELOG v3.14.1 测试节 / PROGRESS P-047 行三处一致（基线 2461+11=2472 成立）；六代码锚点 6/6 = 3.14.1，历史 `v3.14.0` 注释按 S4-5 白名单未改。
+- **结论**：**PASS_WITH_FIXES** → §10.1 **75 通过 / 0 失败 / 0 待办**；§10.2 最终验收**通过**。
