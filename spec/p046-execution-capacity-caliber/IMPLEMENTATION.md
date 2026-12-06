@@ -806,6 +806,7 @@ def test_T046_15_net_horizons_disclosed(cfg):
   3. runner CV `ValueError` 捕获后置 `cv={}`，并给 `select_models` 空字典分支（`primary=None`），避免二次异常。
 - **测试适配**：脚本 2 处 monkeypatch `lambda root: ...` → `lambda root, adv_window=21: ...`（I-12a 签名扩展）。
 - **读数**：17F → 17P；5 文件 133 passed；八锚点 8/8 = 3.14.0；全量回归见 CHECKLIST §13.2。
+- **V-57 真实数据（2026-12-06 补）**：分钟层实存于 `E:\Level 1 Data`；旧树 `418952b` / 新 median / 新 p95 三臂——`cost_by_h`（h=20）3,891,383.10 → 3,895,807.25 → 20,996,114.96；median 回退在输入对齐（旧 σ）后与归档 `out/capacity_calibration.json` 逐位一致；详见 CHECKLIST §13.4。
 
 ## 10. 红态推演摘要
 

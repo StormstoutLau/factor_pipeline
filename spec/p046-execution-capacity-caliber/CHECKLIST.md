@@ -3,7 +3,7 @@
 ---
 id: p046-execution-capacity-caliber-CHECKLIST
 type: design
-version: 1.2
+version: 1.3
 status: accepted
 date: 2026-12-06
 depends: [p046-execution-capacity-caliber-IMPLEMENTATION, p046-execution-capacity-caliber-DESIGN]
@@ -12,7 +12,7 @@ upstream: null
 
 > **Feature**: 收口 `backtest/execution` 容量与成本口径 8 缺陷（E-1~E-8）+ 4 残余（N-1~N-4）：D1-D14 落地、INV-1~12 锁定、T046-1~17 红→绿
 > **创建日期**: 2026-12-06
-> **状态**: **accepted**（Step 7 登记 65 项；Step 8 异构复核 **PASS_WITH_FIXES**：1×P2 + 6×P3 就地修复，记录 §12；Step 9 实测回填，记录 §13；Step 10 ADD 审计 **PASS_WITH_FIXES**：0×P1 / 0×P2 / 6×P3（2 项补断言 + 4 项披露），记录 §14；65 项 = 64 通过 / 0 失败 / 1 待办（V-57 待数据环境）；最终验收**通过（有条件）**）
+> **状态**: **accepted**（Step 7 登记 65 项；Step 8 异构复核 **PASS_WITH_FIXES**：1×P2 + 6×P3 就地修复，记录 §12；Step 9 实测回填，记录 §13；Step 10 ADD 审计 **PASS_WITH_FIXES**：0×P1 / 0×P2 / 6×P3（2 项补断言 + 4 项披露），记录 §14；V-57 真实数据复算完成（§13.4）→ 65 项 = **65 通过 / 0 失败 / 0 待办**；最终验收**通过**）
 > **Spec 步骤**: Step 7-8, 9, 10
 > **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md)（v1.1 verified）
 > **基于设计**: [DESIGN.md](./DESIGN.md)（v1.1 verified）
@@ -146,7 +146,7 @@ upstream: null
 | # | 环境 | 说明 | 状态 | 证据 |
 |---|------|------|------|------|
 | V-56 | Python 3.11+ / Windows（仓内既有约束） | 全量回归通过 | ☐ | |
-| V-57 | 旧工件回退 | `cost_quantile="median"` 真实数据复算 == 旧读数（Step 9） | ☐ | |
+| V-57 | 旧工件回退 | `cost_quantile="median"` 真实数据复算 == 旧读数（Step 9） | ✅（§13.4：输入对齐后与归档全窗口工件 cost/net 逐位一致） | |
 | V-58 | 脚本独立路径 + 缓存失效披露 | L860 默认 21 不变；自有 FEE_BPS=10 不动（F-6）；`config_hash` 因新字段变更 → 分钟缓存一次性重算（R-6，H-7） | ☐ | |
 | V-59 | 脚本新键与 attach 注入（I-12c/d） | 静态：portfolio 含 `p_cost_p95/p_cost_median/sigma_p95/sigma_median/limit_lock_excluded` 五键；`attach_panel_meta` 有 `cost_quantile` setdefault、`build_daily_panels` 调用传 `impact_samples`（H-4） | ☐ | |
 
@@ -205,11 +205,11 @@ upstream: null
 | 不变式 | 12 | 12 | 0 | 0 |
 | 错误处理 | 6 | 6 | 0 | 0 |
 | 性能 | 1 | 1 | 0 | 0 |
-| 兼容性 | 4 | 3 | 0 | 1 |
+| 兼容性 | 4 | 4 | 0 | 0 |
 | ADD 审计 | 6 | 6 | 0 | 0 |
-| **总计** | **65** | **64** | **0** | **1** |
+| **总计** | **65** | **65** | **0** | **0** |
 
-> **时点说明（Step 10）**：兼容性 1 项待办 = V-57 真实数据复算（本环境无 `minute` 层）；ADD 审计 6 项经 Step 10 独立审计（质量门 4.5/5 + Iron Law 四盲区）与 S10-5/S10-6 断言补齐后全部通过。逐行 `总数 = 通过 + 失败 + 待办` 成立（10/19/7/12/6/1/4/6 → 64+0+1=65）。
+> **时点说明（V-57 收口后）**：原唯一待办 V-57（真实数据复算）已于 2026-12-06 完成（§13.4：分钟层实存于 `E:\Level 1 Data`，旧树 before / median / p95 三臂复算，median + 旧 σ 输入对齐后与归档全窗口工件 cost/net 逐位一致）；ADD 审计 6 项经 Step 10 独立审计（质量门 4.5/5 + Iron Law 四盲区）与 S10-5/S10-6 断言补齐后全部通过。逐行 `总数 = 通过 + 失败 + 待办` 成立（10/19/7/12/6/1/4/6 → 65+0+0=65）。
 
 > **统计口径（RULE-2）**：上表来自本文件**逐项核对**（每一项均有独立标记），非事后汇总推算。
 >
@@ -220,10 +220,10 @@ upstream: null
 ### 10.2 验收决定
 
 - [ ] **验收通过**：所有 P1 项通过，无阻塞性问题
-- [x] **有条件通过**：Step 10 ADD 审计 **PASS_WITH_FIXES**（0×P1 / 0×P2 / 6×P3；S10-5/S10-6 断言已补并复跑绿）；65 项 = 64 通过 / 0 失败 / 1 待办——唯一待办 V-57 真实数据复算（本环境无 `minute` 层，外部数据条件）
+- [x] **通过**：Step 10 ADD 审计 **PASS_WITH_FIXES**（0×P1 / 0×P2 / 6×P3；S10-5/S10-6 断言已补并复跑绿）；V-57 真实数据复算完成（§13.4）；65 项 = **65 通过 / 0 失败 / 0 待办**
 - [ ] **验收失败**：<原因>
 
-> **最终验收（Step 10，2026-12-06）**：**通过（有条件）**——K-1 全量回归 2461 passed / 36 skipped / 0 failed（1101.93 s）精确命中且三处记录一致；K-4 八锚点 8/8 = 3.14.0 且非历史残留 0；质量门 4.5/5（A）；Iron Law 四盲区检查完成（2 项补断言转绿、2 项披露承接）。遗留：V-57 待数据环境复算；跨批披露 S10-1~S10-4。
+> **最终验收（Step 10 + V-57 收口，2026-12-06）**：**通过**（无条件）——K-1 全量回归 2461 passed / 36 skipped / 0 failed（1101.93 s）精确命中且三处记录一致；K-4 八锚点 8/8 = 3.14.0 且非历史残留 0；质量门 4.5/5（A）；Iron Law 四盲区检查完成（2 项补断言转绿、2 项披露承接）；V-57 真实数据复算：median 回退输入对齐后与归档全窗口工件逐位一致，p95 相对 median 成本 **5.389×**，σ 同源单独效应 +0.114%。跨批披露 S10-1~S10-4。
 
 ### 10.3 签字
 
@@ -291,11 +291,23 @@ upstream: null
 - **V-59**：脚本 portfolio 5 新键 + `attach_panel_meta` `cost_quantile` setdefault + `impact_samples` 注入，代码走查命中。
 - **V-55**：新增路径无 Python 循环、无 I/O；`p_support`/三分掩码均向量化一次完成；5 文件总耗时 139.85 s（含全量既有用例，无异常放大）。
 
-### 13.4 真实数据复算（V-57）状态
+### 13.4 真实数据复算（V-57，2026-12-06 完成）
 
-- `E:\Ashare_data` 存在，但**无 `minute` 子目录**（`Test-Path E:\Ashare_data\minute` = False）→ 分钟层标定不可用，全量脚本的 before/after 成本读数**未在本环境复算**。
-- 替代证据：median 回退逐位等价由 T046-5 直接锁定（`cost_by_h[20] == 8e6` 且 `cost_by_h == cost_by_h_median`），公式未重排（旧表达式逐字保留）。
-- 结论：V-57 记 **待数据环境复算**（不阻塞 P-046 逻辑收口，Step 10 审计登记为已知条件）。
+- **路径勘误**：分钟层实际位于 `E:\Level 1 Data`（`CalibrationConfig.minute_root` 默认值，2014-01~2023-03 逐日 feather，约 98 万行/日）；前记 `E:\Ashare_data\minute` 不存在属路径错误，非数据缺失。
+- **方法**：`git archive 418952b` 取改动前代码树（`F:\Coding\p046_before`）；同一探针 `out/p046_v57_real.py` 三分支——旧树 / 新代码 median / 新代码 p95；分钟窗 2023-03（c 两臂均不可识别 → `c_effective=0.5`，成本面板为日频，读数与分钟窗无关——由下述归档逐位一致佐证）。工件：`out/p046_v57_{before_old,after_median,after_p95,median_oldsigma}.json`。
+- **夹具忠实性**：旧树 before 的 `cost_by_h` / `net` 与归档全窗口工件 `out/capacity_calibration.json`（39 个月，2020-01~2023-03）**逐位相同**。
+- **成本读数（`cost_by_h`，元）**：
+
+| 分支 | h=5 | h=10 | h=20 | 相对旧 |
+|---|---|---|---|---|
+| 旧（median/close-to-close σ） | 15,565,532.41 | 7,782,766.21 | 3,891,383.10 | 1.000000 |
+| 新 median（日内 σ） | 15,583,228.99 | 7,791,614.49 | 3,895,807.25 | **1.001137** |
+| 新 p95（默认） | 83,984,459.84 | 41,992,229.92 | 20,996,114.96 | **5.395540** |
+
+- **口径分解**：quantile 单独效应 `p95/median = 5.389413`（三持有期一致）；σ 同源单独效应 `median/旧 = 1.001137`（σ 0.0212461→0.0213903，+0.68%；成本端 +0.114%，因 impact 仅占 2.03/12.03 bps）；`p_cost` 3.588e-4→4.629e-2（129×）；impact 2.03→54.81 bps；FEE 恒 10.0。
+- **回退等价**：median + 冻结旧 σ（0.02124610270608592）→ `cost_by_h` 与 `net` 与归档工件**逐位一致**（`out/p046_v57_median_oldsigma.json`）。
+- **不变项**：`capacity.regimes/min/median/scenarios` 与 avew 逐位不变；`capacity_constrained=False`；`p_support.ratio` p95 模式 0.0939（≤3，不外推）；`cost_saturated=False`；`decay.cost_quantile` 正确传播（median/p95）。
+- **结论**：V-57 **通过**（median 回退与旧工件逐位等价；p95 为设计内默认切换，真实数据 5.39×）。
 
 ## 14. Step 10 ADD 审计记录（2026-12-06，独立只读子代理）
 
@@ -305,4 +317,5 @@ upstream: null
 - **补断言与复跑**：T046-15 增 `out["decay"]["cost_quantile"]=="p95"`（钉住 runner 传播行）；T046-9 扩 sigma 长度错配降级用例（兑现 V-51）；T046-7 容差收紧 1e-6→1e-12（对齐 V-37 声明，实测误差 ~2e-15）。复跑 `pytest 5 文件 -k T046` → **17 passed**（0.95 s）。
 - **K 复核**：K-1 `out/p046_step9_full.log` 末行 `2461 passed, 36 skipped … in 1101.93s`，与 §13.2 / CHANGELOG v3.14.0 测试节 / PROGRESS P-046 行三处一致；K-4 八锚点 8/8 = 3.14.0，非历史 3.13.3 残留 0。
 - **关键探针（HEAD 只读对比）**：脚本 ADV 旧表达式本就 `amount.where(amount>0).rolling(21, min_periods=10)` → 停牌（amount=0）场景 INV-7 逐位成立；成本公式逐字保留（INV-2/3）；alignment 死代码删除彻底、`_apply_identity_guard` 与 `_identity_failed` 公式一致；CS/AR `same` 路径逐位一致、lagged 切片长度精确；ratio>3.0 / report 三行 / 三分速率和=1 / CV ValueError 降级均命中。
-- **结论**：**PASS_WITH_FIXES**（处置后）→ §10.1 **64 通过 / 0 失败 / 1 待办**；最终验收**通过（有条件，V-57 待数据环境）**；跨批披露 S10-1~S10-4。
+- **结论**：**PASS_WITH_FIXES**（处置后）→ §10.1 **65 通过 / 0 失败 / 0 待办**；最终验收**通过**；跨批披露 S10-1~S10-4。
+- **V-57 收口（2026-12-06）**：真实数据三臂复算完成（§13.4）——旧树 before 与归档全窗口工件逐位一致；median 回退（输入对齐）逐位还原旧成本/net；p95 默认成本 **5.389×** median，σ 同源单独效应 +0.114%。

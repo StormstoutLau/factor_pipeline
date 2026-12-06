@@ -34,8 +34,13 @@
 - 5 文件定向全量 **133 passed**（139.85 s）；版本一致性 `test_fix3_version_unification.py` **9 passed**。
 - 全量回归 **2461 passed / 36 skipped / 0 failed**（1101.93 s，`out/p046_step9_full.log`；基线 2444 + 17）。
 - Step 10 ADD 审计：质量门 **4.5/5（A）**；**0×P1 / 0×P2 / 6×P3**（S10-5/S10-6 补断言：T046-15 钉 `decay.cost_quantile` 传播、T046-9 扩 sigma 错配降级；4 项披露），复跑 `-k T046` **17 passed**。
-- 真实数据 before/after：`E:\Ashare_data` 无 `minute` 层 → 未复算（V-57 待数据环境；
-  median 逐位等价由 T046-5 锁定）。
+- 真实数据复算（V-57，`E:\Level 1 Data` 分钟层 + 旧树 `418952b` 三臂对照）：
+  `cost_by_h` 旧 `{5:15,565,532.41; 10:7,782,766.21; 20:3,891,383.10}` → median
+  `{15,583,228.99; 7,791,614.49; 3,895,807.25}`（+0.114%，全部来自 σ 同源）→ p95
+  `{83,984,459.84; 41,992,229.92; 20,996,114.96}`（median 的 **5.389×**）；
+  median + 旧 σ 输入对齐后与归档全窗口工件 `out/capacity_calibration.json`
+  `cost_by_h`/`net` **逐位一致**；`p_cost` 3.59e-4→4.63e-2、impact 2.03→54.81 bps、
+  FEE 恒 10.0；`capacity` 与 `capacity_constrained` 不变。
 
 ## v3.13.3 — modules 统计实现缺陷批次（P-045）(已实施, 2026-12-05)
 
