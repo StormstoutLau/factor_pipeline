@@ -14,7 +14,7 @@ import pytest
 import sys
 import os
 
-# Run tests from parent directory to avoid types.py shadowing
+# Run tests from parent directory (P-042a: types.py renamed, no shadowing)
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 
 from factor_pipeline.modules.endogeneity_check.core.oster_delta import OsterDeltaChecker

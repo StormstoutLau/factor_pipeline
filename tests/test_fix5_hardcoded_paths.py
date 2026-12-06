@@ -2,30 +2,22 @@
 """
 修复 5: 硬编码路径改为配置项 — TDD 测试
 
-问题: 3 处硬编码路径散落于 backtest/ 模块中
-  - data_bridge.py:31      Path("F:/Coding/Factor_Trading_v3.0")
-  - cached_data_loader.py:64  Path("F:/Coding/Factor_DB")
-  - health_bridge.py:39    Path("F:/Coding/Factor_Fingerprint")
+历史: 3 处硬编码路径曾散落于 backtest/ 模块中, 后由子包化 (P-031/TD-1.4)
+改为直接导入; P-042a 进一步删除 BacktestConfig 中的三死配置字段。
 
-修复方案:
-  1. BacktestConfig 新增 3 个路径字段 (文档+可发现性)
-  2. 模块级用 os.environ.get() 替代硬编码, 保留原默认值
-  3. 环境变量可在部署时覆盖, 无需改代码
-
-测试原则:
-  - 验证默认值与原硬编码一致 (向后兼容)
-  - 验证环境变量可覆盖
-  - 验证 BacktestConfig 字段存在且可配置
+本文件验证:
+  1. BacktestConfig 不再声明三死配置字段 (旧键被 pydantic 忽略)
+  2. backtest 子模块不再依赖模块级路径常量 (直接导入 / lazy import)
+  3. 源码中无硬编码路径字面量 (test_06 负例字面量保留)
 """
 
 import os
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-_PROJECT_PARENT = _PROJECT_ROOT.parent  # F:/Coding (避免 types.py 遮蔽 stdlib)
+_PROJECT_PARENT = _PROJECT_ROOT.parent  # 仓库父目录（P-042a：types.py 已更名，遮蔽风险消除）
 if str(_PROJECT_PARENT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_PARENT))
 if str(_PROJECT_ROOT) not in sys.path:
@@ -35,51 +27,38 @@ if str(_PROJECT_ROOT) not in sys.path:
 class TestHardcodedPathsConfigurable(unittest.TestCase):
     """测试硬编码路径改为环境变量配置"""
 
-    # ── 原硬编码值 (向后兼容基准) ──────────────────────
-    ORIGINAL_FACTOR_TRADING = "F:/Coding/Factor_Trading_v3.0"
-    ORIGINAL_FACTOR_DB = "F:/Coding/Factor_DB"
-    ORIGINAL_FINGERPRINT = "F:/Coding/Factor_Fingerprint"
-
     # ==================================================================
     # 测试 1: BacktestConfig 包含外部路径字段
     # ==================================================================
 
-    def test_01_backtest_config_has_path_fields(self):
-        """[Red-01] BacktestConfig 新增 factor_trading_path / factor_db_path / fingerprint_path
+    def test_01_backtest_config_has_no_path_fields(self):
+        """[P-042a] BacktestConfig 不再声明三死配置字段
 
         手工验证:
-          - 3 个字段存在
-          - 默认值与原硬编码一致
-          - 可自定义
+          - model_fields 不含 factor_trading_path / factor_db_path / fingerprint_path
+          - 旧配置字典含三键仍可构造 (pydantic 默认 extra='ignore')
+          - 属性访问抛 AttributeError
         """
         from factor_pipeline.config_v2 import BacktestConfig
 
+        keys = ('factor_trading_path', 'factor_db_path', 'fingerprint_path')
+        for key in keys:
+            self.assertNotIn(key, BacktestConfig.model_fields,
+                             f"BacktestConfig 不应再声明 {key}")
+
         config = BacktestConfig()
+        for key in keys:
+            with self.assertRaises(AttributeError):
+                getattr(config, key)
 
-        # 字段存在
-        self.assertTrue(hasattr(config, 'factor_trading_path'),
-                        "BacktestConfig 应有 factor_trading_path 字段")
-        self.assertTrue(hasattr(config, 'factor_db_path'),
-                        "BacktestConfig 应有 factor_db_path 字段")
-        self.assertTrue(hasattr(config, 'fingerprint_path'),
-                        "BacktestConfig 应有 fingerprint_path 字段")
-
-        # 默认值与原硬编码一致
-        self.assertEqual(str(config.factor_trading_path), self.ORIGINAL_FACTOR_TRADING)
-        self.assertEqual(str(config.factor_db_path), self.ORIGINAL_FACTOR_DB)
-        self.assertEqual(str(config.fingerprint_path), self.ORIGINAL_FINGERPRINT)
-
-        # 可自定义
-        custom = BacktestConfig(
-            factor_trading_path="/custom/trading",
-            factor_db_path="/custom/db",
-            fingerprint_path="/custom/fp",
+        legacy = BacktestConfig(
+            factor_trading_path="/legacy/trading",
+            factor_db_path="/legacy/db",
+            fingerprint_path="/legacy/fp",
         )
-        self.assertEqual(str(custom.factor_trading_path), "/custom/trading")
-        self.assertEqual(str(custom.factor_db_path), "/custom/db")
-        self.assertEqual(str(custom.fingerprint_path), "/custom/fp")
+        self.assertIsInstance(legacy, BacktestConfig)
 
-        print("[PASS] BacktestConfig 路径字段存在, 默认值正确, 可自定义")
+        print("[PASS] BacktestConfig 三死配置已删除, 旧键被忽略, 属性访问 AttributeError")
 
     # ==================================================================
     # 测试 2: data_bridge.py 使用环境变量
@@ -127,7 +106,7 @@ class TestHardcodedPathsConfigurable(unittest.TestCase):
           - 源码不再含 importlib.util.spec_from_file_location
         """
         import inspect
-        from backtest import data_bridge
+        from factor_pipeline.backtest import data_bridge
 
         src = inspect.getsource(data_bridge)
         self.assertIn('from Factor_Trading_v3_0.core.data_v3 import', src,
@@ -183,7 +162,7 @@ print('from Factor_DB.query.price_query import PriceQuery' in src)
           - 模块使用 from factor_pipeline.modules.factor_fingerprint.core.health import
           - 不再有 _FINGERPRINT_PATH 模块常量
         """
-        from backtest import health_bridge
+        from factor_pipeline.backtest import health_bridge
 
         # P1.2: 不应有 _FINGERPRINT_PATH 属性 (已删除)
         self.assertFalse(
@@ -212,7 +191,7 @@ print('from Factor_DB.query.price_query import PriceQuery' in src)
           - health_bridge.py 不含 Path("F:/Coding/Factor_Fingerprint") 字面量
         """
         import inspect
-        from backtest import data_bridge, cached_data_loader, health_bridge
+        from factor_pipeline.backtest import data_bridge, cached_data_loader, health_bridge
 
         # data_bridge.py 源码
         src_db = inspect.getsource(data_bridge)

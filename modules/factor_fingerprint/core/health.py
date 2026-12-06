@@ -191,7 +191,6 @@ class FactorHealthMonitor:
                         factor_data: pd.DataFrame,
                         returns_data: Optional[pd.DataFrame] = None,
                         market_cap_data: Optional[pd.DataFrame] = None,
-                        volume_data: Optional[pd.DataFrame] = None,
                         ) -> FactorHealthReport:
         """
         评估因子健康度
@@ -208,8 +207,6 @@ class FactorHealthMonitor:
             收益面板数据，用于IC计算和收益反转
         market_cap_data : pd.DataFrame, optional
             市值面板数据，用于容量计算
-        volume_data : pd.DataFrame, optional
-            成交量面板数据，用于流动性计算
 
         Returns
         -------
@@ -303,7 +300,6 @@ class FactorHealthMonitor:
                               factor_dict: Dict[str, pd.DataFrame],
                               returns_data: Optional[pd.DataFrame] = None,
                               market_cap_data: Optional[pd.DataFrame] = None,
-                              volume_data: Optional[pd.DataFrame] = None,
                               ) -> Dict[str, FactorHealthReport]:
         """
         批量评估多个因子的健康度
@@ -316,8 +312,6 @@ class FactorHealthMonitor:
             收益面板数据
         market_cap_data : pd.DataFrame, optional
             市值面板数据
-        volume_data : pd.DataFrame, optional
-            成交量面板数据
 
         Returns
         -------
@@ -328,7 +322,7 @@ class FactorHealthMonitor:
         for name, data in factor_dict.items():
             logger.info(f"Evaluating health for {name}...")
             results[name] = self.evaluate_health(
-                name, data, returns_data, market_cap_data, volume_data
+                name, data, returns_data, market_cap_data
             )
         return results
 

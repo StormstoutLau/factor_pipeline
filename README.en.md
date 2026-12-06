@@ -868,7 +868,7 @@ factor_pipeline/
 ├── reporting.py                # Execution report generation
 ├── performance.py              # Performance optimization tools
 ├── exceptions.py               # Custom exception hierarchy
-├── types.py                    # Core type system
+├── domain_types.py             # Core type system
 ├── pyproject.toml              # Project config (flat-layout, where=[".."])
 ├── tox.ini                     # Dual-track CI local config (ADR-017)
 ├── .github/workflows/ci.yml    # GitHub Actions CI matrix

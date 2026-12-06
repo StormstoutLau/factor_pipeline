@@ -135,7 +135,7 @@ jobs:
 
       - name: Run tests
         run: |
-          # 从父目录运行 pytest 避免 types.py 遮蔽 stdlib (ADR-016 技术债)
+          # 从父目录运行 pytest（P-042a 后仓根无 types.py；父目录运行保留为兼容约定）
           cd "$(dirname "$GITHUB_WORKSPACE")"
           python -m pytest factor_pipeline/tests/ -v --tb=short --no-header
 

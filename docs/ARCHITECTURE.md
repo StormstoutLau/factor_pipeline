@@ -399,7 +399,7 @@ tests/
 ### §8.3 测试运行
 
 ```powershell
-# 从父目录运行 (避免 types.py 遮蔽标准库)
+# 从父目录运行 (P-042a 后仓根无 types.py；父目录运行保留为兼容约定)
 cd f:\Coding
 python -m pytest factor_pipeline/tests/ -q --tb=short
 
@@ -417,7 +417,7 @@ python -m pytest factor_pipeline/tests/unit/test_imputer_lookahead_fix.py `
 
 | 限制 | 影响 | 缓解 |
 |------|------|------|
-| `types.py` 在项目根遮蔽标准库 | 必须从父目录运行 pytest | 长期: 重命名 types.py |
+| `types.py` 在项目根遮蔽标准库 | ~~必须从父目录运行 pytest~~ | **已由 P-042a（v3.14.2）关闭**：更名 `domain_types.py`，不再遮蔽 |
 | KNN walk_forward 不能向量化 | 每个 (asset, t) 用不同训练集, 性能较慢 | 因果算法本质, 保留 for 循环 |
 | MissingTypeDiagnoser 使用全样本 EM | strategy='auto' 时有间接前视 | 已知局限；P-011 裁决**不修复**（触发条件：`strategy='auto'` 或任何调用 `HierarchicalImputer` 的路径进入生产，或诊断输出用于交易/风控决策时重开；见 [P-011 RESEARCH §3.3](../spec/v398-p011-dev-backlog-triage/RESEARCH.md#L128-L138)） |
 | PanelHierarchicalImputer 间接前视 | 通过子组件继承 | 已通过子组件修复传导 (§4.5) |

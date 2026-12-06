@@ -206,7 +206,7 @@ v3.5.x (远期)       内生性-溢价诊断交互
 | Anderson-Rubin | **关闭（已交付 v3.2.0 Step 8）** | `adapters.py` L1013-L1043；`tests/unit/test_step8_ar_posterior_check.py` |
 | MissingTypeDiagnoser 因果版 | **不修复**（仅诊断面，P3）。触发条件：`strategy='auto'`（或任何调用 `HierarchicalImputer` 的路径）进入生产，或诊断输出用于交易 / 风控决策时重开 | IMPUTER 计划 L320-L324 / L1112；`pipelines_v2.py` L744 |
 | 删除 HierarchicalImputer | **不修复**（前提「永远只用 `ffill_ts`」未成立；已内化且默认配置仍引用） | `config.py` L104-L110；`default_pipeline_config.json` L5-L13；IMPUTER 计划 L1113 |
-| `types.py` 重命名 | **不修复**（ADR-016 接受债；tox/CI 已规避）。重审条件：未来引入 `src/` 布局，或「项目根直接 `python -m`」不再受约束时 | ARCHITECTURE L420；tox.ini L25 / L55；DECISIONS L977 / L1050 |
+| `types.py` 重命名 | **不修复**（ADR-016 接受债；tox/CI 已规避）。重审条件：未来引入 `src/` 布局，或「项目根直接 `python -m`」不再受约束时。**P-042a（v3.14.2）反转并实施**：`types.py` → `domain_types.py` | ARCHITECTURE L420；tox.ini L25 / L55；DECISIONS L977 / L1050 |
 
 ---
 

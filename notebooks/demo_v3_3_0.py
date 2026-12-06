@@ -92,7 +92,7 @@ print(f"Python: {sys.version}")
 # - **dynamic_factor**: 随机游走型 (AR(1)≈0.95, 平稳)
 # - **mixed_factor**: 趋势型 (AR(1)≈1.0, 非平稳)
 #
-# 同时生成 forward_returns、industry labels、market_cap、volume 用于后续模块。
+# 同时生成 forward_returns、industry labels、market_cap 用于后续模块。
 
 # %%
 np.random.seed(42)
@@ -174,10 +174,6 @@ industry_labels = pd.Series(
 )
 market_cap = pd.DataFrame(
     np.abs(rng.randn(T, N)) * 1e10 + 1e9,
-    index=dates, columns=static_factor.columns
-)
-volume = pd.DataFrame(
-    np.abs(rng.randn(T, N)) * 1e7 + 1e6,
     index=dates, columns=static_factor.columns
 )
 
@@ -505,7 +501,6 @@ for name, factor_data in [
         factor_data=factor_data,
         returns_data=returns,
         market_cap_data=market_cap,
-        volume_data=volume,
     )
     health_reports[name] = report
     print(f"| {name} | {report.health_score:.1f} | {report.health_level.value} | "

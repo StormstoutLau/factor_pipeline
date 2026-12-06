@@ -234,19 +234,8 @@ class BacktestConfig(BaseModel):
         default=True, description="启用健康度评估"
     )
 
-    # 外部模块路径 (可通过环境变量覆盖)
-    factor_trading_path: str = Field(
-        default="F:/Coding/Factor_Trading_v3.0",
-        description="Factor_Trading_v3.0 模块路径 (环境变量: FACTOR_TRADING_PATH)"
-    )
-    factor_db_path: str = Field(
-        default="F:/Coding/Factor_DB",
-        description="Factor_DB 模块路径 (环境变量: FACTOR_DB_PATH)"
-    )
-    fingerprint_path: str = Field(
-        default="F:/Coding/Factor_Fingerprint",
-        description="Factor_Fingerprint 模块路径 (环境变量: FINGERPRINT_PATH)"
-    )
+    # P-042a：删除三死配置（factor_trading_path / factor_db_path / fingerprint_path）
+    # 子包化（P-031/TD-1.4）后路径不再由配置注入
 
     model_config = {"validate_assignment": True}
 
@@ -368,7 +357,7 @@ class PipelineV2ConfigUnified(BaseModel):
     """
     
     name: str = Field(default="factor_pipeline_v2", description="流水线名称")
-    version: str = Field(default="3.14.1", description="版本")
+    version: str = Field(default="3.14.2", description="版本")
     description: str = Field(default="", description="描述")
     
     # 全局设置

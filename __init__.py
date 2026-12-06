@@ -13,7 +13,7 @@ v2.0 新增：
 - 持续迁移监测
 """
 
-from .types import (
+from .domain_types import (
     PipelineStepProtocol,
     StepStats,
     StepExecutionRecord,
@@ -55,7 +55,7 @@ except ImportError as _e:
     _V2_AVAILABLE = False
     logger.debug(f"v2 模块不可用: {_e}")
 
-__version__ = "3.14.1"
+__version__ = "3.14.2"
 
 __all__ = [
     # 类型系统

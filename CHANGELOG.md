@@ -1,5 +1,32 @@
 # 开发日志 (Changelog)
 
+## v3.14.2 — 工程基线收口：types 更名 / 死配置 / 降级清单（P-042a）(已实施, 2026-12-06)
+
+### 概览
+
+收口 P-042 拆批后的低风险子批：消除仓根 `types.py` 对 stdlib 的潜伏遮蔽、删除三死配置与 `volume_data` 死参数、把静默降级与过时 manual 落成可审计台账。默认数值路径零变更、零新增依赖，不触碰 adapters/pipelines 逻辑与 CI 命令。
+
+### 公开 API 变更（不兼容，patch 版本需留意）
+
+- **模块更名**：`factor_pipeline.types` → `factor_pipeline.domain_types`；**不保留兼容别名**，外部 `import factor_pipeline.types` 将抛 `ModuleNotFoundError`。
+- **配置字段删除**：`BacktestConfig.factor_trading_path` / `factor_db_path` / `fingerprint_path`；旧配置字典中的键被 pydantic 默认 `extra='ignore'` 忽略（构造成功），属性访问抛 `AttributeError`。
+- **参数删除**：`FactorHealthMonitor.evaluate_health` / `evaluate_health_batch` 的 `volume_data`；传该关键字将抛 `TypeError`。
+
+### 变更
+
+- **更名（D1）**：`git mv types.py domain_types.py`，`__init__.py` / `reporting.py` 导入同步；仓内无 `.types` 引用（INV-3）。
+- **死配置（D3）**：`config_v2.BacktestConfig` 删除三字段；`tests/test_fix5_hardcoded_paths.py` test_01 改写为「缺失 + 旧键忽略 + AttributeError」，3 处顶层 `backtest` 导入统一 `factor_pipeline.*`。
+- **死参数（D4 / P-034）**：`health.py` 两签名删除 `volume_data`（docstring + 透传同步）；`notebooks/demo_v3_3_0.py` 删除仅供该参数的 `volume` 生成块与调用实参。
+- **manual（D5）**：删除 `tests/test_backtest/verify_fix5_manual.py`（不收集且引用已删常量）；其余 21 个 `verify_*` 登记保留。
+- **台账（D6）**：新增 `spec/p042a-engineering-baseline-types-config/DEGRADATION_INVENTORY.md`（G-01~G-15 + manual 子表）。
+- **文档（D2）**：README / README.en / ARCHITECTURE / DEV_PROGRESS / ci.yml / tox.ini 注释同步；修复 `docs/research` 相对死链。
+- **版本**：3.14.1 → **3.14.2**（patch），八锚点同步。
+
+### 测试与回归
+
+- T042a-1~11：红 11F → 绿 11P（`out/p042a_step9_{red,green}.log`）。
+- 全量回归：2472 + 11 = **2483 passed / 36 skipped / 0 failed**（`out/p042a_step9_full.log`）。
+
 ## v3.14.1 — 运行时/内存/真实数据冒烟基线（P-047）(已实施, 2026-12-06)
 
 ### 概览

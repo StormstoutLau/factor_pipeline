@@ -402,7 +402,7 @@ class TestMetricInjection(unittest.TestCase):
         P1.2 内部化后，生产路径为
         ``factor_pipeline.modules.factor_fingerprint.core.health``；
         不再读取外部 ``F:/Coding/Factor_Fingerprint``（该目录 v1.1.0 已移除
-        ``volume_data``，与本仓内部化副本无关）。
+        ``volume_data``；P-042a 后本仓内部化副本亦已移除）。
         手工校验: 适配器构造/使用前后 evaluate_health 签名与函数对象不变。
         """
         import inspect

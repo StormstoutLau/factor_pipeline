@@ -748,7 +748,7 @@ net(h)              = AUM·α·retention(h) − cost(h)      # 仅 h ∈ {5,10,2
 
 ### 17.2 端口用 `Protocol`，不用基类继承（S2）
 
-沿用仓库既有惯例（[data_contract.py](../../backtest/data_contract.py) L219 的 `FieldReader(Protocol)`、[types.py](../../types.py) L20 的 `PipelineStepProtocol`）。
+沿用仓库既有惯例（[data_contract.py](../../backtest/data_contract.py) L219 的 `FieldReader(Protocol)`、[domain_types.py](../../domain_types.py) L20 的 `PipelineStepProtocol`）。
 新增四个端口，全部 **structural typing（PEP 544）** —— 实现方不需要 import 端口所在模块，也不需要继承：
 
 ```python

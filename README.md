@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.14.2 工程基线收口：types 更名 / 死配置 / 降级清单 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T042a-1~11（红 11F → 绿 11P）；仓根 `types.py` → `domain_types.py`（消除 stdlib 遮蔽）、删除 `BacktestConfig` 三死配置与 `volume_data` 死参数、降级/过时 manual 清单落档；详见 [CHANGELOG](CHANGELOG.md) v3.14.2
+> **文档**: [调研](spec/p042a-engineering-baseline-types-config/RESEARCH.md) / [设计](spec/p042a-engineering-baseline-types-config/DESIGN.md) / [实施](spec/p042a-engineering-baseline-types-config/IMPLEMENTATION.md) / [验收](spec/p042a-engineering-baseline-types-config/CHECKLIST.md)
+> **版本 / 缓存**: 3.14.2 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: `factor_pipeline.types` → `factor_pipeline.domain_types`（无兼容 shim）；`BacktestConfig` 删除 `factor_trading_path` / `factor_db_path` / `fingerprint_path`（旧键被 pydantic 忽略）；`FactorHealthMonitor.evaluate_health(_batch)` 删除 `volume_data` 参数；新增 [降级台账](spec/p042a-engineering-baseline-types-config/DEGRADATION_INVENTORY.md)（15 处降级点 + 22 个 manual 登记）。
+
 ### v3.14.1 运行时/内存/真实数据冒烟基线 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T047-1~11（红 9F → 绿 11P）；空 IC 摘要 `ic_status`、`n_dates<2` 护栏、并行 worker 10 元契约修复；详见 [CHANGELOG](CHANGELOG.md) v3.14.1
@@ -1240,7 +1248,7 @@ factor_pipeline/
 ├── reporting.py                # 执行报告生成
 ├── performance.py              # 性能优化工具
 ├── exceptions.py               # 自定义异常体系
-├── types.py                    # 核心类型系统
+├── domain_types.py             # 核心类型系统
 ├── pyproject.toml              # 项目配置 (flat-layout, where=[".."])
 ├── tox.ini                     # 双轨 CI 本地配置 (ADR-017)
 ├── .github/workflows/ci.yml    # GitHub Actions CI 矩阵

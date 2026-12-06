@@ -59,7 +59,8 @@
 | ADR-056 | DSR/PBO 口径与阈值 — 逐期 SR + CSCV 严格整除 | v3.7.0, 2026-11-18 |
 | ADR-057 | 规格曲线 v2 与联合推断 — null-imposed bootstrap | v3.7.0, 2026-11-18 |
 | ADR-058 | 效应量/CI 与 G2 证据评估 — NW/bootstrap + downgrade | v3.7.0, 2026-11-18 |
-| ADR-059 起 | 未占用 | — |
+| ADR-059 | 仓根 types.py 更名 domain_types.py（消除 stdlib 遮蔽） | v3.14.2, 2026-12-06 |
+| ADR-060 起 | 未占用 | — |
 
 ### 勘误表
 
@@ -920,6 +921,8 @@ ADR-014 (P2 依赖锁定) 将 ImputerAdapter / ProcessingAdapter 改为 REQUIRED
 **状态**: 已实施
 **优先级**: TD (技术债清理)
 **前置**: ADR-013 (外部模块子包化), ADR-014 (依赖锁定), ADR-015 (adapters 重构)
+
+> **P-042a 反转（v3.14.2）**：`types.py` 已更名 `domain_types.py`，遮蔽债关闭；见下文 ADR-059。
 
 ### 背景
 
@@ -3870,6 +3873,24 @@ holdout 此前只有 warning，无法阻止同一窗口被反复"研究"，样�
 - **正面**: S3 起强制 effect/CI；G2 判定可单测、可复算、与存储解耦。
 - **代价**: 每条 S3 记录多算一次 CI；G2 仍依赖上层/人工决策执行。
 - **回滚**: 不调用 `evaluate_g2` / 不传 `holdout_checker` 即原路径。
+
+---
+
+## ADR-059: 仓根 types.py 更名 domain_types.py（消除 stdlib 遮蔽）
+
+- **状态**: 已采纳（v3.14.2, 2026-12-06）
+- **背景**: 仓根 `types.py` 与 Python 标准库同名；`sys.path` 含仓根时（如从父目录运行 pytest）会遮蔽 stdlib `types`，在 `python -S` / 清空 `sys.modules` 场景可触发循环 `ImportError`。ADR-016 将其记为「接受债」，靠 CI/tox「从父目录运行」规避。P-042 要求收口。
+- **决策**:
+  1. `git mv types.py domain_types.py`，文件内容不变（12 个顶层符号）；
+  2. `__init__.py` / `reporting.py` 两处导入改为 `.domain_types`；
+  3. **不保留** `factor_pipeline.types` 兼容别名（无仓内消费证据，属 E1 推定安全）；
+  4. CI/tox 仅注释同步，**命令不变**；`out/p046_run_tests.py` 绕行保留（U-9 留 P-042b 裁决）。
+- **影响**:
+  - 正面：`-S` / 嵌入式解释器场景遮蔽风险消除；仓根模块命名语义清晰；
+  - 代价：外部 `import factor_pipeline.types` 断裂（patch 版本 + CHANGELOG 明示）；
+  - 数值：零运行时数值变化（纯符号级）。
+- **替代方案**: `types_.py`（命名不规范，否决）；保留 `types.py` + `sys.modules` 预载守卫（治标不治本，`-S` 仍可触发，否决）。
+- **回滚**: `git revert` 本批提交；无数据/缓存迁移。
 
 ---
 

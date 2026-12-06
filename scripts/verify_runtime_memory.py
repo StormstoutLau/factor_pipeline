@@ -18,7 +18,7 @@ import sys
 import threading
 import time
 import tracemalloc
-import types          # 必须在 sys.path 注入前导入，避开仓根 types.py 遮蔽
+import types          # 保留先于 sys.path 注入导入（P-042a 后仓根已无 types.py）
 from pathlib import Path
 
 import numpy as np

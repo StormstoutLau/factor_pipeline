@@ -10,7 +10,7 @@ from typing import Any, Optional
 import time
 import json
 
-from .types import StepExecutionRecord, PipelineExecutionSummary
+from .domain_types import StepExecutionRecord, PipelineExecutionSummary
 
 
 @dataclass
@@ -37,7 +37,7 @@ class PipelineExecutionReport:
     """
     
     pipeline_name: str = "factor_pipeline"
-    pipeline_version: str = "3.14.1"
+    pipeline_version: str = "3.14.2"
     start_time: float = field(default_factory=time.time)
     end_time: float = 0.0
     steps: list[StepExecutionRecord] = field(default_factory=list)

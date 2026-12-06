@@ -314,8 +314,8 @@ def test_t040_10_pure_import_no_engine_dependency():
     assert "from .engine" not in src
     assert "import engine" not in src
 
-    # 运行时插入路径（不进 PYTHONPATH）：避免仓库根的 types.py 在 site
-    # 初始化期遮蔽标准库。cwd 取仓库父目录同样有此考虑。
+    # 运行时插入路径（不进 PYTHONPATH）：P-042a 后仓根 types.py 已更名
+    # domain_types.py，不再遮蔽标准库；cwd 取仓库父目录保留兼容。
     code = (
         "import sys; "
         f"sys.path.insert(0, {os.path.dirname(_REPO_ROOT)!r}); "
