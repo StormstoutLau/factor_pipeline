@@ -733,6 +733,110 @@ def test_T3100_10_panels_fallback_and_real_branch(cfg):
     assert not any("非 T+1" in w for w in real["evidence_warnings"])
 
 
+# ---------------------------------------------------------------- v3.14.0 P-046
+def _fit_p046():
+    return {"primary": "sqrt", "params": {"c": 0.5}, "identifiable": True,
+            "cv_rmse": {}, "tied": ["sqrt"]}
+
+
+def _port_p046(**kw):
+    base = _panel_portfolio([0.01, -0.01] * 50)
+    base.update({"p_cost_p95": 0.02, "p_cost_median": 0.01,
+                 "sigma_p95": 0.02, "sigma_median": 0.02})
+    base.update(kw)
+    return base
+
+
+def test_T046_1_execution_days_divides_p(cfg):
+    """T046-1: execution_days 折算应用参与率（D1/INV-5）。"""
+    from backtest.execution.shell.panels import build_daily_panels
+    d1 = build_daily_panels(cfg, None, _port_p046(), impact_fit=_fit_p046())
+    cfg5 = dataclasses.replace(cfg, execution_days=5)
+    d5 = build_daily_panels(cfg5, None, _port_p046(), impact_fit=_fit_p046())
+    expect = d1["cost_breakdown_bps"]["impact"] / (5 ** 0.5)
+    assert d5["cost_breakdown_bps"]["impact"] == pytest.approx(expect)
+
+
+def test_T046_2_p_support_extrapolated(cfg):
+    """T046-2: 应用 p95 / 标定 p99 > 3x → extrapolated + warning（不改数）。"""
+    from backtest.execution.shell.panels import build_daily_panels
+    samples = {"p": np.full(20, 0.01),
+               "impact": np.linspace(0.001, 0.002, 20),
+               "sigma": np.full(20, 0.02)}
+    daily = build_daily_panels(cfg, None, _port_p046(p_cost_p95=0.05),
+                               impact_fit=_fit_p046(),
+                               impact_samples=samples)
+    ps = daily["p_support"]
+    assert ps["p99"] == pytest.approx(0.01)
+    assert ps["ratio"] == pytest.approx(5.0)
+    assert ps["extrapolated"] is True
+    assert any("p_support_extrapolated" in w
+               for w in daily["evidence_warnings"])
+    daily2 = build_daily_panels(cfg, None, _port_p046(),
+                                impact_fit=_fit_p046(),
+                                impact_samples=samples)
+    assert daily2["p_support"]["extrapolated"] is False
+
+
+def test_T046_4_p95_above_median(cfg):
+    """T046-4: 重尾下 p95 成本 > median 成本（INV-4）。"""
+    from backtest.execution.shell.panels import build_daily_panels
+    daily = build_daily_panels(cfg, None, _port_p046(),
+                               impact_fit=_fit_p046())
+    for h in (5, 10, 20):
+        assert daily["cost_by_h"][h] > daily["cost_by_h_median"][h]
+
+
+def test_T046_5_median_fallback_bitwise(cfg):
+    """T046-5: median 回退与旧公式逐位一致（INV-2/INV-3）。"""
+    from backtest.execution.shell.panels import build_daily_panels
+    cfgm = dataclasses.replace(cfg, cost_quantile="median")
+    daily = build_daily_panels(cfgm, None, _port_p046(),
+                               impact_fit=_fit_p046())
+    assert daily["cost_by_h"][20] == pytest.approx(8e6)
+    assert daily["cost_by_h"] == daily["cost_by_h_median"]
+    with pytest.raises(ValueError):
+        build_daily_panels(dataclasses.replace(cfg, cost_quantile="p99"),
+                           None, _port_p046(), impact_fit=_fit_p046())
+
+
+def test_T046_7_breakdown_identity(cfg):
+    """T046-7: 五分项齐全；分项和 == FEE_BPS（INV-1）。"""
+    from backtest.execution.shell.panels import (COMMISSION_BPS, FEE_BPS,
+                                                 STAMP_BPS, TRANSFER_BPS,
+                                                 build_daily_panels)
+    daily = build_daily_panels(cfg, None, _port_p046(),
+                               impact_fit=_fit_p046())
+    bd = daily["cost_breakdown_bps"]
+    assert set(bd) == {"commission", "stamp_symmetric", "transfer",
+                       "spread_buffer", "impact"}
+    assert bd["stamp_symmetric"] == pytest.approx(STAMP_BPS / 2.0)
+    total = (bd["commission"] + bd["stamp_symmetric"] + bd["transfer"]
+             + bd["spread_buffer"])
+    assert total == pytest.approx(FEE_BPS, rel=1e-12)
+    assert (COMMISSION_BPS, STAMP_BPS, TRANSFER_BPS) == (2.5, 5.0, 0.1)
+
+
+def test_T046_8_spread_disclosed(cfg):
+    """T046-8: 价差显式排除；残差缓冲 4.9；cost_per_side = FEE_BPS+impact。"""
+    from backtest.execution.shell.panels import FEE_BPS, build_daily_panels
+    daily = build_daily_panels(cfg, None, _port_p046(),
+                               impact_fit=_fit_p046())
+    assert daily["spread_included"] is False
+    assert daily["cost_breakdown_bps"]["spread_buffer"] == pytest.approx(4.9)
+    assert daily["cost_per_side_bps"] == pytest.approx(
+        FEE_BPS + daily["cost_breakdown_bps"]["impact"])
+
+
+def test_T046_16_limit_lock_disclosed(cfg):
+    """T046-16: 涨跌停未剔除显式披露（N-2/D10）。"""
+    from backtest.execution.shell.panels import build_daily_panels
+    daily = build_daily_panels(cfg, None, _port_p046(),
+                               impact_fit=_fit_p046())
+    assert daily["limit_lock_excluded"] is False
+    assert "limit_lock_not_excluded" in daily["evidence_warnings"]
+
+
 # ---------------------------------------------------------------- v3.9.6 P-015
 def _trim_month(tmp_path, ym="2020-02"):
     """复制一个月 feather 到 tmp，按代码排序后裁掉约 30%（保留 ≈70%）。"""
@@ -847,7 +951,8 @@ def test_T397_4_minute_unavailable_exit2(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", [
         "verify_capacity_impact.py", "--calibrate",
         "--minute-root", str(tmp_path)])
-    monkeypatch.setattr(vci, "build_panels", lambda root: {})
+    monkeypatch.setattr(vci, "build_panels",
+                        lambda root, adv_window=21: {})
     monkeypatch.setattr(vci, "daily_ref", lambda market, cfg: DailyRef())
 
     rc = vci.main()

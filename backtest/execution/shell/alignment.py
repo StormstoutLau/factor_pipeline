@@ -89,6 +89,13 @@ def _identity_failed(totals):
     return bool(residual_matched or residual_full)
 
 
+def _apply_identity_guard(payload, totals):
+    """恒等式失败时注入 ``alignment_identity_failed``（P-046 D8；纯函数）。"""
+    if _identity_failed(totals):
+        payload["alignment_identity_failed"] = True
+    return payload
+
+
 def audit_alignment(cfg, loader, close, start=None, end=None):
     """39 月分钟↔日频行数三方分解（只读）。
 
@@ -204,7 +211,7 @@ def audit_alignment(cfg, loader, close, start=None, end=None):
         {"date": day, "daily": int(len(daily_by_day[day]))}
         for day in missing_dates]
 
-    return {
+    payload = {
         "window": [lo, hi],
         "scope": {"matched_days": len(matched_dates),
                   "daily_days": len(daily_dates),
@@ -230,9 +237,7 @@ def audit_alignment(cfg, loader, close, start=None, end=None):
         "outlier_days": sorted(outlier_days, key=lambda x: x["date"]),
         "missing_minute_days": missing_minute_days,
     }
-    if _identity_failed(totals):
-        payload["alignment_identity_failed"] = True
-    return payload
+    return _apply_identity_guard(payload, totals)
 
 
 def _render_alignment_md(payload):

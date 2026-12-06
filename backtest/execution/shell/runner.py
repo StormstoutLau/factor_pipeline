@@ -522,11 +522,23 @@ def run_calibration(cfg, capacity_fn=None, breakeven_fn=None, panels=None):
               "c_calib_stress": 0.5}
     b_info = {"b_hat": None, "ci": [None, None]}
 
-    samples = panels.get("impact_samples")
-    if samples:
-        p = np.asarray(samples["p"], dtype=float)
-        impact = np.asarray(samples["impact"], dtype=float)
-        sigma = np.asarray(samples["sigma"], dtype=float)
+    samples = panels.get("impact_samples") or {}
+    p_arr = np.asarray(samples.get("p", []), dtype=float)
+    impact_arr = np.asarray(samples.get("impact", []), dtype=float)
+    sigma_arr = np.asarray(samples.get("sigma", []), dtype=float)
+    samples_usable = bool(
+        p_arr.size >= 3
+        and impact_arr.size == p_arr.size
+        and sigma_arr.size == p_arr.size
+        and np.all(np.isfinite(p_arr))
+        and float(np.ptp(impact_arr)) > 0.0)
+    if not samples_usable:
+        warnings.append(
+            "impact_samples 不可用（n=%d），c 按默认 0.5" % int(p_arr.size))
+    if samples_usable:
+        p = p_arr
+        impact = impact_arr
+        sigma = sigma_arr
         for name, model in pipeline["impact"].items():
             try:
                 params = model.fit(p, impact, sigma)
@@ -534,12 +546,19 @@ def run_calibration(cfg, capacity_fn=None, breakeven_fn=None, panels=None):
                 params = None
             models_out[name] = {"params": _jsonable(params), "cv_rmse": None,
                                 "r2": None}
-        cv = cross_val_rmse(list(pipeline["impact"].values()),
-                            p, impact, sigma)
+        try:
+            cv = cross_val_rmse(list(pipeline["impact"].values()),
+                                p, impact, sigma)
+        except ValueError as exc:
+            warnings.append("impact_fit_unavailable: %s" % exc)
+            cv = {}
         for name, value in cv.items():
             models_out[name]["cv_rmse"] = (
                 None if not np.isfinite(value) else float(value))
-        primary, tied = select_models(cv)
+        if cv:
+            primary, tied = select_models(cv)
+        else:
+            primary, tied = None, []
         selection = {"primary": primary, "tied": list(tied)}
         labels, cluster_reason = _cluster_labels(samples, p.size)
         sqrt_params = models_out["sqrt"]["params"]
@@ -677,15 +696,22 @@ def run_calibration(cfg, capacity_fn=None, breakeven_fn=None, panels=None):
     hl = half_life(rho)
     exec_info = None
     if panels.get("notional") is not None and panels.get("adv") is not None:
-        days = execution_days(
-            np.asarray(panels["notional"], dtype=float),
-            np.asarray(panels["adv"], dtype=float),
-            p_cap=cfg.p_cap, d_max=cfg.d_max)
+        n_arr = np.asarray(panels["notional"], dtype=float)
+        a_arr = np.asarray(panels["adv"], dtype=float)
+        days = execution_days(n_arr, a_arr, p_cap=cfg.p_cap, d_max=cfg.d_max)
+        masked = (~np.isfinite(n_arr) | ~np.isfinite(a_arr) | (a_arr <= 0.0))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            raw = np.where(masked, np.nan,
+                           n_arr / (float(cfg.p_cap) * a_arr))
+        raw = np.asarray(raw, dtype=float)
+        finite = np.isfinite(raw)
         exec_info = {
             "days": [None if not np.isfinite(v) else float(v) for v in days],
             "d_max": cfg.d_max,
             "p_cap": cfg.p_cap,
-            "trigger_rate": float(np.mean(~np.isfinite(days))),
+            "trigger_rate": float(np.mean(finite & (raw > float(cfg.d_max)))),
+            "unavailable_rate": float(np.mean(masked)),
+            "valid_rate": float(np.mean(finite & (raw <= float(cfg.d_max)))),
             "n": int(days.size),
         }
     decay_out = {
@@ -696,6 +722,10 @@ def run_calibration(cfg, capacity_fn=None, breakeven_fn=None, panels=None):
         "net": {str(h): float(v) for h, v in net.items()},
         "plateau": list(plat),
         "execution": exec_info,
+        "net_horizons": sorted(int(h) for h in net),
+        "cost_horizons": sorted(int(h) for h in
+                                (panels.get("cost_by_h") or {})),
+        "cost_quantile": panels.get("cost_quantile"),
     }
 
     result = {
@@ -716,6 +746,8 @@ def run_calibration(cfg, capacity_fn=None, breakeven_fn=None, panels=None):
             "regimes": reg["regimes"],
             "min_regime": reg["min_regime"],
             "median": reg["median"],
+            "capacity_constrained": bool(bool(regime_p95) and any(
+                float(v) > 1.0 for v in regime_p95.values())),
             "scenarios": scenarios,
             "avew": {"avew": avew["avew"], "weights": avew["weights"],
                      "spread": avew["spread"],

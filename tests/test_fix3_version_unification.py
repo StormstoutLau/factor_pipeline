@@ -32,7 +32,7 @@ for ext in ["F:/Coding/Factor_Fingerprint", "F:/Coding/Factor_Decoupler"]:
         sys.path.insert(0, ext)
 
 # 期望的统一版本号
-EXPECTED_VERSION = "3.13.3"
+EXPECTED_VERSION = "3.14.0"
 
 
 class TestFix3VersionUnification(unittest.TestCase):

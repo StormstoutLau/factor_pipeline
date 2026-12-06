@@ -84,7 +84,12 @@ RECON = {
 }
 
 
-def build_panels(root):
+def build_panels(root, adv_window=21):
+    # P-046 D9：ADV 窗由 cfg.adv_window_days 接线（默认 21 逐位不变）
+    if str(SCRIPTS.parent) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS.parent))
+    from backtest.execution.shell.panels import daily_sigma, rolling_adv
+
     close, adj, amount, mv, list_date = load_market(root)
     adj_price = close * adj
     eligible = month_end(build_eligible(close, list_date).astype(float)) > 0
@@ -118,13 +123,13 @@ def build_panels(root):
                   for k in ('suspend', 'st', 'limit_up', 'limit_down')}
 
     mv_m = month_end(mv).reindex(index=fidx, columns=fcols) * MV_SCALE
-    amt_daily = amount.where(amount > 0).rolling(21, min_periods=10).mean()
+    amt_daily = rolling_adv(amount, adv_window)
     amt_m = month_end(amt_daily).reindex(index=fidx, columns=fcols) * AMT_SCALE
     amt_rank = amt_m.where(mask).rank(axis=1, pct=True)
 
     # 日收益波动 (冲击模型的价格尺度), 21 日, 形成日快照
-    sig_daily = adj_price.pct_change(fill_method=None).rolling(
-        21, min_periods=10).std()
+    # P-046 D2：与标定 ret_day=close/open-1 同源（日内），不再含隔夜跳空
+    sig_daily = daily_sigma(adj_price, open_raw * adj, window=21)
     sig_m = month_end(sig_daily).reindex(index=fidx, columns=fcols)
     sig_m = sig_m.clip(lower=0.005, upper=0.20)
     sig_m = sig_m.fillna(sig_m.median(axis=1), axis=0).fillna(0.02)
@@ -399,6 +404,15 @@ def build_portfolio_panels(P, cfg, kind='exQ1_EW_tradable', aum_ref=1e10,
         'adv': adv_v[ok],
         'p_cost': float(np.median(p_all)) if p_all.size else None,
         'sigma_port': float(np.median(sigma_v)) if sigma_v.size else None,
+        # P-046 D1/D3：分位口径与容量同源（未截断原数组）
+        'p_cost_p95': (float(np.percentile(p_all, 95))
+                       if p_all.size else None),
+        'p_cost_median': (float(np.median(p_all)) if p_all.size else None),
+        'sigma_p95': (float(np.percentile(sigma_v, 95))
+                      if sigma_v.size else None),
+        'sigma_median': (float(np.median(sigma_v))
+                         if sigma_v.size else None),
+        'limit_lock_excluded': False,
         'a_by_period': formation_decay_curve(P, w),
         'a_h_max': 60,
         'reversal': ({k: rev[k] for k in
@@ -439,6 +453,8 @@ def attach_panel_meta(result, minute, daily_panels, cfg):
     result['decay'] = dict(result.get('decay') or {})
     result['decay']['alpha0'] = daily_panels.get('alpha0')
     result['decay']['cost_by_h'] = daily_panels.get('cost_by_h') or {}
+    result['decay'].setdefault('cost_quantile',
+                               daily_panels.get('cost_quantile'))
     result['temporary_proxy_ar1'] = daily_panels.get('temporary_proxy_ar1')
     result['reversal_counts'] = daily_panels.get('reversal_counts') or {}
     merged = list(result.get('evidence_warnings') or [])
@@ -739,7 +755,7 @@ def main():
         if args.minute_root:
             overrides['minute_root'] = args.minute_root
         cfg = CalibrationConfig(data_root=args.data_root, **overrides)
-        market = build_panels(args.data_root)
+        market = build_panels(args.data_root, adv_window=cfg.adv_window_days)
         loader = MinuteLoader(cfg.minute_root,
                               sigma_bars=cfg.bvc_sigma_bars)
         try:
@@ -790,7 +806,7 @@ def main():
                                      evidence)
         else:
             try:
-                market = build_panels(args.data_root)
+                market = build_panels(args.data_root, adv_window=cfg.adv_window_days)
                 loader = MinuteLoader(cfg.minute_root,
                                       sigma_bars=cfg.bvc_sigma_bars)
                 cache_dir = (str(SCRIPTS.parent / 'out' / 'panel_cache')
@@ -816,7 +832,8 @@ def main():
             portfolio = build_portfolio_panels(
                 market, cfg, price_basis=args.reversal_price_basis)
             daily_panels = build_daily_panels(
-                cfg, market, portfolio, impact_fit=minute.get('impact_fit'))
+                cfg, market, portfolio, impact_fit=minute.get('impact_fit'),
+                impact_samples=minute.get('impact_samples'))
             evidence = (forced or ('minutes' if minute.get('panel_hash')
                                    else degraded_evidence(cfg)))
             panels = assemble_panels(minute, daily_panels, evidence)

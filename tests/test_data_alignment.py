@@ -14,6 +14,22 @@ needs_pyarrow = pytest.mark.skipif(not has_pyarrow(),
                                    reason="calib extra（pyarrow）未安装")
 
 
+# ---------------------------------------------------------------- v3.14.0 P-046
+def test_T046_13_identity_guard_injected():
+    """T046-13: _apply_identity_guard 注入/不注入；audit_alignment 已接线（D8）。"""
+    from backtest.execution.shell import alignment as al
+    good = {"A_matched": 3, "C": 0, "D": 3, "minute_only": 1,
+            "A_full": 4, "daily_matched": 10, "daily_full": 14, "minute": 8}
+    clean = al._apply_identity_guard({"identity": {}}, good)
+    assert "alignment_identity_failed" not in clean
+    bad = al._apply_identity_guard({"identity": {}},
+                                   dict(good, daily_matched=11))
+    assert bad["alignment_identity_failed"] is True
+    src = Path(al.__file__).read_text(encoding="utf-8")
+    assert "return _apply_identity_guard(payload, totals)" in src
+    assert 'payload["alignment_identity_failed"] = True' in src
+
+
 def _write_min(path, codes, amounts):
     import pyarrow as pa
     import pyarrow.feather as feather
@@ -178,7 +194,8 @@ def test_T398_9_identity_failed_guard_md_exit2(tmp_path, monkeypatch, capsys):
 
     # 4) CLI：failed payload → exit 2 且落盘 md 含警示；正常 payload → exit 0
     vci = _vci()
-    monkeypatch.setattr(vci, "build_panels", lambda root: {"close": close})
+    monkeypatch.setattr(vci, "build_panels",
+                        lambda root, adv_window=21: {"close": close})
     monkeypatch.setattr(sys, "argv", [
         "verify_capacity_impact.py", "--alignment-audit",
         "--alignment-json", str(tmp_path / "bad.json")])

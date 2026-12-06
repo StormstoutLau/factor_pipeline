@@ -174,7 +174,12 @@ def render_markdown(payload):
                             _num(net.get(str(h)), "%.4g")))
         lines += ["", "- plateau: %s"
                   % (", ".join(str(h) for h in (decay.get("plateau") or []))
-                     or "n/a"), ""]
+                     or "n/a"),
+                  "- cost/net 覆盖持有期: %s"
+                  % (decay.get("cost_horizons")
+                     or sorted(int(h) for h in cost)),
+                  "- 成本口径: %s" % (decay.get("cost_quantile") or "-"),
+                  "- 价差分项: 未接入（spread_buffer 为 FEE_BPS 残差）", ""]
     ratio = payload.get("ratio_diagnostics") or {}
     if ratio:
         lines += ["## 默认口径不一致诊断 ratio(p)（design §9.5）", "",

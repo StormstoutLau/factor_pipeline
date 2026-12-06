@@ -33,6 +33,48 @@ def _bounce_ohlc(n=400, seed=3, spread=0.002):
     return high, low, close
 
 
+# ---------------------------------------------------------------- v3.14.0 P-046
+def _nested_ohlc(n=120):
+    """嵌套区间（偶数日宽、奇数日窄）→ CS 估计量正值，便于对齐断言。"""
+    t = np.arange(n)
+    high = np.where(t % 2 == 0, 10.20, 10.15)
+    low = np.where(t % 2 == 0, 10.00, 10.05)
+    close = (high + low) / 2.0
+    return high, low, close
+
+
+def test_T046_11_cs_align_same_lagged():
+    """T046-11: same 逐位不变；lagged 不含 t+1 且 out[0]=NaN（D7）。"""
+    from backtest.execution.core.spread import CorwinSchultz
+    high, low, close = _nested_ohlc()
+    est = CorwinSchultz()
+    same = est.estimate(high, low, close, align="same")
+    assert np.array_equal(same, est.estimate(high, low, close))
+    lagged = est.estimate(high, low, close, align="lagged")
+    assert np.isnan(lagged[0])
+    h2 = high.copy()
+    h2[2] *= 1.2
+    same2 = est.estimate(h2, low, close, align="same")
+    lag2 = est.estimate(h2, low, close, align="lagged")
+    assert not np.isclose(same2[1], same[1])
+    assert lag2[1] == lagged[1]
+    with pytest.raises(ValueError):
+        est.estimate(high, low, close, align="middle")
+
+
+def test_T046_12_ar_align_lagged():
+    """T046-12: AR lagged = vals 右移一位；out[0]=NaN；非法 align 抛错。"""
+    from backtest.execution.core.spread import AbdiRanaldo
+    high, low, close = _bounce_ohlc()
+    est = AbdiRanaldo()
+    same = est.estimate(high, low, close)
+    lagged = est.estimate(high, low, close, align="lagged")
+    assert np.isnan(lagged[0])
+    assert np.array_equal(lagged[1:], same[:-1])
+    with pytest.raises(ValueError):
+        est.estimate(high, low, close, align="middle")
+
+
 def test_cs_zero_range_shifted():
     """T380-11: h==l 不产生 NaN 也不被丢弃（零区间平移）。"""
     from backtest.execution.core.spread import CorwinSchultz

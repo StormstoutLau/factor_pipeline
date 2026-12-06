@@ -204,6 +204,125 @@ def test_runner_rho_short_series_falls_back(cfg):
         assert out["decay"]["rho"] == 1.0
 
 
+# ---------------------------------------------------------------- v3.14.0 P-046
+def _fit_p046():
+    return {"primary": "sqrt", "params": {"c": 0.5}, "identifiable": True,
+            "cv_rmse": {}, "tied": ["sqrt"]}
+
+
+def _port_p046b(**kw):
+    base = {"aum_ref": 1e10,
+            "excess_m": pd.Series([0.01, 0.02, 0.015]),
+            "excess_d": pd.Series([0.01, -0.01] * 50),
+            "turnover_m": pd.Series([0.2, 0.2, 0.2]),
+            "p_cost_p95": 0.02, "p_cost_median": 0.01,
+            "sigma_p95": 0.02, "sigma_median": 0.02}
+    base.update(kw)
+    return base
+
+
+def test_T046_3_daily_sigma_intraday_only():
+    """T046-3: daily_sigma 对隔夜跳空不敏感；同输入同值（D2）。"""
+    from backtest.execution.shell.panels import daily_sigma
+    idx = pd.date_range("2023-01-02", periods=40, freq="B")
+    ret = np.tile(np.array([0.01, -0.005, 0.02, 0.0, -0.01]), 8)
+    open_ = pd.DataFrame(np.linspace(10.0, 12.0, 40)[:, None], index=idx)
+    close = open_ * (1.0 + ret[:, None])
+    sig = daily_sigma(close, open_)
+    expect = float(np.std(ret[-21:], ddof=1))
+    assert float(sig.iloc[-1, 0]) == pytest.approx(expect)
+    gap = daily_sigma(close * 2.0, open_ * 2.0)
+    assert np.allclose(sig.to_numpy(dtype=float),
+                       gap.to_numpy(dtype=float), equal_nan=True)
+    cc = close.pct_change().rolling(21, min_periods=10).std()
+    assert float(cc.iloc[-1, 0]) != pytest.approx(expect)
+
+
+def test_T046_6_saturation_flags(cfg):
+    """T046-6: p>1 成本饱和但标记；regime p95>1 → capacity_constrained。"""
+    from backtest.execution.shell.panels import build_daily_panels
+    from backtest.execution.shell.runner import run_calibration
+    daily = build_daily_panels(cfg, None, _port_p046b(p_cost_p95=2.0),
+                               impact_fit=_fit_p046())
+    d1 = build_daily_panels(cfg, None, _port_p046b(p_cost_p95=1.0),
+                            impact_fit=_fit_p046())
+    assert daily["cost_saturated"] is True
+    assert (daily["cost_breakdown_bps"]["impact"]
+            == d1["cost_breakdown_bps"]["impact"])
+    panels = _panels()
+    panels["regime_p95"] = {"calm": 1.5, "vol": 0.8}
+    out = run_calibration(cfg, panels=panels)
+    assert out["capacity"]["capacity_constrained"] is True
+    out2 = run_calibration(cfg, panels=_panels())
+    assert out2["capacity"]["capacity_constrained"] is False
+
+
+def test_T046_9_empty_samples_degrade(cfg):
+    """T046-9: 空 / sigma 长度错配 impact_samples → 不抛错降级（E-6/D6）。"""
+    from backtest.execution.shell.runner import run_calibration
+    panels = _panels()
+    panels["impact_samples"] = {"p": np.array([]), "impact": np.array([]),
+                                "sigma": np.array([])}
+    out = run_calibration(cfg, panels=panels)
+    assert out["c"]["c_default"] == 0.5
+    assert any("impact_samples 不可用" in w
+               for w in out["evidence_warnings"])
+    # Step 10 S10-6（G-4 错配分支）：p/impact 合法但 sigma 长度不齐
+    # → 守卫拦截不进 fit（删 runner sigma 等长子句则 warning 断言必红）。
+    n = 10
+    panels["impact_samples"] = {"p": np.linspace(0.001, 0.05, n),
+                                "impact": np.linspace(0.005, 0.02, n),
+                                "sigma": np.full(n - 2, 0.02)}
+    out2 = run_calibration(cfg, panels=panels)
+    assert out2["c"]["c_default"] == 0.5
+    assert any("impact_samples 不可用" in w
+               for w in out2["evidence_warnings"])
+
+
+def test_T046_10_constant_samples_degrade(cfg):
+    """T046-10: 常数冲击 → 同 T046-9（ptp==0 分支）。"""
+    from backtest.execution.shell.runner import run_calibration
+    panels = _panels()
+    n = 20
+    panels["impact_samples"] = {"p": np.linspace(0.001, 0.05, n),
+                                "impact": np.full(n, 0.01),
+                                "sigma": np.full(n, 0.02)}
+    out = run_calibration(cfg, panels=panels)
+    assert out["c"]["c_default"] == 0.5
+    assert any("impact_samples 不可用" in w
+               for w in out["evidence_warnings"])
+
+
+def test_T046_14_rolling_adv_wiring():
+    """T046-14: rolling_adv 窗口生效；默认 21 与旧表达式逐位一致（D9）。"""
+    from backtest.execution.shell.panels import rolling_adv
+    idx = pd.date_range("2023-01-02", periods=30, freq="B")
+    amount = pd.DataFrame(np.linspace(1e8, 2e8, 30)[:, None].repeat(2, 1),
+                          index=idx)
+    a10 = rolling_adv(amount, window=10)
+    a21 = rolling_adv(amount, window=21)
+    assert not np.allclose(a10.to_numpy(dtype=float),
+                           a21.to_numpy(dtype=float), equal_nan=True)
+    legacy = amount.where(amount > 0).rolling(21, min_periods=10).mean()
+    assert np.allclose(a21.to_numpy(dtype=float),
+                       legacy.to_numpy(dtype=float), equal_nan=True)
+
+
+def test_T046_17_trigger_unavailable_split(cfg):
+    """T046-17: 三分速率分离且和 == 1（N-4/D12）。"""
+    from backtest.execution.shell.runner import run_calibration
+    panels = _panels()
+    panels["notional"] = np.array([1e9, 6e9, np.nan])
+    panels["adv"] = np.array([1e10, 1e10, 1e10])
+    out = run_calibration(cfg, panels=panels)
+    ex = out["decay"]["execution"]
+    assert ex["trigger_rate"] == pytest.approx(1.0 / 3.0)
+    assert ex["unavailable_rate"] == pytest.approx(1.0 / 3.0)
+    assert ex["valid_rate"] == pytest.approx(1.0 / 3.0)
+    assert (ex["trigger_rate"] + ex["unavailable_rate"]
+            + ex["valid_rate"]) == pytest.approx(1.0)
+
+
 def test_assemble_decay_curve_payload():
     """T393-9: 39×60 合成矩阵 → §4.4 键域 + DR-2/DR-7 追加键。"""
     from backtest.execution.shell.runner import assemble_decay_curve

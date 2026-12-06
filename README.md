@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.14.0 execution 容量/成本口径一致性批次 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T046-1~17（红 17F → 绿 17P）；成本/容量口径 8 缺陷 + 4 残余收口；默认读数切换（成本 p95、σ 日内同源）与回退开关见 [CHANGELOG](CHANGELOG.md) v3.14.0
+> **文档**: [调研](spec/p046-execution-capacity-caliber/RESEARCH.md) / [设计](spec/p046-execution-capacity-caliber/DESIGN.md) / [实施](spec/p046-execution-capacity-caliber/IMPLEMENTATION.md) / [验收](spec/p046-execution-capacity-caliber/CHECKLIST.md)
+> **版本 / 缓存**: 3.14.0 / `v2.4.0-cache` (config_hash 变更 → 分钟缓存一次性重算)
+
+**核心变更**: 成本默认 p95（与容量同源，median 可逐位回退）；应用 σ 改日内 `close/open-1`；`execution_days` 折算 + 支撑域外推标记；成本五分项恒等（佣金 2.5 / 印花对称 2.5 / 过户 0.1 / 价差残差 4.9 / 冲击）；空/常数样本降级不崩溃；CS/AR 增 `align`；对齐恒等式守卫接线；触发率三分；`adv_window_days` 接线；报告披露覆盖期/成本口径/价差未接入。
+
 ### v3.13.3 modules 统计实现缺陷批次 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 `tests/test_p045_statistical_defects.py` 15 例（红 14F/1P → 绿 15P）；14 项统计实现缺陷修正/披露；默认开关零变更；全量回归见 [CHANGELOG](CHANGELOG.md) v3.13.3

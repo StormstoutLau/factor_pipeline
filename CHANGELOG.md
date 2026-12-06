@@ -1,5 +1,42 @@
 # 开发日志 (Changelog)
 
+## v3.14.0 — execution 容量/成本口径一致性批次（P-046）(已实施, 2026-12-06)
+
+### 概览
+
+收口 `backtest/execution` 容量与成本口径 8 缺陷（E-1~E-8）与 4 残余（N-1~N-4）：
+成本默认改 **p95**（与容量口径同源）、应用侧波动率改**日内 `close/open-1`**、
+参与率支持 `execution_days` 折算与支撑域外推标记、成本分项恒等披露、
+空/常数样本**降级不崩溃**、CS/AR 增 `align`、对齐恒等式守卫接线、
+触发率三分、`adv_window_days` 接线、报告三行披露。
+
+### 变更
+
+- **成本口径（D1/D3/D4/D5）**：`cost_quantile` 默认 `"p95"`（`"median"` 可逐位回退旧口径）；
+  `execution_days` 默认 1；新增 `cost_breakdown_bps`（commission 2.5 / stamp_symmetric 2.5 /
+  transfer 0.1 / spread_buffer 4.9 / impact）与 `cost_per_side_bps`；
+  `cost_saturated`、`spread_included=False`、`limit_lock_excluded=False`。
+- **波动率与支撑域（D2/D1）**：脚本 `sig_m` 改 `daily_sigma(adj_price, open_raw·adj)`（日内）；
+  新增 `p_support`（p50/p95/p99/ratio/extrapolated，比值 >3 标外推）。
+- **样本守卫（D6）**：`run_calibration` 以 `n>=3 且 ptp>0 且 sigma 等长` 判定可用性，
+  不可用 → warning + `c_default=0.5`（不再因空/常数样本崩溃）；CV `ValueError` 捕获降级。
+- **价差估计（D7）**：`CorwinSchultz`/`AbdiRanaldo` 增 `align="same"|"lagged"`，默认 `same` 逐位不变；
+  docstring 披露 as-of 语义。
+- **对齐守卫（D8）**：抽 `_apply_identity_guard` 并在 `audit_alignment` return 前调用，删除不可达死代码。
+- **容量口径（D9/D12/D10）**：脚本 ADV 窗由 `cfg.adv_window_days` 接线（默认 21 逐位不变）；
+  `execution` 增 `valid_rate`/`unavailable_rate`，`trigger_rate` 仅计超 `d_max`；`capacity_constrained`（regime p95 >1）。
+- **报告（D11）**：decay 增 `net_horizons`/`cost_horizons`/`cost_quantile`；md 增覆盖期、成本口径、价差分项三行。
+- **版本**：3.13.3 → **3.14.0**（minor，默认读数切换），八锚点同步。
+
+### 测试与回归
+
+- 新增 T046-1~17：红 **17 failed**（旧实现；`git stash` 收起生产改动复现）→ 绿 **17 passed**。
+- 5 文件定向全量 **133 passed**（139.85 s）；版本一致性 `test_fix3_version_unification.py` **9 passed**。
+- 全量回归 **2461 passed / 36 skipped / 0 failed**（1101.93 s，`out/p046_step9_full.log`；基线 2444 + 17）。
+- Step 10 ADD 审计：质量门 **4.5/5（A）**；**0×P1 / 0×P2 / 6×P3**（S10-5/S10-6 补断言：T046-15 钉 `decay.cost_quantile` 传播、T046-9 扩 sigma 错配降级；4 项披露），复跑 `-k T046` **17 passed**。
+- 真实数据 before/after：`E:\Ashare_data` 无 `minute` 层 → 未复算（V-57 待数据环境；
+  median 逐位等价由 T046-5 锁定）。
+
 ## v3.13.3 — modules 统计实现缺陷批次（P-045）(已实施, 2026-12-05)
 
 ### 概览

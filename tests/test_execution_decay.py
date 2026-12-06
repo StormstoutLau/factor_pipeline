@@ -13,6 +13,34 @@ NEW_SYMBOLS = ("DecayCurve", "decay_multiplier", "anchored_multiplier",
                "EmpiricalDecay")
 
 
+# ---------------------------------------------------------------- v3.14.0 P-046
+def test_T046_15_net_horizons_disclosed():
+    """T046-15: decay 含 net/cost 覆盖键；md 含覆盖期、成本口径与价差脚注。"""
+    from backtest.execution.config import CalibrationConfig
+    from backtest.execution.shell.report import render_markdown
+    from backtest.execution.shell.runner import run_calibration
+    cfg = CalibrationConfig(minute_root=None)
+    panels = {"regime_p95": {}, "aum_ref": 1e10, "cap": 0.10,
+              "cost_by_h": {5: 1e6, 10: 2e6, 20: 4e6},
+              "alpha0": 0.002, "rho_series": [0.01, 0.02, 0.015],
+              "p_cost": 0.01, "sigma_port": 0.02,
+              "cost_quantile": "p95"}
+    out = run_calibration(cfg, panels=panels)
+    assert out["decay"]["net_horizons"] == [5, 10, 20]
+    assert out["decay"]["cost_horizons"] == [5, 10, 20]
+    # Step 10 S10-5：钉住 runner 传播行（panels.cost_quantile → decay_out），
+    # 显式注入 + payload 覆盖下若删 runner 该行本断言必红。
+    assert out["decay"]["cost_quantile"] == "p95"
+    payload = dict(out)
+    payload["decay"] = dict(out["decay"], alpha0=0.002,
+                            cost_by_h={5: 1e6, 10: 2e6, 20: 4e6},
+                            cost_quantile="p95")
+    md = render_markdown(payload)
+    assert "覆盖持有期" in md
+    assert "成本口径" in md and "p95" in md
+    assert "价差分项" in md
+
+
 def test_decay_multiplier_anchors():
     """T393-1: m(h_m)=1；A(h)=c·h 平直；A(h_m)<=0 全 NaN；非法入参抛错。"""
     from backtest.execution.core.decay import decay_multiplier

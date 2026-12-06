@@ -4,7 +4,8 @@
 设计依据：DESIGN §14；实施依据：EXECUTION §2.1。
 v3.8.1：删 ``tau_max_minutes``，新增 ``minute_start/minute_end``
 （分钟层窗口）与 ``lambda_min_days/adv_window_days``（λ 反解口径），
-字段数 16 -> 19。
+字段数 16 -> 19。v3.14.0（P-046）：新增 ``execution_days/cost_quantile``
+（参与率执行天数与成本分位），字段数 19 -> 21。
 """
 import dataclasses
 import hashlib
@@ -35,7 +36,9 @@ class CalibrationConfig(object):
     d_max: int = 5
     default_horizon: int = 20
     lambda_min_days: int = 10              # v3.8.1：每股×月最小有效日数
-    adv_window_days: int = 21              # v3.8.1：ADV 均值窗（与脚本 rolling(21) 对齐）
+    execution_days: int = 1                # v3.14.0 P-046：参与率折算执行天数
+    cost_quantile: str = "p95"             # v3.14.0 P-046：p95 | median（旧口径回退）
+    adv_window_days: int = 21              # v3.8.1：ADV 均值窗（与脚本 rolling 对齐）
     lambda_p_threshold: float = 0.05
     seed: int = 20261118
 

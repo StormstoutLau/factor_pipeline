@@ -25,13 +25,41 @@ from .runner import fit_lambda_hac
 
 __all__ = ["DailyRef", "PanelCoverage", "MinutePanelBuilder",
            "build_daily_panels", "assemble_panels", "coverage_gate",
-           "force_coverage_warning",
-           "PARTIAL_MIN_DAYS", "SAMPLE_CAP", "FEE_BPS", "COST_HORIZONS"]
+           "force_coverage_warning", "daily_sigma", "rolling_adv",
+           "PARTIAL_MIN_DAYS", "SAMPLE_CAP", "FEE_BPS", "COST_HORIZONS",
+           "COMMISSION_BPS", "STAMP_BPS", "TRANSFER_BPS"]
 
 PARTIAL_MIN_DAYS = 20          # 文件数 < 交易日数但 >= 20 -> partial
 SAMPLE_CAP = 200000            # 观测样本上限
-FEE_BPS = 10.0                 # 双边费率近似（bps/边）
+FEE_BPS = 10.0                 # 双边费率近似（bps/边；v3.14.0 分项见下）
 COST_HORIZONS = (5, 10, 20)    # cost(h) 输出口径（与报告一致）
+# v3.14.0 P-046 D14：FEE_BPS 分项（与 INV-1 恒等，T046-7 锁定）
+COMMISSION_BPS = 2.5           # 佣金 bps/边（典型协商费率万 2.5）
+STAMP_BPS = 5.0                # 印花税 bps，卖出单边（2023-08-28 减半后）
+TRANSFER_BPS = 0.1             # 过户费 bps/边（2022-04-29 起 0.01‰ 双向）
+
+
+def daily_sigma(price, open_, window=21):
+    """日内收益（price/open-1）的滚动 std（P-046 D2，与标定 ret_day 同源）。"""
+    ret = price / open_ - 1.0
+    return ret.rolling(int(window),
+                       min_periods=max(1, int(window) // 2)).std()
+
+
+def rolling_adv(amount, window=21):
+    """ADV 滚动均额（P-046 D9，窗口由 cfg.adv_window_days 接线）。"""
+    return amount.where(amount > 0).rolling(
+        int(window), min_periods=max(1, int(window) // 2)).mean()
+
+
+def _predict_bps(model, params, p, sigma):
+    """单点冲击预测 → bps；异常/非有限回退 0.0（与旧实现逐位一致）。"""
+    try:
+        prediction = model.predict(np.array([float(p)]), float(sigma), params)
+        value = float(np.asarray(prediction, dtype=float).ravel()[0])
+    except (ValueError, TypeError, IndexError):
+        return 0.0
+    return abs(value) * 1e4 if np.isfinite(value) else 0.0
 IMPL_MIN = 0.95                # 覆盖度门禁：月中位
 MONTH_MIN = 0.90               # 覆盖度门禁：单月最差
 MODELS = (SqrtImpact(), LinearImpact(), LogImpact(), PowerImpact())
@@ -688,8 +716,12 @@ def _has_reversal_events(portfolio):
     return len(sizes) == 1 and sizes.pop() > 0
 
 
-def build_daily_panels(cfg, daily, portfolio, impact_fit=None):
-    """日频层统计映射（E1）：temporary / rho / alpha0 / cost(h) / plateau_sd。"""
+def build_daily_panels(cfg, daily, portfolio, impact_fit=None,
+                       impact_samples=None):
+    """日频层统计映射（E1）：temporary / rho / alpha0 / cost(h) / plateau_sd。
+
+    v3.14.0 P-046：``impact_samples`` 仅供标定支撑分位（p_support）现算。
+    """
     out = {"evidence_warnings": []}
     aum_ref = float(portfolio.get("aum_ref", 1e10))
     ex_m = pd.Series(portfolio.get("excess_m", []), dtype=float).dropna()
@@ -777,22 +809,40 @@ def build_daily_panels(cfg, daily, portfolio, impact_fit=None):
     if portfolio.get("adv") is not None:
         out["adv"] = np.asarray(portfolio["adv"], dtype=float)
 
-    sigma_port = portfolio.get("sigma_port")
-    try:
-        sigma_port = float(sigma_port)
-    except (TypeError, ValueError):
-        sigma_port = None
-    if sigma_port is None or not np.isfinite(sigma_port) or sigma_port <= 0:
-        sigma_port = 0.02
-    p_cost = portfolio.get("p_cost")
-    try:
-        p_cost = float(p_cost)
-    except (TypeError, ValueError):
-        p_cost = None
-    if p_cost is None or not np.isfinite(p_cost) or p_cost <= 0:
-        p_cost = 0.01
+    q = str(getattr(cfg, "cost_quantile", "p95"))
+    if q not in ("p95", "median"):
+        raise ValueError("cost_quantile 仅支持 'p95' | 'median'")
+    exec_days = int(getattr(cfg, "execution_days", 1))
+    if exec_days < 1:
+        raise ValueError("execution_days 必须 >= 1")
+
+    def _pick(primary, fallback):
+        for key in (primary, fallback):
+            try:
+                value = float(portfolio.get(key))
+            except (TypeError, ValueError):
+                continue
+            if np.isfinite(value) and value > 0:
+                return value
+        return None
+
+    p_sel = _pick("p_cost_p95" if q == "p95" else "p_cost_median", "p_cost")
+    s_sel = _pick("sigma_p95" if q == "p95" else "sigma_median", "sigma_port")
+    p_med = _pick("p_cost_median", "p_cost")
+    s_med = _pick("sigma_median", "sigma_port")
+    if p_sel is None:
+        p_sel, p_med = 0.01, 0.01
+        out["evidence_warnings"].append("cost_input_fallback: p")
+    if s_sel is None:
+        s_sel, s_med = 0.02, 0.02
+        out["evidence_warnings"].append("cost_input_fallback: sigma")
+    if p_med is None:
+        p_med = p_sel
+    if s_med is None:
+        s_med = s_sel
 
     impact_bps = 0.0
+    impact_bps_median = 0.0
     out["impact_bps_source"] = "calibrated"
     params = impact_fit.get("params") if impact_fit else None
     primary = impact_fit.get("primary") if impact_fit else None
@@ -803,27 +853,63 @@ def build_daily_panels(cfg, daily, portfolio, impact_fit=None):
             "c 不可识别（r2<%.2f 或超出 %s），成本回退 c=0.5"
             % (C_R2_MIN, C_RANGE))
         params = {"c": 0.5}
+    p_exec = float(p_sel) / float(exec_days)
+    p_exec_med = float(p_med) / float(exec_days)
     if params:
         model = dict((m.name, m) for m in MODELS).get(primary)
         if model is not None:
-            try:
-                prediction = model.predict(np.array([p_cost]), sigma_port,
-                                           params)
-                value = float(np.asarray(prediction, dtype=float).ravel()[0])
-                if np.isfinite(value):
-                    impact_bps = abs(value) * 1e4
-            except (ValueError, TypeError, IndexError):
-                impact_bps = 0.0
+            impact_bps = _predict_bps(model, params, p_exec, float(s_sel))
+            impact_bps_median = _predict_bps(model, params, p_exec_med,
+                                             float(s_med))
     else:
         out["impact_bps_source"] = "unavailable"
         out["evidence_warnings"].append("cost_impact_unavailable")
 
+    p_support = None
+    if impact_samples is not None:
+        arr = np.asarray(impact_samples.get("p", []), dtype=float)
+        arr = arr[np.isfinite(arr) & (arr > 0.0)]
+        if arr.size >= 3:
+            p99 = float(np.percentile(arr, 99))
+            ratio = (float(p_exec) / p99) if p99 > 0.0 else None
+            p_support = {"p50": float(np.percentile(arr, 50)),
+                         "p95": float(np.percentile(arr, 95)),
+                         "p99": p99, "ratio": ratio,
+                         "extrapolated": bool(ratio is not None
+                                              and ratio > 3.0)}
+            if p_support["extrapolated"]:
+                out["evidence_warnings"].append("p_support_extrapolated")
+    out["p_support"] = p_support
+
+    stamp_symmetric = STAMP_BPS / 2.0
+    out["cost_breakdown_bps"] = {
+        "commission": COMMISSION_BPS,
+        "stamp_symmetric": stamp_symmetric,
+        "transfer": TRANSFER_BPS,
+        "spread_buffer": FEE_BPS - (COMMISSION_BPS + stamp_symmetric
+                                    + TRANSFER_BPS),
+        "impact": float(impact_bps),
+    }
+    out["cost_per_side_bps"] = float(FEE_BPS + impact_bps)
+    out["cost_quantile"] = q
+    out["cost_saturated"] = bool(p_exec > 1.0)
+    if out["cost_saturated"]:
+        out["evidence_warnings"].append("cost_p_saturated")
+    out["spread_included"] = False
+    out["limit_lock_excluded"] = False
+    out["evidence_warnings"].append("limit_lock_not_excluded")
+
     cost_by_h = {}
+    cost_by_h_median = {}
     for h in COST_HORIZONS:
         cost_by_h[int(h)] = float(
             (20.0 / float(h)) * aum_ref * turnover_m * 2.0
             * (FEE_BPS + impact_bps) / 1e4)
+        cost_by_h_median[int(h)] = float(
+            (20.0 / float(h)) * aum_ref * turnover_m * 2.0
+            * (FEE_BPS + impact_bps_median) / 1e4)
     out["cost_by_h"] = cost_by_h
+    out["cost_by_h_median"] = cost_by_h_median
     out["plateau_sd"] = (float(aum_ref * float(ex_m.std(ddof=1)))
                          if ex_m.size > 1 else 0.0)
     return out

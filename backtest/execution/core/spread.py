@@ -35,11 +35,18 @@ def _fill_zero_range(high, low):
 
 
 class CorwinSchultz(object):
-    """两日修正版 Corwin-Schultz（按日序列输出，长度同为 n）。"""
+    """两日修正版 Corwin-Schultz（按日序列输出，长度同为 n）。
+
+    ``align``（v3.14.0 P-046 D7）：
+      - ``"same"``（默认）：out[t] 使用 (t, t+1) 两日高低价（原实现，逐位不变）；
+      - ``"lagged"``：out[t] 仅用 (t-1, t)，out[0]=NaN（as-of 语义）。
+    """
 
     name = "corwin_schultz"
 
-    def estimate(self, high, low, close):
+    def estimate(self, high, low, close, align="same"):
+        if align not in ("same", "lagged"):
+            raise ValueError("align 仅支持 'same' | 'lagged'")
         h = np.asarray(high, dtype=float).ravel()
         l = np.asarray(low, dtype=float).ravel()
         n = h.size
@@ -54,6 +61,10 @@ class CorwinSchultz(object):
                  - np.sqrt(gamma / _DEN))
         spread = 2.0 * (np.exp(alpha) - 1.0) / (1.0 + np.exp(alpha))
         spread = np.maximum(spread, 0.0)
+        if align == "lagged":
+            out = np.full(n, np.nan)
+            out[1:] = spread          # out[t] = spread[t-1]（仅用 t-1,t）
+            return out
         out = np.empty(n, dtype=float)
         out[:-1] = spread
         out[-1] = spread[-1]
@@ -69,11 +80,16 @@ class CorwinSchultz(object):
 
 
 class AbdiRanaldo(object):
-    """CHL 乘积型：S^2 = 4 E[(c_t - eta_t)(c_t - eta_{t+1})]。"""
+    """CHL 乘积型：S^2 = 4 E[(c_t - eta_t)(c_t - eta_{t+1})]。
+
+    ``align`` 语义同 CorwinSchultz（same 默认 / lagged 仅用 t-1,t）。
+    """
 
     name = "abdi_ranaldo"
 
-    def estimate(self, high, low, close):
+    def estimate(self, high, low, close, align="same"):
+        if align not in ("same", "lagged"):
+            raise ValueError("align 仅支持 'same' | 'lagged'")
         h = np.asarray(high, dtype=float).ravel()
         l = np.asarray(low, dtype=float).ravel()
         c = np.asarray(close, dtype=float).ravel()
@@ -85,6 +101,10 @@ class AbdiRanaldo(object):
             eta = 0.5 * (np.log(h) + np.log(l))
         prod = (lc[:-1] - eta[:-1]) * (lc[:-1] - eta[1:])
         vals = np.sqrt(np.maximum(4.0 * prod, 0.0))
+        if align == "lagged":
+            out = np.full(n, np.nan)
+            out[1:] = vals
+            return out
         out = np.empty(n, dtype=float)
         out[:-1] = vals
         out[-1] = np.nan
