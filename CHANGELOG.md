@@ -1,5 +1,28 @@
 # 开发日志 (Changelog)
 
+## v3.14.1 — 运行时/内存/真实数据冒烟基线（P-047）(已实施, 2026-12-06)
+
+### 概览
+
+收口 §9.1/§9.4 残余 ③④⑤⑥（① ② 已由 P-046 关闭）：空 IC 摘要可诊断、
+`n_dates<2` 早失败、并行 worker 载荷契约修复 + 内存基准工件、真实数据 E2E probe。
+
+### 变更
+
+- **摘要（D1）**：`summary()` 新增 `ic_status`（`ok`/`insufficient`）；0 有效 IC →
+  `mean_rank_ic=None`，不再产生 `RuntimeWarning`；正常路径数值逐位不变。
+- **护栏（D3）**：`FactorBacktestEngine.__init__` 在 `n_dates<2` 时抛 `ValueError`
+  （消息含实际值与最小 2）；空因子 + `n_dates>=2` 语义不变。
+- **并行（D6）**：`_run_group` 的 `worker_args` 补 `chunk` 首元素，恢复 10 元契约
+  （修复 `run_parallel` 入口 `not enough values to unpack` 缺陷）。
+- **证据脚本**：`scripts/verify_runtime_memory.py`（串行/4-worker 内存 + opt-in 门禁）、
+  `scripts/verify_runtime_real_probe.py`（same_close/next_open + 输入 SHA/耗时/峰值内存）。
+- **版本**：3.14.0 → **3.14.1**（patch），八锚点同步。
+
+### 测试与回归
+
+- T047-1~11：红 9 / 守护 2 → 绿 11；全量回归 **2472 passed / 36 skipped / 0 failed**（894.75 s）。
+
 ## v3.14.0 — execution 容量/成本口径一致性批次（P-046）(已实施, 2026-12-06)
 
 ### 概览

@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.14.1 运行时/内存/真实数据冒烟基线 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T047-1~11（红 9F → 绿 11P）；空 IC 摘要 `ic_status`、`n_dates<2` 护栏、并行 worker 10 元契约修复；详见 [CHANGELOG](CHANGELOG.md) v3.14.1
+> **文档**: [调研](spec/p047-runtime-memory-smoke-baseline/RESEARCH.md) / [设计](spec/p047-runtime-memory-smoke-baseline/DESIGN.md) / [实施](spec/p047-runtime-memory-smoke-baseline/IMPLEMENTATION.md)
+> **版本 / 缓存**: 3.14.1 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: `summary()` 新增 `ic_status`（空 IC → `mean_rank_ic=None`，无 RuntimeWarning）；`n_dates<2` 构造期 `ValueError`；`_run_group` 载荷补 `chunk` 恢复 10 元契约（修复并行入口）；新增内存基准与真实数据 probe 证据脚本。
+
 ### v3.14.0 execution 容量/成本口径一致性批次 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T046-1~17（红 17F → 绿 17P）；成本/容量口径 8 缺陷 + 4 残余收口；默认读数切换（成本 p95、σ 日内同源）与回退开关见 [CHANGELOG](CHANGELOG.md) v3.14.0

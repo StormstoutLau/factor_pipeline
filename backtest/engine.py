@@ -20,7 +20,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -34,6 +34,7 @@ from .factor_metrics import (
     compute_turnover,
     compute_long_short_returns,
     compute_spread,
+    MIN_VALID_PAIRS,
 )
 from .tradability import (apply_tradability_with_diagnostics,
                           TradabilityApplyState)
@@ -52,6 +53,23 @@ DEFAULT_CONFIG = {
     'ic_method': 'rank',    # 'rank' | 'pearson'
     'max_lag': 12,          # IC Decay 最大滞后
 }
+
+
+def _summarize_ic(ic: np.ndarray) -> Tuple[Optional[float], str]:
+    """空/全 NaN IC 的安全摘要（P-047 D1，不触发 RuntimeWarning）。
+
+    Returns:
+        (mean_rank_ic, ic_status)
+        - 有效值 0 个 → (None, "insufficient")
+        - 有效值 1~2 个 → (nanmean, "insufficient")
+        - 有效值 >= MIN_VALID_PAIRS → (nanmean, "ok")
+    """
+    arr = np.asarray(ic, dtype=float)
+    n_valid = int(np.count_nonzero(~np.isnan(arr))) if arr.size else 0
+    if n_valid == 0:
+        return None, "insufficient"
+    mean_ic = float(np.nanmean(arr))      # 非空切片：与旧实现逐位一致
+    return mean_ic, ("ok" if n_valid >= MIN_VALID_PAIRS else "insufficient")
 
 
 class FactorBacktestEngine:
@@ -97,13 +115,24 @@ class FactorBacktestEngine:
             factor_lag_days: 本批仅允许 0；>0 抛 ValueError（延后 P-041）。
 
         Raises:
-            ValueError: 因子数据为空时，或 fwd_returns 形状不匹配、口径冲突时
+            ValueError: 因子数据为空时，或 fwd_returns 形状不匹配、口径冲突时，
+                或 n_dates < 2（前向收益无法构造）
             AlignmentUnavailableError: next_open 但缺少可用 open 面板
             PITViolationError: factor_availability 与 execution_timing 冲突
         """
         self.dl = data_loader
         self.n_dates = data_loader.n_dates
         self.n_stocks = data_loader.n_stocks
+
+        # P-047 D3：fwd 收益需 n_dates-1 >= 1；T=0 会在 _compute_fwd_returns
+        # 触发 "negative dimensions"，T=1 会静默 NaN —— 统一在此早失败。
+        if self.n_dates < 2:
+            raise ValueError(
+                f"FactorBacktestEngine 至少需要 2 个交易日"
+                f"（前向收益需 n_dates-1>=1），实际 n_dates={self.n_dates}；"
+                f"请检查数据加载器日期范围（data_bridge 的 DEFAULT_MIN_DATES "
+                f"仅过滤因子，不过滤价格面板）"
+            )
 
         # 因子名称列表
         self.factor_names = list(data_loader.factor_data.keys())
@@ -738,11 +767,12 @@ class FactorBacktestEngine:
 
     # ── 摘要 ──────────────────────────────────
 
-    def summary(self) -> Dict[str, Dict[str, float]]:
+    def summary(self) -> Dict[str, Dict[str, Any]]:
         """返回因子评估摘要 (仅标量指标)。
 
         Returns:
             {factor_name: {metric: value, ...}, ...}
+            P-047 D1：`mean_rank_ic` 在无有效 IC 时为 None；新增 `ic_status`。
         """
         results = self.run()
         summary = {}
@@ -750,8 +780,8 @@ class FactorBacktestEngine:
 
         for name, metrics in results.items():
             summary[name] = {k: metrics[k] for k in scalar_keys if k in metrics}
-            # 添加 mean IC
-            ic = metrics['rank_ic_series']
-            summary[name]['mean_rank_ic'] = float(np.nanmean(ic))
+            mean_ic, ic_status = _summarize_ic(metrics['rank_ic_series'])
+            summary[name]['mean_rank_ic'] = mean_ic
+            summary[name]['ic_status'] = ic_status
 
         return summary

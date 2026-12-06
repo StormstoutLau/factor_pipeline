@@ -275,10 +275,13 @@ class ParallelFactorRunner:
         n_workers = min(self.n_workers, len(factors))
         chunks = self._split_factors(factors, n_workers)
 
+        # P-047 D6：恢复 10 元契约（P-044 将 factor_names 前置后此处遗漏，
+        # 导致并行入口必抛 "not enough values to unpack"）。
         worker_args = [
-            ({fn: factor_data[fn] for fn in chunk}, price_data, fwd, config,
-             self.tradability_spec, self.open_prices, self.execution_timing,
-             self.factor_availability, self.factor_lag_days)
+            (chunk, {fn: factor_data[fn] for fn in chunk}, price_data, fwd,
+             config, self.tradability_spec, self.open_prices,
+             self.execution_timing, self.factor_availability,
+             self.factor_lag_days)
             for chunk in chunks
         ]
 

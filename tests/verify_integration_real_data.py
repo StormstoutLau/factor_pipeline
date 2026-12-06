@@ -238,9 +238,10 @@ for factor_name in pipeline_input:
         # summary[factor_name] 包含该因子的所有标量指标
         engine_results[factor_name] = summary[factor_name]
         icir = summary[factor_name].get('rank_icir', np.nan)
-        ic_mean = summary[factor_name].get('mean_rank_ic', np.nan)
+        ic_mean = summary[factor_name].get('mean_rank_ic')      # P-047：可能为 None
+        ic_mean_str = 'N/A' if ic_mean is None else f'{ic_mean:.4f}'
         log_success("engine", factor_name,
-                    f"ICIR={icir:.3f}, IC_mean={ic_mean:.4f}, "
+                    f"ICIR={icir:.3f}, IC_mean={ic_mean_str}, "
                     f"dates={len(common_dates)}, stocks={len(common_stocks)}")
 
     except Exception as e:

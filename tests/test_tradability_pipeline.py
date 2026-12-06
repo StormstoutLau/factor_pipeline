@@ -176,7 +176,7 @@ def test_p021_parallel_summary_contract(tmp_path, monkeypatch):
     assert set(out) == {"f1"}
     assert "tradability" not in out["f1"]
     assert set(out["f1"]) <= {"rank_icir", "pearson_icir", "hit_rate",
-                              "spread", "mean_rank_ic"}
+                              "spread", "mean_rank_ic", "ic_status"}
 
     out_none = _run_worker((["f1"], factors, price, None, None, None,
                             None, "auto", None, 0))

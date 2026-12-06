@@ -237,11 +237,15 @@ def compare_results(results_a, results_b):
         b = results_b[name]
         a_icir = a.get('rank_icir', np.nan)
         b_icir = b.get('rank_icir', np.nan)
-        a_ic = a.get('mean_rank_ic', np.nan)
-        b_ic = b.get('mean_rank_ic', np.nan)
+        a_ic = a.get('mean_rank_ic')                            # P-047：可能为 None
+        b_ic = b.get('mean_rank_ic')
+
+        def _missing(v):
+            return v is None or (isinstance(v, float) and np.isnan(v))
 
         icir_diff = abs(a_icir - b_icir) if not (np.isnan(a_icir) or np.isnan(b_icir)) else np.nan
-        ic_diff = abs(a_ic - b_ic) if not (np.isnan(a_ic) or np.isnan(b_ic)) else np.nan
+        ic_diff = (abs(a_ic - b_ic)
+                   if not (_missing(a_ic) or _missing(b_ic)) else np.nan)
 
         if not np.isnan(icir_diff):
             icir_diffs.append(icir_diff)
@@ -250,8 +254,8 @@ def compare_results(results_a, results_b):
 
         a_icir_str = f"{a_icir:.4f}" if not np.isnan(a_icir) else "NaN"
         b_icir_str = f"{b_icir:.4f}" if not np.isnan(b_icir) else "NaN"
-        a_ic_str = f"{a_ic:.6f}" if not np.isnan(a_ic) else "NaN"
-        b_ic_str = f"{b_ic:.6f}" if not np.isnan(b_ic) else "NaN"
+        a_ic_str = f"{a_ic:.6f}" if not _missing(a_ic) else "NaN"
+        b_ic_str = f"{b_ic:.6f}" if not _missing(b_ic) else "NaN"
         d_icir_str = f"{icir_diff:.6f}" if not np.isnan(icir_diff) else "NaN"
         d_ic_str = f"{ic_diff:.8f}" if not np.isnan(ic_diff) else "NaN"
 
