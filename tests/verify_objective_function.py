@@ -345,7 +345,7 @@ def analyze_q2_search_space():
          "条件性变换触发"),
         ("decorrelation_strength", 1.0, "pipelines_v2", True, "MEDIUM",
          "AR 解耦强度"),
-        ("garch_min_obs", 50, "adapters.py", True, "LOW",
+        ("garch_min_obs", 50, "adapters/", True, "LOW",
          "GARCH 最小观测数"),
 
         # ── 遗漏的阈值 ──
@@ -363,9 +363,9 @@ def analyze_q2_search_space():
          "仅过滤噪声，对结果影响极小"),
         ("weight_filter", 0.001, "pipelines_v2", False, "NEGLIGIBLE",
          "仅过滤噪声"),
-        ("MIN_CROSS_SECTIONAL_OBS", 10, "adapters.py", False, "NEGLIGIBLE",
+        ("MIN_CROSS_SECTIONAL_OBS", 10, "adapters/", False, "NEGLIGIBLE",
          "回退方案常量"),
-        ("ROLLING_WINDOW", 20, "adapters.py", False, "NEGLIGIBLE",
+        ("ROLLING_WINDOW", 20, "adapters/", False, "NEGLIGIBLE",
          "回退方案常量"),
     ]
 

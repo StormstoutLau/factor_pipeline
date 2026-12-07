@@ -1,5 +1,24 @@
 # 开发日志 (Changelog)
 
+## v3.15.0 — 工程基线收口：CI 静态检查 / adapters 拆分（P-042b）(已实施, 2026-12-07)
+
+### 概览
+
+为 CI 增加低噪声 ruff 与渐进式 mypy 门禁，修复其暴露的未定义名/类型注释缺陷；把 1546 行的 `adapters.py` 拆为 `adapters/` 包并保持全部导入契约。零新增运行时依赖，默认数值路径零变更。
+
+### 变更
+
+- **CI（D1-D3）**：新增 `lint` job；`ruff==0.17.6`（`E9,F63,F7,F82`）、`mypy==2.4.1`（`modules/` + `backtest/`，`follow_imports=silent`）；工具不进 `requirements.lock`。
+- **缺陷（D2）**：`loaders.py` L183 非法类型注释；10 处 F821（含 `error_handling.py` 的 `np` 缺失与 `FactorNeutralizer.py` 的 `del y_clean` 后使用）。
+- **包化（D4）**：`adapters.py` → `adapters/{__init__,base,_imports,imputer,processing,neutralizer,garch,orthogonalizer}.py`；6 公共类 + 4 私有属性 + 3 私有常量由包级再导出。
+- **mypy 基线**：`MYPY_BASELINE.md` 登记 6 条白名单（TD-TYPE-01~06，共 338 条已知错误）。
+- **版本**：3.14.2 → **3.15.0**（minor），八锚点同步。
+
+### 可见变化
+
+- 类的 `__module__` 变为 `factor_pipeline.adapters.<type>`；`from factor_pipeline.adapters import X` 不变。
+- 不承诺跨版本 pickle 兼容（仓内无持久化 Adapter 工件）。
+
 ## v3.14.2 — 工程基线收口：types 更名 / 死配置 / 降级清单（P-042a）(已实施, 2026-12-06)
 
 ### 概览

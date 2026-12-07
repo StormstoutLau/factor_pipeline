@@ -769,9 +769,9 @@ class FactorNeutralizer:
                 valid_dates.append(date)
                 
                 # 及时清理临时变量
-                del X_clean, y_clean, residuals
                 if not NUMBA_AVAILABLE or len(y_clean) <= 50:
                     del X_pinv, beta
+                del X_clean, y_clean, residuals
                 
             except Exception as e:
                 self.logger.error(f"日期 {date} 向量化回归失败: {e}")

@@ -16,10 +16,13 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, Optional, Tuple
 
 import numpy as np
 import pandas as pd
+
+if TYPE_CHECKING:  # pragma: no cover - 仅类型检查
+    from Factor_Trading_v3_0.core.data_v3 import DataLoaderV3
 
 logger = logging.getLogger(__name__)
 

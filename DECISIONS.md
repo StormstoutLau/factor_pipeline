@@ -60,7 +60,8 @@
 | ADR-057 | 规格曲线 v2 与联合推断 — null-imposed bootstrap | v3.7.0, 2026-11-18 |
 | ADR-058 | 效应量/CI 与 G2 证据评估 — NW/bootstrap + downgrade | v3.7.0, 2026-11-18 |
 | ADR-059 | 仓根 types.py 更名 domain_types.py（消除 stdlib 遮蔽） | v3.14.2, 2026-12-06 |
-| ADR-060 起 | 未占用 | — |
+| ADR-060 | adapters 包化与 CI 静态门禁 | v3.15.0, 2026-12-07 |
+| ADR-061 起 | 未占用 | — |
 
 ### 勘误表
 
@@ -3891,6 +3892,25 @@ holdout 此前只有 warning，无法阻止同一窗口被反复"研究"，样�
   - 数值：零运行时数值变化（纯符号级）。
 - **替代方案**: `types_.py`（命名不规范，否决）；保留 `types.py` + `sys.modules` 预载守卫（治标不治本，`-S` 仍可触发，否决）。
 - **回滚**: `git revert` 本批提交；无数据/缓存迁移。
+
+---
+
+## ADR-060: adapters 包化与 CI 静态门禁 (v3.15.0)
+
+- **状态**: 已采纳（v3.15.0, 2026-12-07）
+- **背景**: `adapters.py` 单文件 1546 行，混合 5 个步骤适配器与 2 个导入工具，定位与评审成本高；CI 仅有测试 job，无静态检查，`loaders.py` 一处非法类型注释与全仓 10 处未定义名（F821）长期未被发现。
+- **决策**:
+  1. `adapters.py` → 同路径包 `adapters/`（`base` / `_imports` / `imputer` / `processing` / `neutralizer` / `garch` / `orthogonalizer` + `__init__`），**同一次提交删除原文件**，禁止文件/包两态共存；
+  2. 包级再导出 13 名（6 公共类 + 4 私有运行属性 + 3 私有常量），`factor_pipeline.adapters.X` 导入路径与 `__all__` 公共面不变；`pipeline.py` / `pipelines_v2.py` / `__init__.py` / `demo.py` 零改动；logger 名固定 `factor_pipeline.adapters`；
+  3. CI 新增独立 `lint` job：`ruff==0.17.6` 仅阻塞集 `E9,F63,F7,F82`；`mypy==2.4.1` 仅检查 `modules/` + `backtest/`、`follow_imports=silent`、从父目录带显式 `--config-file` 执行；工具版本用 workflow env pin，**不进 `requirements.lock`**，不触碰 `test` job 安装链；
+  4. mypy 遗留错误按 per-module 白名单冻结（≤6 条，TD-TYPE-01~06，合计 338 条），台账见 [MYPY_BASELINE.md](spec/p042b-engineering-baseline-ci-adapters/MYPY_BASELINE.md)；禁止无 TD 编号白名单；
+  5. 版本 `3.14.2` → `3.15.0`（minor）。
+- **影响**:
+  - 正面：单文件行数 1546 → 各子模块 ≤500；新增门禁可拦截语法/未定义名类缺陷；`adapters` 相关 traceback 定位到具体步骤文件；
+  - 代价：类的 `__module__` 变为 `factor_pipeline.adapters.<类型>`，不承诺跨版本 pickle 兼容（仓内无持久化 Adapter 工件）；mypy 白名单掩盖 338 条既有类型错误，需按台账逐步移除；
+  - 数值：零运行时数值变化（方法体逐字保留）；零新增运行时依赖。
+- **替代方案**: 改名为 `adapters_impl/` 并改 ~50 处调用点（回归面大，否决）；`ruff` 采用 `E4,E7,E9,F` 宽集（926 条，无法本批转绿，否决）；工具写入 `requirements.in`/dev extras（前者污染 lock 语义，后者 CI `--no-deps` 安装链不生效，否决）；mypy 全仓 strict 或缩到极小范围（前者不可控、后者形式主义，否决）。
+- **回滚**: 单次 `git revert` 恢复 `adapters.py`；删除 `[tool.ruff]`/`[tool.mypy]` 与 `lint` job 即回到无门禁状态；版本号回退需同步八锚点。
 
 ---
 

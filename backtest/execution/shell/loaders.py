@@ -180,7 +180,8 @@ class MinuteLoader(object):
             raise CalibrationUnavailable("分钟数据缺失: %s" % ym)
 
         rows = []          # type: list
-        acc = {}           # type: Dict[int, list]  code -> [rsum, r2sum, n]
+        # code -> [rsum, r2sum, n]
+        acc = {}           # type: Dict[int, list]
         for path in files:
             date = path.stem[:10]
             table = feather.read_table(path)

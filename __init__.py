@@ -55,7 +55,7 @@ except ImportError as _e:
     _V2_AVAILABLE = False
     logger.debug(f"v2 模块不可用: {_e}")
 
-__version__ = "3.14.2"
+__version__ = "3.15.0"
 
 __all__ = [
     # 类型系统

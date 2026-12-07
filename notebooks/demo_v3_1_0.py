@@ -398,6 +398,8 @@ def cell_7_ortho_diagnostics(data, show_plot=False):
 
 
 def _plot_W_heatmap(ax, W, factor_data):
+    import matplotlib.pyplot as plt
+
     if W is None:
         ax.text(0.5, 0.5, 'W matrix not available', ha='center', va='center',
                 transform=ax.transAxes)

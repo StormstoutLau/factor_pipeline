@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "factor-pipeline"
-version = "3.14.2"
+version = "3.15.0"
 description = "因子处理统一流水线 (Factor Processing Pipeline) — 5 个处理模块内化 (Fingerprint/Decoupler/AdaptiveWinsor/Imputer/Neutralizer) + 指纹分类 + 回测引擎"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -80,3 +80,60 @@ filterwarnings = [
     "ignore::DeprecationWarning:pkg_resources.*",
     "ignore::DeprecationWarning:jieba.*",
 ]
+
+# P-042b: CI 静态门禁（阻塞集窄口径，扩张留 P-042c）
+[tool.ruff]
+target-version = "py39"
+extend-exclude = ["out"]
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]
+
+# P-042b: 渐进式 mypy（modules + backtest），白名单按 TD 登记
+[tool.mypy]
+python_version = "3.9"
+explicit_package_bases = true
+ignore_missing_imports = true
+follow_imports = "silent"
+warn_unused_configs = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = ["factor_pipeline.modules.factor_imputer.*"]
+ignore_errors = true
+# TD-TYPE-01：基线 135（mypy 2.4.1，2026-12-07）；错误清零后移除
+
+[[tool.mypy.overrides]]
+module = ["factor_pipeline.modules.factor_adaptive_winsor.*"]
+ignore_errors = true
+# TD-TYPE-02：基线 51（mypy 2.4.1，2026-12-07）；错误清零后移除
+
+[[tool.mypy.overrides]]
+module = ["factor_pipeline.backtest.*"]
+ignore_errors = true
+# TD-TYPE-03：基线 77（mypy 2.4.1，2026-12-07）；错误清零后移除
+
+[[tool.mypy.overrides]]
+module = [
+    "factor_pipeline.modules.factor_neutralizer.*",
+    "factor_pipeline.modules.factor_orthogonalizer.*",
+]
+ignore_errors = true
+# TD-TYPE-04：基线 38 = neutralizer 19 + orthogonalizer 19（mypy 2.4.1，2026-12-07）；错误清零后移除
+
+[[tool.mypy.overrides]]
+module = [
+    "factor_pipeline.modules.factor_fingerprint.*",
+    "factor_pipeline.modules.factor_decoupler.*",
+]
+ignore_errors = true
+# TD-TYPE-05：基线 28 = fingerprint 18 + decoupler 10（mypy 2.4.1，2026-12-07）；错误清零后移除
+
+[[tool.mypy.overrides]]
+module = [
+    "factor_pipeline.modules.endogeneity_check.*",
+    "factor_pipeline.modules.factor_health.*",
+    "factor_pipeline.modules.statistical_classifier.*",
+]
+ignore_errors = true
+# TD-TYPE-06：基线 9 = endogeneity_check 5 + factor_health 3 + statistical_classifier 1（mypy 2.4.1，2026-12-07）；错误清零后移除

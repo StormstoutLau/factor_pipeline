@@ -36,6 +36,9 @@ on:
 
 env:
   UV_VERSION: "0.11.14"
+  # P-042b: lint 工具版本 pin（不进 requirements.lock，仅 lint job 安装）
+  RUFF_VERSION: "0.17.6"
+  MYPY_VERSION: "2.4.1"
   FACTOR_DB_REF: ${{ vars.FACTOR_DB_REF || 'ec83f1bd420a392d341e32f68b47bfed0e6f5361' }}
   FACTOR_TRADING_REF: ${{ vars.FACTOR_TRADING_REF || '916825ab9d45222dad8e65a2fb7077432b0c3f64' }}
 
@@ -148,6 +151,35 @@ jobs:
             factor_pipeline/.pytest_cache/
             factor_pipeline/**/test-results.xml
           retention-days: 7
+
+  # P-042b: 静态门禁 job（不 checkout 外部仓、不进矩阵、仅装两个工具）
+  lint:
+    name: Lint (ruff + mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout factor_pipeline
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install pinned linters
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install "ruff==${RUFF_VERSION}" "mypy==${MYPY_VERSION}"
+
+      - name: Ruff
+        run: ruff check .
+
+      - name: Mypy
+        run: |
+          set -euo pipefail
+          cd "$(dirname "$GITHUB_WORKSPACE")"
+          python -m mypy --config-file factor_pipeline/pyproject.toml \
+            factor_pipeline/modules factor_pipeline/backtest
 
   # lock 新鲜度检查: requirements.in 变更后必须重新 compile 并提交 lock
   lock-check:

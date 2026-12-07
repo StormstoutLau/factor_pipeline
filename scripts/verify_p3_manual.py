@@ -5,7 +5,7 @@
   1. NeutralizerAdapter REQUIRED 缺失抛 AdapterImportError
   2. NeutralizerAdapter 正常构造 (factor_neutralizer 已 pip install)
   3. GarchWhiteningAdapter 使用模块级 _arch_model, _get_arch_model_class 已删除
-  4. adapters.py 死代码清理 (sm is None / neutralizer_class is None / 'external' 标记)
+  4. adapters/ 死代码清理 (sm is None / neutralizer_class is None / 'external' 标记)
 """
 from __future__ import annotations
 
@@ -59,10 +59,12 @@ print(f"  is_fallback_mode = {adapter_g.is_fallback_mode}")
 assert not hasattr(adapter_g, '_get_arch_model_class'), "_get_arch_model_class 方法应已删除"
 print("  PASS: _get_arch_model_class 已删除, 使用模块级 _arch_model")
 
-# ── 校验 4: adapters.py 死代码清理 ─────────────────────────────────
-print("\n[4] adapters.py 死代码清理检查")
-src_path = Path(__file__).resolve().parent.parent / "adapters.py"
-src = src_path.read_text(encoding='utf-8')
+# ── 校验 4: adapters 包死代码清理 ─────────────────────────────────
+print("\n[4] adapters/ 死代码清理检查")
+pkg_dir = Path(__file__).resolve().parent.parent / "adapters"
+src = "\n".join(
+    p.read_text(encoding='utf-8') for p in sorted(pkg_dir.glob("*.py"))
+)
 
 # sm is None 死代码 (statsmodels 是 REQUIRED)
 sm_dead = re.findall(r'if sm is None:', src)

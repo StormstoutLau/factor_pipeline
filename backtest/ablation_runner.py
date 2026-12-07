@@ -1001,7 +1001,7 @@ class AblationRunner:
                 **extra_kwargs))
 
         # ortho 关闭: M3 修正 — OrthogonalizerAdapter 读 OrthogonalizationConfig.enabled,
-        # 不走 module_enabled['orthogonalizer'] (adapters.py:796, ADR-020).
+        # 不走 module_enabled['orthogonalizer'] (adapters/orthogonalizer.py, ADR-020).
         # 通过 ortho_enabled=False 在 run_single/_run_pipeline 中关闭正交化.
         # v3.4.9: base 未启用正交化时该臂与 B3 同口径 → trivial.
         ortho_config = AblationConfig(

@@ -2,12 +2,17 @@
 错误处理增强模块
 """
 
+import json
 import os
 import sys
 import traceback
 from typing import Optional, Dict, Any, Callable
 from functools import wraps
 from enum import Enum
+
+import numpy as np
+import pandas as pd
+
 from .logger_config import get_logger
 
 class ErrorSeverity(Enum):
@@ -365,7 +370,3 @@ def handle_critical_error(error: Exception, context: Optional[Dict[str, Any]] = 
         sys.exit(1)
     else:
         logger.critical("处理错误，程序继续执行")
-
-# 导入pandas用于验证函数
-import pandas as pd
-import json

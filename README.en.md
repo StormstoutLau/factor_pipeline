@@ -854,7 +854,7 @@ factor_pipeline/
 ├── __init__.py                 # Package entry
 ├── config.py                   # v1.0 config management (StepType, PipelineConfig)
 ├── config_v2.py                # v2.0 Pydantic config management (PipelineV2ConfigUnified)
-├── adapters.py                 # Unified adapter layer
+├── adapters/                   # Unified adapter layer (base/imputer/processing/neutralizer/garch/orthogonalizer)
 │   ├── PipelineStep            # Abstract base class
 │   ├── ImputerAdapter          # Imputation adapter (REQUIRED)
 │   ├── ProcessingAdapter       # Processing adapter (outlier/transform/standardize, REQUIRED)

@@ -23,9 +23,12 @@ API 设计:
     p_adj: List[float] — 校正后 p 值 (与输入顺序一致)
     is_significant: List[bool] — 是否显著
 """
-from typing import List, Tuple
+from typing import TYPE_CHECKING, List, Tuple
 import logging
 import numpy as np
+
+if TYPE_CHECKING:  # pragma: no cover - 仅注解使用
+    import pandas as pd
 
 logger = logging.getLogger(__name__)
 

@@ -57,7 +57,7 @@ class TestE2ECausalProperty:
     def test_ffill_ts_path_causal(self, e2e_panel):
         """strategy='ffill_ts' 生产路径: 截断未来, t=4 的 S1 填充应不变.
 
-        ffill_ts 是当前生产路径 (adapters.py L236-240).
+        ffill_ts 是当前生产路径 (adapters/imputer.py).
         """
         df_full = e2e_panel
         df_trunc = e2e_panel.iloc[:6].copy()  # 截断到 t=5
@@ -160,7 +160,7 @@ class TestE2ESourceScan:
     """
 
     def test_adapters_no_bfill_in_imputer_adapter(self):
-        """adapters.py ImputerAdapter._transform_ffill_ts 不应使用 bfill."""
+        """adapters/imputer.py ImputerAdapter._transform_ffill_ts 不应使用 bfill."""
         import inspect
         from factor_pipeline.adapters import ImputerAdapter
 

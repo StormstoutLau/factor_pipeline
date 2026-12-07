@@ -47,7 +47,7 @@
 │  - StatisticalClassifier (VR + DF τ, 零 for 循环)              │
 │  - SemanticStatisticalFusion (语义 + 统计融合)                  │
 ├─────────────────────────────────────────────────────────────────┤
-│  Layer 1: Processing Steps (adapters.py + modules/)             │
+│  Layer 1: Processing Steps (adapters/ + modules/)               │
 │  - ImputerAdapter (ffill_ts 因果路径, 默认 lookahead_safe=True) │
 │  - ProcessingAdapter (SmartOutlier / AdaptiveTransformer / Std) │
 │  - NeutralizerAdapter (行业 + 风格中性化)                       │
@@ -69,7 +69,7 @@
 |------|------|------------|-----|
 | [pipeline.py](../pipeline.py) | 顺序校验 + 步骤执行 + 状态追踪 | `PipelineOrderValidator` (委托给 `PipelineDAG`) | — |
 | [pipelines_v2.py](../pipelines_v2.py) | 统一横截面秩管线 (ADR-042) + 指纹只读诊断 + 规格日志 | `StaticFactorPipeline`, `DynamicFactorPipeline` (dynamic_ab), `MixedFactorPipeline` (直调), `FactorProcessingPipelineV2`, `FactorRoutingRecord`, `_ks_migration_significance` | ADR-042 (统一路由), ADR-002a (BH-FDR) |
-| [adapters.py](../adapters.py) | 5 个 Adapter 封装外部模块为 `PipelineStep` | `ImputerAdapter`, `ProcessingAdapter`, `NeutralizerAdapter`, `GarchWhiteningAdapter`, `OrthogonalizerAdapter` | ADR-015, ADR-018 |
+| [adapters/](../adapters/) | 5 个 Adapter 封装外部模块为 `PipelineStep` | `ImputerAdapter`, `ProcessingAdapter`, `NeutralizerAdapter`, `GarchWhiteningAdapter`, `OrthogonalizerAdapter` | ADR-015, ADR-018, ADR-060 |
 | [dag.py](../dag.py) | DAG 拓扑验证 (networkx.DiGraph) | `PipelineDAG` | — |
 | [config.py](../config.py) / [config_v2.py](../config_v2.py) | 配置管理 (dataclass / pydantic) | `StepType` (5 步骤枚举), `PipelineConfig`, `PipelineV2Config` | ADR-010 |
 | [cache.py](../cache.py) | 管线级缓存 | `PipelineCache` | — |
@@ -255,7 +255,7 @@
 
 ```
 pipelines_v2.py
-  ├── adapters.py (ImputerAdapter / ProcessingAdapter / NeutralizerAdapter / OrthogonalizerAdapter)
+  ├── adapters/ (ImputerAdapter / ProcessingAdapter / NeutralizerAdapter / OrthogonalizerAdapter)
   │     ├── modules/factor_imputer/ (ImputerAdapter 委托)
   │     ├── modules/factor_adaptive_winsor/ (ProcessingAdapter 委托)
   │     ├── modules/factor_neutralizer/ (NeutralizerAdapter 委托)
@@ -279,7 +279,7 @@ pipelines_v2.py
 
 ### §6.1 PipelineStep 抽象基类
 
-所有 Adapter 必须实现 `PipelineStep` 接口 (adapters.py):
+所有 Adapter 必须实现 `PipelineStep` 接口 (adapters/base.py):
 
 ```python
 class PipelineStep(ABC):

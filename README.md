@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.15.0 工程基线收口：CI 静态检查 / adapters 拆分 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T042b-1~17（红 14F → 绿 17P）；CI 新增 ruff/mypy lint job，`adapters.py` 拆为 `adapters/` 包；详见 [CHANGELOG](CHANGELOG.md) v3.15.0
+> **文档**: [调研](spec/p042b-engineering-baseline-ci-adapters/RESEARCH.md) / [设计](spec/p042b-engineering-baseline-ci-adapters/DESIGN.md) / [实施](spec/p042b-engineering-baseline-ci-adapters/IMPLEMENTATION.md)
+> **版本 / 缓存**: 3.15.0 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: `ruff`（`E9,F63,F7,F82`）与 `mypy`（`modules/` + `backtest/`，`follow_imports=silent`）进入 CI；`adapters.py` → `adapters/` 包（6 公共类 + 私有再导出），`factor_pipeline.adapters.X` 导入路径不变；修复 10 处未定义名与 1 处非法类型注释。
+
 ### v3.14.2 工程基线收口：types 更名 / 死配置 / 降级清单 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T042a-1~11（红 11F → 绿 11P）；仓根 `types.py` → `domain_types.py`（消除 stdlib 遮蔽）、删除 `BacktestConfig` 三死配置与 `volume_data` 死参数、降级/过时 manual 清单落档；详见 [CHANGELOG](CHANGELOG.md) v3.14.2
@@ -1234,7 +1242,7 @@ factor_pipeline/
 ├── __init__.py                 # 包入口
 ├── config.py                   # v1.0 配置管理 (StepType, PipelineConfig)
 ├── config_v2.py                # v2.0 Pydantic 配置管理 (PipelineV2ConfigUnified)
-├── adapters.py                 # 统一适配器层
+├── adapters/                   # 统一适配器层 (base/imputer/processing/neutralizer/garch/orthogonalizer)
 │   ├── PipelineStep            # 抽象基类
 │   ├── ImputerAdapter          # 插补适配器 (REQUIRED)
 │   ├── ProcessingAdapter       # 处理适配器 (去极值/变换/标准化, REQUIRED)
