@@ -3,7 +3,7 @@
 ---
 id: p043-little-input-contract-CHECKLIST
 type: design
-version: 1.1
+version: 1.2
 status: verified
 date: 2026-12-05
 depends: [p043-little-input-contract-IMPLEMENTATION, p043-little-input-contract-DESIGN]
@@ -12,7 +12,7 @@ upstream: null
 
 > **Feature**: `MissingTypeDiagnoser._little_mcar_test` 增加 `N>80` 工程护栏（五键不可检验契约 + `RuntimeWarning`）；三处 docstring 契约修正为「列=变量（因子宽表）」；S1 `not_testable → MAR/0.3` 链路披露；`N≤80` 与 J2 标定零变更；版本 3.13.2。
 > **创建日期**: 2026-12-05
-> **状态**: **in-review**（Step 7 立项 **39 项** → Step 8 异构一致性复核 **PASS_WITH_FIXES**（0×P1/0×P2/3×P3 就地修复，见 §1.6；C-1~C-6 全过 6/39；G-2/G-3 回填 DESIGN v1.2）；**Step 9 实施完成**：T043 红 5F/4P → 绿 9 passed（1.06 s），定向 60 passed，J2 逐位不变，全量 **2429/36/0**（988.72 s）；**Step 10 ADD 审计完成**：4/4，**0×P3**（红日志实证），39/39，验收**通过**）
+> **状态**: **verified**（v1.2，2026-12-07：状态词由 in-review 对齐 YAML `status: verified` 与 PROGRESS `done`；Step 7 立项 **39 项** → Step 8 异构一致性复核 **PASS_WITH_FIXES**（0×P1/0×P2/3×P3 就地修复，见 §1.6；C-1~C-6 全过 6/39；G-2/G-3 回填 DESIGN v1.2）；**Step 9 实施完成**：T043 红 5F/4P → 绿 9 passed（1.06 s），定向 60 passed，J2 逐位不变，全量 **2429/36/0**（988.72 s）；**Step 10 ADD 审计完成**：4/4，**0×P3**（红日志实证），39/39，验收**通过**）
 > **Spec 步骤**: Step 7-8, 10
 > **档位**: **T1** ｜ **包版本**: 3.13.1 → **3.13.2**（patch）｜ **新依赖**: 0
 > **基线**: P-041 收口后全量 **2420 passed / 36 skipped / 0 failed**（999.87 s）｜ 本批预期 **2429**（+9）

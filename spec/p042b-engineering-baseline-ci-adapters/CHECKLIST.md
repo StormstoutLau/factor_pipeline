@@ -4,7 +4,7 @@
 
 id: p042b-engineering-baseline-ci-adapters-CHECKLIST
 type: design
-version: 1.3
+version: 1.4
 status: final
 date: 2026-12-07
 depends: [p042b-engineering-baseline-ci-adapters-IMPLEMENTATION, p042b-engineering-baseline-ci-adapters-DESIGN]
@@ -13,7 +13,7 @@ upstream: null
 
 > **Feature**: P-042 ① `ruff` + `mypy` 进 CI 且绿；④ `adapters.py`（1546 行）拆为同路径包 `adapters/`；版本 3.15.0。
 > **创建日期**: 2026-12-07
-> **状态**: **final**（v1.3，2026-12-07：Step 10 ADD 审计 **PASS_WITH_FIXES**（A-1 5/5 档位 A；0×P1/0×P2/3×P3 就地修复/披露，记录 §15）；十步闭环，V-91 有条件项挂 F-6）
+> **状态**: **final**（v1.4，2026-12-07：Step 10 ADD 审计 **PASS_WITH_FIXES**（A-1 5/5 档位 A；0×P1/0×P2/3×P3 就地修复/披露，记录 §15）；十步闭环，V-91 有条件项挂 F-6；v1.4 收口 §11 F-4——PROGRESS P-042 父行 / P-034 / P2·P3 视图已对齐）
 > **Spec 步骤**: Step 7-8, 9, 10
 > **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md)（v1.2 verified）
 > **基于设计**: [DESIGN.md](./DESIGN.md)（v1.4 verified）
@@ -291,7 +291,7 @@ upstream: null
 | F-1 | ruff 规则扩张（`F401`/`F541`/`E722` 等分批转绿） | 本批验收通过后立项 P-042c | 待办 |
 | F-2 | mypy 白名单收敛（微件 338 条 → 0，按 TD-TYPE-01~06 逐条） | 独立批次 | 待办 |
 | F-3 | 3.9 支持下限与 CI 矩阵一致性重审（mypy 2.4.1 已不支持 3.9 目标；见 MYPY_BASELINE §4） | 下次版本规划 | 待办 |
-| F-4 | 更新 PROGRESS.md / 开发日志 | Step 9-10 | 待办 |
+| F-4 | 更新 PROGRESS.md / 开发日志 | Step 9-10 | 已完成（2026-12-07：P-042 父行 / P-034 / P2·P3 视图收口） |
 | F-5 | `CODE_WIKI.md` / `README` 旧引用清理（历史快照，不追改；新引用已改 `adapters/`） | 下次文档批 | 待办 |
 | F-6 | 全量回归时长复测（V-91；本机负载致 1965 s vs ~980 s 目标） | 环境空闲时 | 待办 |
 
