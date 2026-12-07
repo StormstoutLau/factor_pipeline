@@ -92,7 +92,7 @@ class TestHardcodedPathsConfigurable(unittest.TestCase):
             "data_bridge 应提供 _ensure_dataloader 方法 (lazy import 机制)"
         )
 
-        print(f"[PASS] data_bridge lazy import DataLoaderV3 (P1.2 + TD-1.4, ADR-016)")
+        print("[PASS] data_bridge lazy import DataLoaderV3 (P1.2 + TD-1.4, ADR-016)")
 
     # ==================================================================
     # 测试 3: data_bridge 环境变量覆盖 (子进程)
@@ -176,7 +176,7 @@ print('from Factor_DB.query.price_query import PriceQuery' in src)
             "health_bridge 应通过直接导入提供 FactorHealthMonitor"
         )
 
-        print(f"[PASS] health_bridge 使用直接导入 (P1.2)")
+        print("[PASS] health_bridge 使用直接导入 (P1.2)")
 
     # ==================================================================
     # 测试 6: 无残留硬编码 (源码检查)

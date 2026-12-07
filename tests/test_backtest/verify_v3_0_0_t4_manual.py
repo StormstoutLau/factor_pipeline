@@ -126,7 +126,7 @@ for c in details['per_column']:
     assert 'p_value_adjusted' not in c
 print(f"  alpha_corrected={details['alpha_corrected']:.4f} ✓")
 print(f"  bonferroni_correction={details['bonferroni_correction']} ✓")
-print(f"  BH 字段未污染 Bonferroni 路径 ✓")
+print("  BH 字段未污染 Bonferroni 路径 ✓")
 
 
 # ── 校验 4: None 路径无校正 ───────────────────────────────────
@@ -142,7 +142,7 @@ assert 'bonferroni_correction' not in details
 for c in details['per_column']:
     assert 'p_value_adjusted' not in c
 print(f"  is_sig={is_sig} (min_p=0.01 < alpha=0.05) ✓")
-print(f"  correction_method='none' ✓")
+print("  correction_method='none' ✓")
 
 
 # ── 校验 5: 三路径字段隔离 ────────────────────────────────────
@@ -215,7 +215,7 @@ assert bh_sig_count == 3, f"BH 期望 3 个显著, 实际 {bh_sig_count}"
 assert bh_sig_count >= bonf_sig_count
 print(f"  Bonferroni: {bonf_sig_count} 个显著 ✓")
 print(f"  BH: {bh_sig_count} 个显著 ✓")
-print(f"  BH 检测数 >= Bonferroni ✓")
+print("  BH 检测数 >= Bonferroni ✓")
 
 
 # ── 校验 8: 参数校验 ──────────────────────────────────────────
@@ -239,7 +239,7 @@ for valid_method in ['benjamini_hochberg', 'bonferroni', 'none']:
     _ks_migration_significance(
         hist, recent, alpha=0.05, correction_method=valid_method
     )
-print(f"  合法值 'benjamini_hochberg'/'bonferroni'/'none': 不抛异常 ✓")
+print("  合法值 'benjamini_hochberg'/'bonferroni'/'none': 不抛异常 ✓")
 
 
 print("\n" + "=" * 70)

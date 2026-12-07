@@ -35,7 +35,7 @@ def test_decay_detection():
     assert verdict['needs_research'], "衰减 > 20% 应触发"
     assert verdict['decay_ratio'] < 0.8, f"decay_ratio 应 < 0.8, 得到 {verdict['decay_ratio']}"
 
-    print(f"\n  [校验 1] 衰减检测")
+    print("\n  [校验 1] 衰减检测")
     print(f"    best_score: {verdict['best_score']:.4f}")
     print(f"    ewma_score: {verdict['ewma_score']:.4f}")
     print(f"    decay_ratio: {verdict['decay_ratio']:.4f}")
@@ -64,7 +64,7 @@ def test_ewma_manual_computation():
 
     ewma_actual = monitor._compute_ewma()
 
-    print(f"\n  [校验 2] EWMA 计算")
+    print("\n  [校验 2] EWMA 计算")
     print(f"    scores = {scores}")
     print(f"    alpha = {alpha:.6f}")
     print(f"    EWMA (实际) = {ewma_actual:.10f}")
@@ -90,8 +90,8 @@ def test_decay_threshold_boundary():
         verdict = monitor.update(0.0375)
 
     # 25% < 30% 阈值, 不触发
-    print(f"\n  [校验 3] decay_threshold 边界")
-    print(f"    decay_threshold = 0.3 (允许 30%)")
+    print("\n  [校验 3] decay_threshold 边界")
+    print("    decay_threshold = 0.3 (允许 30%)")
     print(f"    decay_ratio = {verdict['decay_ratio']:.4f}")
     print(f"    needs_research = {verdict['needs_research']}")
     assert not verdict['needs_research'], "25% < 30%, 不应触发"
@@ -122,7 +122,7 @@ def test_reset_behavior():
         verdict = monitor.update(0.06)  # 等于新 best_score
     assert not verdict['needs_research'], "reset 后无衰减不应触发"
 
-    print(f"\n  [校验 4] reset 行为")
+    print("\n  [校验 4] reset 行为")
     print(f"    reset 后 best_score = {monitor.best_score}")
     print(f"    reset 后 best_params = {monitor.best_params}")
     print(f"    history = {monitor.score_history}")
@@ -146,7 +146,7 @@ def test_min_observations_protection():
     assert 'reason' in verdict, "应提供 reason"
     assert '观测数不足' in verdict['reason']
 
-    print(f"\n  [校验 5] min_observations 保护")
+    print("\n  [校验 5] min_observations 保护")
     print(f"    n_observations = {verdict['n_observations']}")
     print(f"    reason = {verdict['reason']}")
     print("  ✓ 校验 5 通过")
@@ -169,7 +169,7 @@ def test_get_history_returns_copy():
     assert len(monitor.score_history) == 2, "内部 history 不应被修改"
     assert len(history) == 3, "副本应反映修改"
 
-    print(f"\n  [校验 6] get_history 副本")
+    print("\n  [校验 6] get_history 副本")
     print(f"    副本 (修改后) = {history}")
     print(f"    内部 = {monitor.score_history}")
     print("  ✓ 校验 6 通过")

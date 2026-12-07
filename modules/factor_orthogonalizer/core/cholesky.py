@@ -39,6 +39,6 @@ class CholeskyOrthogonalizer(BaseOrthogonalizer):
                 "考虑用 SymmetricOrthogonalizer (特征值截断) 或 RidgeOrthogonalizer"
             )
         # W = L^(-T), 即 solve(L^T, I)
-        I = np.eye(F.shape[1])
-        W = solve_triangular(L.T, I, lower=False)
+        identity = np.eye(F.shape[1])
+        W = solve_triangular(L.T, identity, lower=False)
         return W

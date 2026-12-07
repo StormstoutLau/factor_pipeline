@@ -1,5 +1,28 @@
 # 开发日志 (Changelog)
 
+## v3.16.0 — 静态门禁收紧：Python 下限 3.10 / ruff 扩张 / mypy 收敛（P-042c）(已实施, 2026-12-07)
+
+### 概览
+
+将 Python 声明下限与 CI/tox 实测对齐到 3.10，扩张 ruff 阻塞集并清空两个 mypy 白名单（TD-TYPE-04/06）。代码改动均为注解、断言、f-string 清理与局部命名，默认数值路径零变更，零新增运行时依赖。
+
+### 公开 API 变更（不兼容，minor 版本需留意）
+
+- **Python 版本**：`requires-python` 由 `>=3.9` 提升至 `>=3.10`；3.9 解释器安装时被拒绝。
+
+### 变更
+
+- **Python 下限（D1）**：`pyproject.toml` 的 `requires-python`、classifier、ruff `target-version = "py310"`、mypy `python_version = "3.10"` 四处统一；CI 矩阵（3.10-3.12）与 tox envlist 不变。
+- **ruff（D2）**：阻塞集 `E9,F63,F7,F82` → 追加 `F541,E741`；F541 自动修复 303 处（无占位符 f-string），E741 手工重命名 12 处（`l`/`I` → `lo`/`lag_i`/`identity`/`line`）。
+- **mypy（D3）**：删除 TD-TYPE-04（neutralizer + orthogonalizer）与 TD-TYPE-06（endogeneity_check + factor_health + statistical_classifier）白名单，47 条错误清零（35 条注解类 + 12 条断言类）；白名单 6 → 4 条，被忽略错误 338 → 291。
+- **测试**：新增 `tests/test_p042c_static_gate_tightening.py`（T042c-1~12）；全量 **2512 passed / 36 skipped / 0 failed**。
+- **版本**：3.15.0 → **3.16.0**（minor），10 个 pin 点（含两个守卫测试）同步；新增 ADR-061。
+
+### 可见变化
+
+- Python 3.9 不再受支持；3.10+ 行为不变。
+- `threat_assessor.EndogeneityThreatAssessor.assess` 返回注解 `Dict[str, float]` → `Dict[str, Any]`（键集与值不变）。
+
 ## v3.15.0 — 工程基线收口：CI 静态检查 / adapters 拆分（P-042b）(已实施, 2026-12-07)
 
 ### 概览

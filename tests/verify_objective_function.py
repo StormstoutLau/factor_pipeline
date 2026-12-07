@@ -395,7 +395,7 @@ def analyze_q2_search_space():
         print(f"  │ {a}")
         print(f"  │  ↔ {b}")
         print(f"  │    {reason}")
-        print(f"  │")
+        print("  │")
     print("  └──────────────────────────────────────────────────────────┘")
 
     # 建议
@@ -489,7 +489,7 @@ def analyze_q3_metric_independence(metrics_df=None):
     # 特别分析: IC 和 ICIR
     if 'ic' in available and 'icir' in available:
         ic_icir_corr = corr_matrix.loc['ic', 'icir']
-        print(f"\n  ┌─ IC vs ICIR 专项分析 ───────────────────────────────────┐")
+        print("\n  ┌─ IC vs ICIR 专项分析 ───────────────────────────────────┐")
         print(f"  │ Spearman ρ = {ic_icir_corr:.4f}")
         if ic_icir_corr > 0.7:
             print("  │ → 结论: 高度冗余。ICIR 可用 std(IC) 作为独立指标替代")
@@ -504,7 +504,7 @@ def analyze_q3_metric_independence(metrics_df=None):
     # 稳定性与 IC 的关系
     if 'stability' in available and 'ic' in available:
         stab_ic_corr = corr_matrix.loc['stability', 'ic']
-        print(f"\n  ┌─ 稳定性 vs IC ──────────────────────────────────────────┐")
+        print("\n  ┌─ 稳定性 vs IC ──────────────────────────────────────────┐")
         print(f"  │ Spearman ρ = {stab_ic_corr:.4f}")
         if stab_ic_corr < -0.3:
             print("  │ → 负相关: 更大变换 → 更好 IC 但更差稳定性")
@@ -518,7 +518,7 @@ def analyze_q3_metric_independence(metrics_df=None):
     # 覆盖率分析
     if 'coverage' in available:
         cov_std = df['coverage'].std() if df['coverage'].std() > 0 else 0.001
-        print(f"\n  ┌─ 覆盖率分析 ────────────────────────────────────────────┐")
+        print("\n  ┌─ 覆盖率分析 ────────────────────────────────────────────┐")
         print(f"  │ std(coverage) = {cov_std:.6f}")
         if cov_std < 0.01:
             print("  │ → 覆盖率方差极小 (几乎不变)")
@@ -586,7 +586,7 @@ def analyze_q4_health_monitor_overlap():
     for hm, obj, overlap, analysis in overlap_analysis:
         print(f"  │ [{overlap}] {hm} ↔ {obj}")
         print(f"  │   {analysis}")
-        print(f"  │")
+        print("  │")
     print("  └──────────────────────────────────────────────────────────┘")
 
     # 合并建议

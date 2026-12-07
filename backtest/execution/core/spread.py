@@ -13,25 +13,25 @@ _DEN = 3.0 - 2.0 * np.sqrt(2.0)
 def _fill_zero_range(high, low):
     """零区间日按 CS 原文用前一日 h/l 平移（无前日时用后一日）。"""
     h = np.array(high, dtype=float, copy=True)
-    l = np.array(low, dtype=float, copy=True)
+    lo = np.array(low, dtype=float, copy=True)
     n = h.size
-    zero = (h == l)
+    zero = (h == lo)
     if not zero.any() or zero.all():
-        return h, l
+        return h, lo
     idx = np.flatnonzero(zero)
     for i in idx:
         j = i - 1
         while j >= 0 and zero[j]:
             j -= 1
         if j >= 0:
-            h[i], l[i] = h[j], l[j]
+            h[i], lo[i] = h[j], lo[j]
             continue
         k = i + 1
         while k < n and zero[k]:
             k += 1
         if k < n:
-            h[i], l[i] = h[k], l[k]
-    return h, l
+            h[i], lo[i] = h[k], lo[k]
+    return h, lo
 
 
 class CorwinSchultz(object):
@@ -48,13 +48,13 @@ class CorwinSchultz(object):
         if align not in ("same", "lagged"):
             raise ValueError("align 仅支持 'same' | 'lagged'")
         h = np.asarray(high, dtype=float).ravel()
-        l = np.asarray(low, dtype=float).ravel()
+        lo = np.asarray(low, dtype=float).ravel()
         n = h.size
         if n < 3:
             return np.full(n, np.nan)
-        h, l = _fill_zero_range(h, l)
-        h0, l0 = h[:-1], l[:-1]
-        h1, l1 = h[1:], l[1:]
+        h, lo = _fill_zero_range(h, lo)
+        h0, l0 = h[:-1], lo[:-1]
+        h1, l1 = h[1:], lo[1:]
         beta = np.log(h0 / l0) ** 2 + np.log(h1 / l1) ** 2
         gamma = np.log(np.maximum(h0, h1) / np.minimum(l0, l1)) ** 2
         alpha = ((np.sqrt(2.0 * beta) - np.sqrt(beta)) / _DEN
@@ -73,10 +73,10 @@ class CorwinSchultz(object):
     def zero_ratio(self, high, low):
         """零区间日占比（用于损耗守卫）。"""
         h = np.asarray(high, dtype=float).ravel()
-        l = np.asarray(low, dtype=float).ravel()
+        lo = np.asarray(low, dtype=float).ravel()
         if h.size == 0:
             return 0.0
-        return float(np.mean(h == l))
+        return float(np.mean(h == lo))
 
 
 class AbdiRanaldo(object):
@@ -91,14 +91,14 @@ class AbdiRanaldo(object):
         if align not in ("same", "lagged"):
             raise ValueError("align 仅支持 'same' | 'lagged'")
         h = np.asarray(high, dtype=float).ravel()
-        l = np.asarray(low, dtype=float).ravel()
+        lo = np.asarray(low, dtype=float).ravel()
         c = np.asarray(close, dtype=float).ravel()
         n = c.size
-        if n < 3 or h.size != n or l.size != n:
+        if n < 3 or h.size != n or lo.size != n:
             return np.full(n, np.nan)
         with np.errstate(divide="ignore", invalid="ignore"):
             lc = np.log(c)
-            eta = 0.5 * (np.log(h) + np.log(l))
+            eta = 0.5 * (np.log(h) + np.log(lo))
         prod = (lc[:-1] - eta[:-1]) * (lc[:-1] - eta[1:])
         vals = np.sqrt(np.maximum(4.0 * prod, 0.0))
         if align == "lagged":

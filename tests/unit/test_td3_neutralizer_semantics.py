@@ -323,7 +323,7 @@ class TestMarketCapNeutralization:
         actual_residuals = result.loc[test_date, common].values
         np.testing.assert_array_almost_equal(
             actual_residuals, expected_residuals, decimal=10,
-            err_msg=f"行业+市值残差与直接 OLS 不一致"
+            err_msg="行业+市值残差与直接 OLS 不一致"
         )
 
     def test_market_cap_improves_residual_cleanness(self, td3_factor_data,

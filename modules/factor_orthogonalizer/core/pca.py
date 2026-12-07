@@ -53,8 +53,8 @@ class PCAOrthogonalizer(BaseOrthogonalizer):
         self,
         F: np.ndarray,
         n_components: Optional[int] = None,
-        variance_threshold: float = None,
-        center: bool = None,
+        variance_threshold: Optional[float] = None,
+        center: Optional[bool] = None,
         **kwargs
     ) -> np.ndarray:
         """计算 PCA 变换矩阵
@@ -117,7 +117,7 @@ class PCAOrthogonalizer(BaseOrthogonalizer):
 
     def _compute_W_from_gram(
         self, G: np.ndarray, n_components: Optional[int] = None,
-        variance_threshold: float = None, **kwargs
+        variance_threshold: Optional[float] = None, **kwargs
     ) -> np.ndarray:
         """O1.12.6: 从 Gram 矩阵计算 PCA W
 

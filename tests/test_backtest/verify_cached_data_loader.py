@@ -77,7 +77,7 @@ def main():
     print(f"  price_cache 类型: {type(loader.price_cache).__name__}")
     print(f"  enabled = {loader.enabled}")
     assert loader.enabled is True
-    print(f"\n✅ 校验 1 通过: 默认工厂成功创建真实 adapter/query + 缓存层")
+    print("\n✅ 校验 1 通过: 默认工厂成功创建真实 adapter/query + 缓存层")
     print()
 
     # =============================================================================
@@ -188,7 +188,7 @@ def main():
         print(f"    ❌ 不一致: {e}")
         raise
 
-    print(f"\n✅ 校验 4 通过: 两次运行结果值完全一致")
+    print("\n✅ 校验 4 通过: 两次运行结果值完全一致")
     print()
 
     # =============================================================================
@@ -208,7 +208,7 @@ def main():
 
     assert status["factor_cache"]["total_entries"] >= len(TEST_FACTORS)
     assert status["price_cache"]["total_entries"] >= 1
-    print(f"\n✅ 校验 5 通过: status() 正确反映因子+价格缓存状态")
+    print("\n✅ 校验 5 通过: status() 正确反映因子+价格缓存状态")
     print()
 
     # =============================================================================
@@ -229,11 +229,11 @@ def main():
         print(f"  env=disabled 因子查询耗时: {env_disabled_time:.3f}s (应接近第一次 {factor_time_run1:.3f}s)")
         # 应该走 DB,所以耗时接近第一次
         assert env_disabled_time > factor_time_run2, "env=disabled 应比缓存命中慢"
-        print(f"  ✅ env=disabled 比 cache HIT 慢,确认绕过缓存走 DB")
+        print("  ✅ env=disabled 比 cache HIT 慢,确认绕过缓存走 DB")
     finally:
         del os.environ["FACTOR_PIPELINE_CACHE"]
 
-    print(f"\n✅ 校验 6 通过: 环境变量逃生舱有效")
+    print("\n✅ 校验 6 通过: 环境变量逃生舱有效")
     print()
 
     # =============================================================================
@@ -294,7 +294,7 @@ def main():
         else:
             assert v1 == v2, f"{key}: {v1} != {v2}"
 
-    print(f"\n✅ 校验 7 通过: 引擎端到端集成成功,两次结果完全一致")
+    print("\n✅ 校验 7 通过: 引擎端到端集成成功,两次结果完全一致")
     print()
 
     # =============================================================================
@@ -306,15 +306,15 @@ def main():
     print("=" * 80)
     print("🎉 Phase 4 手工校验全部通过!")
     print("=" * 80)
-    print(f"  校验 1: 默认工厂连接真实 DB ✅")
-    print(f"  校验 2: 第一次运行走 DB,产生缓存 ✅")
+    print("  校验 1: 默认工厂连接真实 DB ✅")
+    print("  校验 2: 第一次运行走 DB,产生缓存 ✅")
     print(f"  校验 3: 第二次运行全部命中缓存,总加速 {total_speedup:.2f}x ✅")
-    print(f"  校验 4: 两次运行结果值完全一致 ✅")
-    print(f"  校验 5: status() 正确反映缓存状态 ✅")
-    print(f"  校验 6: 环境变量逃生舱有效 ✅")
-    print(f"  校验 7: 引擎端到端集成,两次结果完全一致 ✅")
+    print("  校验 4: 两次运行结果值完全一致 ✅")
+    print("  校验 5: status() 正确反映缓存状态 ✅")
+    print("  校验 6: 环境变量逃生舱有效 ✅")
+    print("  校验 7: 引擎端到端集成,两次结果完全一致 ✅")
     print()
-    print(f"性能汇总:")
+    print("性能汇总:")
     print(f"  因子查询: {factor_time_run1:.3f}s → {factor_time_run2:.3f}s ({factor_speedup:.2f}x)")
     print(f"  价格查询: {price_time_run1:.3f}s → {price_time_run2:.3f}s ({price_speedup:.2f}x)")
     print(f"  总查询: {total_run1:.3f}s → {total_run2:.3f}s ({total_speedup:.2f}x)")

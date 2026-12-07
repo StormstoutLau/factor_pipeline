@@ -110,7 +110,7 @@ assert bt.HealthMonitorAdapter is not None, "reload 后 HealthMonitorAdapter 不
 lost_core = core_before - core_after
 assert not lost_core, f"reload 后 core 模块丢失: {lost_core}"
 
-print(f"  ✓ reload 成功, backtest 模块可访问, core 模块无丢失")
+print("  ✓ reload 成功, backtest 模块可访问, core 模块无丢失")
 print(f"    backtest 模块数: reload 前 {len(before_keys)} → 后 {len(after_keys)}")
 print(f"    core 模块数: reload 前 {len(core_before)} → 后 {len(core_after)}")
 

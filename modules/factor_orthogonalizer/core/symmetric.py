@@ -16,6 +16,8 @@ O1.12.6: fit_from_gram 支持
 学术依据: Löwdin (1950) The Journal of Chemical Physics
 架构层: Layer 2 (无监督变换)
 """
+from typing import Optional
+
 import numpy as np
 from scipy.linalg import eigh
 from .base import BaseOrthogonalizer
@@ -45,9 +47,9 @@ class SymmetricOrthogonalizer(BaseOrthogonalizer):
     def _compute_W(
         self,
         F: np.ndarray,
-        min_eigval: float = None,
-        threshold_mode: str = None,
-        decomposition: str = None,
+        min_eigval: Optional[float] = None,
+        threshold_mode: Optional[str] = None,
+        decomposition: Optional[str] = None,
         **kwargs
     ) -> np.ndarray:
         """计算 W = (F^T F)^(-1/2)
@@ -100,8 +102,8 @@ class SymmetricOrthogonalizer(BaseOrthogonalizer):
             raise ValueError(f"未知 threshold_mode: {threshold_mode}")
 
     def _compute_W_from_gram(
-        self, G: np.ndarray, min_eigval: float = None,
-        threshold_mode: str = None, **kwargs
+        self, G: np.ndarray, min_eigval: Optional[float] = None,
+        threshold_mode: Optional[str] = None, **kwargs
     ) -> np.ndarray:
         """O1.12.6: 从 G 直接计算 W = G^(-1/2)"""
         min_eigval = self.min_eigval if min_eigval is None else min_eigval

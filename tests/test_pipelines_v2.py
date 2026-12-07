@@ -122,7 +122,7 @@ class TestFactorFingerprinter(unittest.TestCase):
         print(f"[INFO] 动态因子 AR(1): {dynamic_fp.ar1_median:.4f}")
 
         self.assertGreater(static_fp.ar1_median, dynamic_fp.ar1_median)
-        print(f"[PASS] 指纹差异验证: 静态因子AR(1) > 动态因子AR(1)")
+        print("[PASS] 指纹差异验证: 静态因子AR(1) > 动态因子AR(1)")
 
 
 class TestAdaptiveClassifier(unittest.TestCase):
@@ -154,7 +154,7 @@ class TestAdaptiveClassifier(unittest.TestCase):
 
         self.assertIn(result_static.primary_type, [FactorType.STATIC, FactorType.MIXED])
         self.assertIn(result_dynamic.primary_type, [FactorType.DYNAMIC, FactorType.MIXED])
-        print(f"[PASS] 分类器正常工作")
+        print("[PASS] 分类器正常工作")
 
 
 class TestStaticFactorPipeline(unittest.TestCase):

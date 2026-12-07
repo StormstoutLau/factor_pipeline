@@ -88,7 +88,7 @@ class TestOptimizerIntegration(unittest.TestCase):
                          set(DEFAULT_SEARCH_SPACE_ORTH.keys()),
                          msg=f"best_params 应为 orth 参数, 实际 {sorted(best_params)}")
 
-        print(f"\n  手工校验: 优化完成")
+        print("\n  手工校验: 优化完成")
         print(f"    best_score={optimizer.best_score:.6f}")
         for name, val in sorted(best_params.items()):
             print(f"    {name}: {val}")
@@ -122,7 +122,7 @@ class TestOptimizerIntegration(unittest.TestCase):
                 self.assertIn(val, spec['choices'],
                     f"{name}={val} 不在 choices 中")
 
-        print(f"\n  手工校验: 所有参数在搜索空间边界内")
+        print("\n  手工校验: 所有参数在搜索空间边界内")
 
     def test_03_best_config_valid(self):
         """
@@ -154,7 +154,7 @@ class TestOptimizerIntegration(unittest.TestCase):
         self.assertEqual(best_config.orthogonalization.align_mode,
                          optimizer.best_params['orth_align_mode'])
 
-        print(f"\n  手工校验: 最优配置")
+        print("\n  手工校验: 最优配置")
         print(f"    orth_method={best_config.orthogonalization.method}")
         print(f"    orth_align_mode={best_config.orthogonalization.align_mode}")
         print(f"    enabled={best_config.orthogonalization.enabled}")
@@ -195,7 +195,7 @@ class TestOptimizerIntegration(unittest.TestCase):
 
         self.assertAlmostEqual(opt1.best_score, opt2.best_score, places=6)
 
-        print(f"\n  手工校验: 可复现性")
+        print("\n  手工校验: 可复现性")
         print(f"    best_score_1={opt1.best_score:.6f}")
         print(f"    best_score_2={opt2.best_score:.6f}")
 
@@ -227,7 +227,7 @@ class TestOptimizerIntegration(unittest.TestCase):
         non_zero = sum(1 for v in importance.values() if v > 0)
         print(f"    non_zero_params: {non_zero}/{len(importance)}")
 
-        print(f"\n  手工校验: 参数重要性")
+        print("\n  手工校验: 参数重要性")
         for name, imp in sorted(importance.items(), key=lambda x: -x[1]):
             bar = '#' * int(imp * 50)
             print(f"    {name}: {imp:.4f} {bar}")
@@ -271,7 +271,7 @@ class TestOptimizerIntegration(unittest.TestCase):
                     break
 
         # 注意: 小样本下可能偶然相同，这是可接受的
-        print(f"\n  手工校验: 不同种子")
+        print("\n  手工校验: 不同种子")
         print(f"    seed=42 best_score={opt1.best_score:.6f}")
         print(f"    seed=123 best_score={opt2.best_score:.6f}")
         # 不强制要求不同，但记录结果

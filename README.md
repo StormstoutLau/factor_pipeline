@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.16.0 静态门禁收紧：Python 下限 3.10 / ruff 扩张 / mypy 收敛 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T042c-1~12（红 9F → 绿 12P）；`requires-python` 提升至 `>=3.10`，ruff 阻塞集扩展 `F541 + E741`，mypy 白名单 TD-TYPE-04/06 清零（6 → 4 条）；详见 [CHANGELOG](CHANGELOG.md) v3.16.0
+> **文档**: [调研](spec/p042c-static-gate-tightening/RESEARCH.md) / [设计](spec/p042c-static-gate-tightening/DESIGN.md) / [实施](spec/p042c-static-gate-tightening/IMPLEMENTATION.md) / [验收](spec/p042c-static-gate-tightening/CHECKLIST.md)
+> **版本 / 缓存**: 3.16.0 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: `requires-python` / classifier / ruff `target-version` / mypy `python_version` 四处统一 `3.10`（3.9 安装被拒绝，**breaking**）；ruff 增补 `F541`（303 处无占位符 f-string）与 `E741`（12 处歧义命名）；mypy 移除 TD-TYPE-04/06 白名单，47 条注解/断言类错误清零；全量 2512 passed / 36 skipped；零新增运行时依赖、默认数值路径零变更。
+
 ### v3.15.0 工程基线收口：CI 静态检查 / adapters 拆分 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T042b-1~17（红 14F → 绿 17P）；CI 新增 ruff/mypy lint job，`adapters.py` 拆为 `adapters/` 包；详见 [CHANGELOG](CHANGELOG.md) v3.15.0

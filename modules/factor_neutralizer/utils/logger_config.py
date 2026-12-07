@@ -20,7 +20,7 @@ class FactorNeutralizerLogger:
         """
         self.log_dir = log_dir
         self.log_level = getattr(logging, log_level.upper())
-        self.logger = None
+        self.logger: Optional[logging.Logger] = None
         self._setup_logger()
     
     def _setup_logger(self):
@@ -74,22 +74,27 @@ class FactorNeutralizerLogger:
     
     def info(self, message: str):
         """记录信息日志"""
+        assert self.logger is not None
         self.logger.info(message)
     
     def warning(self, message: str):
         """记录警告日志"""
+        assert self.logger is not None
         self.logger.warning(message)
     
     def error(self, message: str):
         """记录错误日志"""
+        assert self.logger is not None
         self.logger.error(message)
     
     def debug(self, message: str):
         """记录调试日志"""
+        assert self.logger is not None
         self.logger.debug(message)
     
     def critical(self, message: str):
         """记录严重错误日志"""
+        assert self.logger is not None
         self.logger.critical(message)
     
     def log_memory_usage(self, memory_mb: float, stage: str):

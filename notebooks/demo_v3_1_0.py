@@ -589,33 +589,33 @@ if __name__ == '__main__':
     print(f"Cell 2 OK: {len(data['factor_data'])} fingerprints")
 
     cell_3_classification(data, show_plot=True)
-    print(f"Cell 3 OK: classifications + routing weights")
+    print("Cell 3 OK: classifications + routing weights")
 
     cell_4_step_trace(data, show_plot=True)
-    print(f"Cell 4 OK: step trace histograms")
+    print("Cell 4 OK: step trace histograms")
 
     cell_5_spearman_ranking(data, show_plot=True)
-    print(f"Cell 5 OK: Spearman ranking matrix")
+    print("Cell 5 OK: Spearman ranking matrix")
 
     cell_6_ic_trace(data, show_plot=True)
-    print(f"Cell 6 OK: IC trace")
+    print("Cell 6 OK: IC trace")
 
     cell_7_ortho_diagnostics(data, show_plot=True)
-    print(f"Cell 7 OK: orthogonalization diagnostics")
+    print("Cell 7 OK: orthogonalization diagnostics")
 
     cell_8_migration(data)
-    print(f"Cell 8 OK: migration detection")
+    print("Cell 8 OK: migration detection")
 
     cell_9_output_vs_raw(data, show_plot=True)
-    print(f"Cell 9 OK: output vs raw comparison")
+    print("Cell 9 OK: output vs raw comparison")
 
     report = cell_10_validation_report(data)
-    print(f"\nCell 10 — Validation Report:")
+    print("\nCell 10 — Validation Report:")
     for key, val in report.items():
         print(f"  {key}: {val}")
 
     print(f"\n{'='*60}")
-    print(f"All 11 cells completed successfully.")
+    print("All 11 cells completed successfully.")
     print(f"{'='*60}")
 
 

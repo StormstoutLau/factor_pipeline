@@ -82,7 +82,7 @@ def verify_01_cv_folds():
         assert f['test'] == e['test'], \
             f"fold {i} test: 期望 {e['test']}, 实际 {f['test']}"
 
-    print(f"  手工计算: 4 folds (expanding window)")
+    print("  手工计算: 4 folds (expanding window)")
     for i, f in enumerate(folds):
         print(f"    fold {i}: train={f['train']}, test={f['test']}")
     print("  ✓ 通过")
@@ -137,7 +137,7 @@ def verify_02_pipeline_fit_on_train():
             f"fold {i} train 结束日期: 期望 {expected}, 实际 {actual}"
         print(f"    fold {i}: train 结束 = {actual.strftime('%Y-%m-%d')} ✓")
 
-    print(f"  手工校验: 4 次 fit, 每次 train 结束日期正确")
+    print("  手工校验: 4 次 fit, 每次 train 结束日期正确")
     print("  ✓ 通过")
     return True
 
@@ -195,7 +195,7 @@ def verify_03_pipeline_transform_on_test():
             f"fold {i} test 结束: 期望 {expected[1]}, 实际 {actual[1]}"
         print(f"    fold {i}: test = {actual[0].strftime('%Y-%m-%d')} ~ {actual[1].strftime('%Y-%m-%d')} ✓")
 
-    print(f"  手工校验: 4 次 transform, 每次 test 日期范围正确")
+    print("  手工校验: 4 次 transform, 每次 test 日期范围正确")
     print("  ✓ 通过")
     return True
 
@@ -352,7 +352,7 @@ def verify_06_insufficient_data_fallback():
 
         fit_count = mock_instance.fit.call_count
 
-    print(f"  数据期数: 8 (< cv_min_train(10) + cv_test_size(5) = 15)")
+    print("  数据期数: 8 (< cv_min_train(10) + cv_test_size(5) = 15)")
     print(f"  CV folds: {len(folds)}")
     print(f"  Pipeline.fit 调用次数: {fit_count}")
     print(f"  回退分数: {score:.6f}")

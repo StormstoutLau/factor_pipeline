@@ -301,5 +301,5 @@ class TestCacheFidelity:
         result = cache.get("test_step", "factor_a", {}, sample_df)
         # parquet 不保留 DatetimeIndex.freq，比较值而非元数据
         assert (result.index == sample_df.index).all(), \
-            f"索引值不一致"
+            "索引值不一致"
         pd.testing.assert_index_equal(result.columns, sample_df.columns)

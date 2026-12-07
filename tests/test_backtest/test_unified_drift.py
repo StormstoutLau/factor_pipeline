@@ -49,7 +49,7 @@ class TestUnifiedDriftCompute(unittest.TestCase):
         self.assertAlmostEqual(drift_score, expected, places=10)
         self.assertGreater(drift_score, 0)  # 有漂移
 
-        print(f"\n  手工校验: structure_drift OK")
+        print("\n  手工校验: structure_drift OK")
         print(f"    drift_score={drift_score:.2f}, ks_stat={ks_stat:.4f}")
 
     def test_02_compute_performance_drift(self):
@@ -71,7 +71,7 @@ class TestUnifiedDriftCompute(unittest.TestCase):
         self.assertAlmostEqual(drift_score, expected, places=10)
         self.assertAlmostEqual(drift_score, 50.0, places=10)
 
-        print(f"\n  手工校验: performance_drift OK")
+        print("\n  手工校验: performance_drift OK")
         print(f"    drift_score={drift_score:.2f}")
 
     def test_03_compute_performance_drift_no_change(self):
@@ -107,7 +107,7 @@ class TestUnifiedDriftCompute(unittest.TestCase):
         expected = max(0, (0.30 / 0.15 - 1)) * 100  # = 100.0
         self.assertAlmostEqual(drift_score, expected, places=10)
 
-        print(f"\n  手工校验: turnover_drift OK")
+        print("\n  手工校验: turnover_drift OK")
         print(f"    drift_score={drift_score:.2f}")
 
 
@@ -147,7 +147,7 @@ class TestUnifiedDriftVerdict(unittest.TestCase):
         self.assertEqual(verdict['level'], 'stable')
         self.assertLess(verdict['combined_score'], 30)
 
-        print(f"\n  手工校验: stable OK")
+        print("\n  手工校验: stable OK")
         print(f"    combined_score={verdict['combined_score']:.1f}, level={verdict['level']}")
 
     def test_06_verdict_warning(self):
@@ -177,7 +177,7 @@ class TestUnifiedDriftVerdict(unittest.TestCase):
         self.assertAlmostEqual(verdict['combined_score'], expected, places=10)
         self.assertEqual(verdict['level'], 'warning')
 
-        print(f"\n  手工校验: warning OK")
+        print("\n  手工校验: warning OK")
         print(f"    combined_score={verdict['combined_score']:.1f}, level={verdict['level']}")
 
     def test_07_verdict_drift_detected(self):
@@ -207,7 +207,7 @@ class TestUnifiedDriftVerdict(unittest.TestCase):
         self.assertAlmostEqual(verdict['combined_score'], expected, places=10)
         self.assertEqual(verdict['level'], 'drift_detected')
 
-        print(f"\n  手工校验: drift_detected OK")
+        print("\n  手工校验: drift_detected OK")
         print(f"    combined_score={verdict['combined_score']:.1f}, level={verdict['level']}")
 
     def test_08_verdict_severe(self):
@@ -237,7 +237,7 @@ class TestUnifiedDriftVerdict(unittest.TestCase):
         self.assertAlmostEqual(verdict['combined_score'], expected, places=10)
         self.assertEqual(verdict['level'], 'severe_drift')
 
-        print(f"\n  手工校验: severe_drift OK")
+        print("\n  手工校验: severe_drift OK")
         print(f"    combined_score={verdict['combined_score']:.1f}, level={verdict['level']}")
 
 
@@ -282,7 +282,7 @@ class TestUnifiedDriftEngineIntegration(unittest.TestCase):
         # 结构漂移应该 > 0（前后段 IC 均值不同）
         self.assertGreater(drift_data['structure_drift'], 0)
 
-        print(f"\n  手工校验: 引擎数据提取 OK")
+        print("\n  手工校验: 引擎数据提取 OK")
         for k, v in drift_data.items():
             print(f"    {k}: {v:.2f}")
 
@@ -307,7 +307,7 @@ class TestUnifiedDriftEngineIntegration(unittest.TestCase):
         self.assertAlmostEqual(drift_data['performance_drift'], 0.0, places=10)
         self.assertAlmostEqual(drift_data['turnover_drift'], 0.0, places=10)
 
-        print(f"\n  手工校验: 短序列 → 全部 0.0 OK")
+        print("\n  手工校验: 短序列 → 全部 0.0 OK")
 
     def test_11_evaluate_from_engine(self):
         """
@@ -339,7 +339,7 @@ class TestUnifiedDriftEngineIntegration(unittest.TestCase):
         self.assertIn('performance_drift', verdict)
         self.assertIn('turnover_drift', verdict)
 
-        print(f"\n  手工校验: 端到端评估 OK")
+        print("\n  手工校验: 端到端评估 OK")
         print(f"    factor: {verdict['factor_name']}")
         print(f"    level: {verdict['level']}")
         print(f"    combined_score: {verdict['combined_score']:.1f}")
@@ -388,7 +388,7 @@ class TestUnifiedDriftBatch(unittest.TestCase):
             self.assertIn(name, verdicts)
             self.assertEqual(verdicts[name]['factor_name'], name)
 
-        print(f"\n  手工校验: 批量评估 OK")
+        print("\n  手工校验: 批量评估 OK")
         for name, v in verdicts.items():
             print(f"    {name}: level={v['level']}, score={v['combined_score']:.1f}")
 
@@ -423,7 +423,7 @@ class TestUnifiedDriftBatch(unittest.TestCase):
 
         self.assertEqual(summary['total_factors'], 5)
 
-        print(f"\n  手工校验: 摘要报告 OK")
+        print("\n  手工校验: 摘要报告 OK")
         for k, v in summary.items():
             print(f"    {k}: {v}")
 

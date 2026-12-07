@@ -37,7 +37,7 @@ def main():
     reporter = UnifiedDriftReporter()
     actual = reporter.config.get('signal_fusion_mode')
     ok = actual == 'max'
-    print(f"  期望: 'max'")
+    print("  期望: 'max'")
     print(f"  实际: '{actual}'")
     print(f"  结果: {'✓ 通过' if ok else '✗ 失败'}")
     if not ok:
@@ -58,8 +58,8 @@ def main():
     ok = verdict['level'] == 'drift_detected'
     print(f"  手工 combined = 0.45*40 + 0.35*40 + 0 = {expected_combined}")
     print(f"  程序 combined = {verdict['combined_score']}")
-    print(f"  both_significant = True (两信号都 >= 20)")
-    print(f"  期望等级: drift_detected (32 >= 25 且 both_sig)")
+    print("  both_significant = True (两信号都 >= 20)")
+    print("  期望等级: drift_detected (32 >= 25 且 both_sig)")
     print(f"  实际等级: {verdict['level']}")
     print(f"  结果: {'✓ 通过' if ok else '✗ 失败'}")
     if not ok:
@@ -84,8 +84,8 @@ def main():
     ok = verdict['level'] == 'warning'
     print(f"  手工 combined = 0.45*40 + 0.35*5 = {expected_combined}")
     print(f"  程序 combined = {verdict['combined_score']}")
-    print(f"  both_significant = False (性能漂移 5 < 20)")
-    print(f"  期望等级: warning (19.75 >= 10 但 both_sig=False, 漏报)")
+    print("  both_significant = False (性能漂移 5 < 20)")
+    print("  期望等级: warning (19.75 >= 10 但 both_sig=False, 漏报)")
     print(f"  实际等级: {verdict['level']}")
     print(f"  结果: {'✓ 通过' if ok else '✗ 失败'}")
     if not ok:
@@ -103,8 +103,8 @@ def main():
     verdict = reporter.evaluate(40.0, 5.0, 0.0)
     ok = verdict['level'] == 'warning'
     print(f"  combined = {verdict['combined_score']} < 25 (drift_threshold)")
-    print(f"  both_significant = True (OR, 结构漂移显著)")
-    print(f"  期望等级: warning (combined 未达 drift_threshold)")
+    print("  both_significant = True (OR, 结构漂移显著)")
+    print("  期望等级: warning (combined 未达 drift_threshold)")
     print(f"  实际等级: {verdict['level']}")
     print(f"  结果: {'✓ 通过' if ok else '✗ 失败'}")
     if not ok:
@@ -123,11 +123,11 @@ def main():
     # 等级由 dominant=40 决定: 40 >= 25 (drift) 且 40 < 50 (severe) → drift_detected
     verdict = reporter.evaluate(40.0, 5.0, 0.0)
     ok = verdict['level'] == 'drift_detected'
-    print(f"  dominant = max(40, 5) = 40")
-    print(f"  dominant_threshold = max(20, 20) = 20")
-    print(f"  40 >= 20 → 主信号显著")
-    print(f"  等级判定: 40 >= 25 (drift) 且 40 < 50 (severe) → drift_detected")
-    print(f"  期望等级: drift_detected")
+    print("  dominant = max(40, 5) = 40")
+    print("  dominant_threshold = max(20, 20) = 20")
+    print("  40 >= 20 → 主信号显著")
+    print("  等级判定: 40 >= 25 (drift) 且 40 < 50 (severe) → drift_detected")
+    print("  期望等级: drift_detected")
     print(f"  实际等级: {verdict['level']}")
     print(f"  结果: {'✓ 通过' if ok else '✗ 失败'}")
     if not ok:
@@ -142,8 +142,8 @@ def main():
     })
     verdict = reporter.evaluate(5.0, 40.0, 0.0)
     ok = verdict['level'] == 'drift_detected'
-    print(f"  dominant = max(5, 40) = 40 >= 20 → drift_detected")
-    print(f"  期望等级: drift_detected")
+    print("  dominant = max(5, 40) = 40 >= 20 → drift_detected")
+    print("  期望等级: drift_detected")
     print(f"  实际等级: {verdict['level']}")
     print(f"  结果: {'✓ 通过' if ok else '✗ 失败'}")
     if not ok:
@@ -160,9 +160,9 @@ def main():
     # combined = 0.45*5 + 0.35*5 = 4 < 10 → stable
     verdict = reporter.evaluate(5.0, 5.0, 0.0)
     ok = verdict['level'] == 'stable'
-    print(f"  dominant = 5 < 20 → 主信号未显著")
+    print("  dominant = 5 < 20 → 主信号未显著")
     print(f"  combined = {verdict['combined_score']} < 10 → stable")
-    print(f"  期望等级: stable")
+    print("  期望等级: stable")
     print(f"  实际等级: {verdict['level']}")
     print(f"  结果: {'✓ 通过' if ok else '✗ 失败'}")
     if not ok:
@@ -177,12 +177,12 @@ def main():
     })
     actual_mode = reporter.config.get('signal_fusion_mode')
     ok_mode = actual_mode == 'and'
-    print(f"  期望模式: 'and'")
+    print("  期望模式: 'and'")
     print(f"  实际模式: '{actual_mode}'")
     # 验证行为: 仅一信号显著 → warning (AND 行为)
     verdict = reporter.evaluate(40.0, 5.0, 0.0)
     ok_behavior = verdict['level'] == 'warning'
-    print(f"  行为验证: 仅结构漂移显著 → warning (AND 漏报)")
+    print("  行为验证: 仅结构漂移显著 → warning (AND 漏报)")
     print(f"  实际等级: {verdict['level']}")
     print(f"  结果: {'✓ 通过' if (ok_mode and ok_behavior) else '✗ 失败'}")
     if not (ok_mode and ok_behavior):
@@ -197,7 +197,7 @@ def main():
     })
     actual_mode = reporter.config.get('signal_fusion_mode')
     ok_mode = actual_mode == 'or'
-    print(f"  期望模式: 'or'")
+    print("  期望模式: 'or'")
     print(f"  实际模式: '{actual_mode}'")
     print(f"  结果: {'✓ 通过' if ok_mode else '✗ 失败'}")
     if not ok_mode:
@@ -261,7 +261,7 @@ def main():
     # ── 总结 ──────────────────────────────────────────────────────
     print("\n" + "=" * 72)
     if not failures:
-        print(f"P2-1 手工校验全部通过 (12/12)")
+        print("P2-1 手工校验全部通过 (12/12)")
         print("=" * 72)
         return 0
     else:

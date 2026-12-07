@@ -190,7 +190,7 @@ class NeutralizerAdapter(PipelineStep):
                     f"市值数据缓存: {len(self._market_cap_data_cache)} 个日期"
                 )
         else:
-            logger.info(f"中性化器拟合完成，无 industry_data, transform 时将跳过中性化")
+            logger.info("中性化器拟合完成，无 industry_data, transform 时将跳过中性化")
 
         self._neutralizer = None  # 不使用外部 FactorNeutralizer 实例
         self.is_fitted = True

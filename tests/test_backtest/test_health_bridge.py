@@ -37,7 +37,7 @@ class TestAdapterSetup(unittest.TestCase):
         self.assertIsNotNone(adapter.health_monitor)
         self.assertIsNotNone(adapter.config)
 
-        print(f"\n  手工校验: adapter 创建 OK")
+        print("\n  手工校验: adapter 创建 OK")
         print(f"    health_monitor type: {type(adapter.health_monitor).__name__}")
 
     def test_02_create_adapter_with_custom_config(self):
@@ -56,7 +56,7 @@ class TestAdapterSetup(unittest.TestCase):
         self.assertEqual(adapter.config.efficacy_icir_threshold, 0.50)
         self.assertEqual(adapter.config.crowding_corr_threshold, 0.30)
 
-        print(f"\n  手工校验: 自定义配置 OK")
+        print("\n  手工校验: 自定义配置 OK")
         print(f"    icir_threshold={adapter.config.efficacy_icir_threshold}")
 
     def test_03_create_adapter_with_existing_monitor(self):
@@ -72,7 +72,7 @@ class TestAdapterSetup(unittest.TestCase):
         self.assertIs(adapter.health_monitor, monitor)
         self.assertEqual(adapter.config.efficacy_icir_threshold, 0.60)
 
-        print(f"\n  手工校验: 注入已有 monitor OK")
+        print("\n  手工校验: 注入已有 monitor OK")
 
 
 # =============================================================================
@@ -132,7 +132,7 @@ class TestEfficacyMapping(unittest.TestCase):
         expected_rolling_mean = np.mean(ic_clean[-12:])
         self.assertAlmostEqual(efficacy['rolling_ic_mean'], expected_rolling_mean, places=10)
 
-        print(f"\n  手工校验: efficacy 映射 OK")
+        print("\n  手工校验: efficacy 映射 OK")
         for k, v in efficacy.items():
             print(f"    {k}: {v:.4f}")
 
@@ -153,7 +153,7 @@ class TestEfficacyMapping(unittest.TestCase):
         self.assertTrue(np.isnan(efficacy['rolling_ic_mean']))
         self.assertTrue(np.isnan(efficacy['ic_autocorr']))
 
-        print(f"\n  手工校验: 不完全数据降级 OK")
+        print("\n  手工校验: 不完全数据降级 OK")
         for k, v in efficacy.items():
             print(f"    {k}: {v}")
 
@@ -172,7 +172,7 @@ class TestEfficacyMapping(unittest.TestCase):
         expected_turnover = np.nanmean(self.engine_results['factor_a']['turnover'])
         self.assertAlmostEqual(crowding['turnover'], expected_turnover, places=10)
 
-        print(f"\n  手工校验: crowding 映射 OK")
+        print("\n  手工校验: crowding 映射 OK")
         print(f"    turnover: {crowding['turnover']:.4f}")
 
     def test_07_map_decay_metrics(self):
@@ -191,7 +191,7 @@ class TestEfficacyMapping(unittest.TestCase):
         self.assertAlmostEqual(decay['ic_decay_mean'],
             np.nanmean(self.engine_results['factor_a']['ic_decay']), places=10)
 
-        print(f"\n  手工校验: decay 映射 OK")
+        print("\n  手工校验: decay 映射 OK")
         for k, v in decay.items():
             print(f"    {k}: {v:.4f}")
 
@@ -255,7 +255,7 @@ class TestReportBuilding(unittest.TestCase):
         # 检查衰减指标
         self.assertIn('long_short_decay_ratio', report.decay_metrics)
 
-        print(f"\n  手工校验: 报告构建 OK")
+        print("\n  手工校验: 报告构建 OK")
         print(f"    factor: {report.factor_name}")
         print(f"    health_score: {report.health_score:.1f}")
         print(f"    health_level: {report.health_level.value}")
@@ -301,7 +301,7 @@ class TestReportBuilding(unittest.TestCase):
             reports['factor_b'].health_score,
         )
 
-        print(f"\n  手工校验: 批量报告 OK")
+        print("\n  手工校验: 批量报告 OK")
         for name, r in reports.items():
             print(f"    {name}: score={r.health_score:.1f}, level={r.health_level.value}")
 
@@ -337,7 +337,7 @@ class TestReportBuilding(unittest.TestCase):
         alert_categories = [a.category for a in report.alerts]
         self.assertIn('efficacy', alert_categories)
 
-        print(f"\n  手工校验: 警报触发 OK")
+        print("\n  手工校验: 警报触发 OK")
         print(f"    health_score: {report.health_score:.1f}")
         print(f"    health_level: {report.health_level.value}")
         for alert in report.alerts:
@@ -391,7 +391,7 @@ class TestMetricInjection(unittest.TestCase):
             places=10,
         )
 
-        print(f"\n  手工校验: 注入一致性 OK")
+        print("\n  手工校验: 注入一致性 OK")
         print(f"    ic_ir: engine={engine_results['rank_icir']:.4f} = report={report.efficacy_metrics['ic_ir']:.4f}")
         print(f"    ic_win_rate: engine={engine_results['hit_rate']:.4f} = report={report.efficacy_metrics['ic_win_rate']:.4f}")
 
@@ -434,7 +434,7 @@ class TestMetricInjection(unittest.TestCase):
         )
         self.assertIsNotNone(report)
 
-        print(f"\n  手工校验: 生产模块签名未改动 OK")
+        print("\n  手工校验: 生产模块签名未改动 OK")
         print(f"    evaluate_health 签名: {list(before_sig.parameters)}")
 
     def test_13_empty_engine_results(self):
@@ -460,7 +460,7 @@ class TestMetricInjection(unittest.TestCase):
         self.assertEqual(report.decay_score, 50.0)
         self.assertEqual(report.regime_score, 50.0)
 
-        print(f"\n  手工校验: 空结果中性报告 OK")
+        print("\n  手工校验: 空结果中性报告 OK")
         print(f"    health_score: {report.health_score:.1f}")
 
 

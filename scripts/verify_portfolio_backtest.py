@@ -130,9 +130,9 @@ def nw_t(x, lag=NW_LAG):
     mu = float(x.mean())
     e = x - mu
     s = float(e @ e) / n
-    for l in range(1, min(lag, n - 1) + 1):
-        gl = float(e[l:] @ e[:-l]) / n
-        s += 2.0 * (1.0 - l / (lag + 1.0)) * gl
+    for lag_i in range(1, min(lag, n - 1) + 1):
+        gl = float(e[lag_i:] @ e[:-lag_i]) / n
+        s += 2.0 * (1.0 - lag_i / (lag + 1.0)) * gl
     if s <= 0:
         return np.nan
     return float(mu / np.sqrt(s / n))

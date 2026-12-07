@@ -97,23 +97,24 @@ class TestP042bAdaptersSplit(unittest.TestCase):
 
     def test_09_ruff_config(self):
         cfg = tomllib.loads(_read("pyproject.toml"))
-        self.assertEqual(cfg["tool"]["ruff"]["target-version"], "py39")
+        self.assertEqual(cfg["tool"]["ruff"]["target-version"], "py310")
         self.assertEqual(
-            cfg["tool"]["ruff"]["lint"]["select"], ["E9", "F63", "F7", "F82"]
+            cfg["tool"]["ruff"]["lint"]["select"],
+            ["E9", "F63", "F7", "F82", "F541", "E741"],
         )
 
     def test_10_mypy_config(self):
         text = _read("pyproject.toml")
         cfg = tomllib.loads(text)
         mypy = cfg["tool"]["mypy"]
-        self.assertEqual(mypy["python_version"], "3.9")
+        self.assertEqual(mypy["python_version"], "3.10")
         self.assertTrue(mypy["explicit_package_bases"])
         self.assertTrue(mypy["ignore_missing_imports"])
         self.assertEqual(mypy["follow_imports"], "silent")
         self.assertTrue(mypy["warn_unused_configs"])
         self.assertTrue(mypy["show_error_codes"])
         overrides = mypy.get("overrides", [])
-        self.assertLessEqual(len(overrides), 6)
+        self.assertEqual(len(overrides), 4)
         self.assertEqual(text.count("# TD-TYPE-"), len(overrides))
 
     def test_11_ci_lint_job(self):
@@ -152,20 +153,20 @@ class TestP042bAdaptersSplit(unittest.TestCase):
 
     def test_16_version_3150_eight_anchors(self):
         anchors = [
-            ("pyproject.toml", 'version = "3.15.0"'),
-            ("__init__.py", '__version__ = "3.15.0"'),
-            ("config_v2.py", 'default="3.15.0"'),
-            ("reporting.py", 'pipeline_version: str = "3.15.0"'),
-            ("tests/test_fix3_version_unification.py", 'EXPECTED_VERSION = "3.15.0"'),
-            ("tests/test_backtest/verify_fix3_manual.py", 'EXPECTED_VERSION = "3.15.0"'),
-            ("README.md", "### v3.15.0"),
-            ("CHANGELOG.md", "## v3.15.0"),
+            ("pyproject.toml", 'version = "3.16.0"'),
+            ("__init__.py", '__version__ = "3.16.0"'),
+            ("config_v2.py", 'default="3.16.0"'),
+            ("reporting.py", 'pipeline_version: str = "3.16.0"'),
+            ("tests/test_fix3_version_unification.py", 'EXPECTED_VERSION = "3.16.0"'),
+            ("tests/test_backtest/verify_fix3_manual.py", 'EXPECTED_VERSION = "3.16.0"'),
+            ("README.md", "### v3.16.0"),
+            ("CHANGELOG.md", "## v3.16.0"),
         ]
         for rel, needle in anchors:
             self.assertIn(needle, _read(rel), rel)
         # P-042a 自带的版本统一守卫同样 pin 字面量, 版本 bump 须一并同步（S9-2）
         self.assertIn(
-            '3\\.15\\.0', _read("tests/test_p042a_types_config_cleanup.py"),
+            '3\\.16\\.0', _read("tests/test_p042a_types_config_cleanup.py"),
             "test_p042a_types_config_cleanup.py 未同步版本字面量",
         )
 

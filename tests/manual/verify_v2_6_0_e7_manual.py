@@ -51,7 +51,7 @@ def test_validate_significance_dict_structure():
 
     report = optimizer._validate_significance(best_params, factor_dict, fwd)
 
-    print(f"\n  [校验 1] 字典结构")
+    print("\n  [校验 1] 字典结构")
     print(f"    keys = {list(report.keys())}")
     assert isinstance(report, dict)
     for key in ['n_significant', 'n_total', 'significance_ratio', 'details', 'warning']:
@@ -77,7 +77,7 @@ def test_significance_ratio_range():
 
     report = optimizer._validate_significance(best_params, factor_dict, fwd)
 
-    print(f"\n  [校验 2] ratio ∈ [0, 1]")
+    print("\n  [校验 2] ratio ∈ [0, 1]")
     print(f"    ratio = {report['significance_ratio']:.4f}")
     assert 0.0 <= report['significance_ratio'] <= 1.0
     print("  ✓ 校验 2 通过")
@@ -99,7 +99,7 @@ def test_warning_logic():
 
     report = optimizer._validate_significance(best_params, factor_dict, fwd)
 
-    print(f"\n  [校验 3] warning 逻辑")
+    print("\n  [校验 3] warning 逻辑")
     print(f"    ratio = {report['significance_ratio']:.4f}")
     print(f"    warning = {report['warning']}")
     if report['significance_ratio'] < 0.5:
@@ -120,7 +120,7 @@ def test_optimize_default_off():
 
     optimizer.optimize(factor_dict, fwd, show_progress=False)
 
-    print(f"\n  [校验 4] 默认 validate_significance=False")
+    print("\n  [校验 4] 默认 validate_significance=False")
     print(f"    significance_report = {optimizer.significance_report}")
     assert optimizer.significance_report is None, "默认应不运行验证"
     print("  ✓ 校验 4 通过")
@@ -138,7 +138,7 @@ def test_optimize_with_significance():
         validate_significance=True,
     )
 
-    print(f"\n  [校验 5] validate_significance=True")
+    print("\n  [校验 5] validate_significance=True")
     print(f"    significance_report = {type(optimizer.significance_report)}")
     print(f"    n_significant = {optimizer.significance_report['n_significant']}")
     print(f"    n_total = {optimizer.significance_report['n_total']}")
@@ -174,7 +174,7 @@ def test_exception_handling():
 
     report = optimizer._validate_significance(best_params, empty_factor_dict, fwd)
 
-    print(f"\n  [校验 6] 异常处理")
+    print("\n  [校验 6] 异常处理")
     print(f"    report = {report}")
     assert isinstance(report, dict)
     # 应返回 {n_significant:0, n_total:0, warning: '...'}

@@ -160,7 +160,7 @@ class TestThresholdCalibration(unittest.TestCase):
         self.assertEqual(result['static_threshold'], default_static)
         print(f"[INFO] P0-2-03e: 全部NaN → 默认阈值: {result}")
 
-        print(f"[PASS] P0-2-03: 所有边界情况处理正确")
+        print("[PASS] P0-2-03: 所有边界情况处理正确")
 
     def test_12_market_presets(self):
         """
@@ -200,7 +200,7 @@ class TestThresholdCalibration(unittest.TestCase):
             msg="加密货币动态阈值应 < 0.30")
         print(f"[INFO] P0-2-04c: 加密货币预设: {result_crypto}")
 
-        print(f"[PASS] P0-2-04: 三种市场预设验证通过")
+        print("[PASS] P0-2-04: 三种市场预设验证通过")
 
     def test_13_pipeline_v2_uses_calibrated_thresholds(self):
         """

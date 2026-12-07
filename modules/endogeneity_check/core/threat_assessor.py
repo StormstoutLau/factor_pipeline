@@ -69,7 +69,7 @@ class EndogeneityThreatAssessor:
         self,
         checker_results: Dict[str, Dict[str, Any]],
         s1_context: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, float]:
+    ) -> Dict[str, Any]:
         """综合评估最终内生性威胁等级 τ_i.
 
         Args:

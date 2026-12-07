@@ -18,7 +18,7 @@ _PROJECT_ROOT = _PROJECT_PARENT / "factor_pipeline"
 if str(_PROJECT_PARENT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_PARENT))
 
-EXPECTED_VERSION = "3.15.0"
+EXPECTED_VERSION = "3.16.0"
 OLD_VERSIONS = ["3.6.0", "3.5.3", "2.0.0", "2.1.0"]
 
 
@@ -114,7 +114,7 @@ assert cache_version != EXPECTED_VERSION, (
 assert "cache" in cache_version.lower(), (
     f"缓存 code_version ({cache_version}) 应包含 'cache' 标识"
 )
-print(f"  ✓ 缓存版本独立于项目版本")
+print("  ✓ 缓存版本独立于项目版本")
 
 
 # ── 校验 4: pyproject.toml 版本号 ───────────────────────────────
@@ -129,13 +129,13 @@ if toml_path.exists():
         # pyproject.toml 可能独立于代码版本 (包发布版本)
         # 只记录, 不强制一致
         if toml_version == EXPECTED_VERSION:
-            print(f"  ✓ 与代码版本一致")
+            print("  ✓ 与代码版本一致")
         else:
-            print(f"  ℹ 与代码版本不一致 (可能独立维护, 包发布版本)")
+            print("  ℹ 与代码版本不一致 (可能独立维护, 包发布版本)")
     else:
-        print(f"  ℹ pyproject.toml 未找到 version 字段")
+        print("  ℹ pyproject.toml 未找到 version 字段")
 else:
-    print(f"  ℹ pyproject.toml 不存在")
+    print("  ℹ pyproject.toml 不存在")
 
 
 # ── 校验 5: __version__ 可从包顶层导入 ──────────────────────────

@@ -636,7 +636,7 @@ try:
     )
     delta = getattr(oster, 'delta', None)
     print(f"  Oster δ: {delta if delta is not None else 'N/A'}")
-    print(f"  (δ > 1 表示需要强不可观测混淆才能推翻结论)")
+    print("  (δ > 1 表示需要强不可观测混淆才能推翻结论)")
 except Exception as e:
     print(f"  Oster δ 跳过: {str(e)[:80]}")
 

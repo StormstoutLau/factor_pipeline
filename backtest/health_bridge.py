@@ -67,7 +67,7 @@ class HealthMonitorAdapter:
             self.config = config or HealthConfig()
             self.health_monitor = FactorHealthMonitor(self.config)
 
-        logger.info(f"HealthMonitorAdapter 初始化完成")
+        logger.info("HealthMonitorAdapter 初始化完成")
 
     # ── 指标映射 ──────────────────────────────────
 

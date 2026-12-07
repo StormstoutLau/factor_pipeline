@@ -37,7 +37,7 @@ class PipelineExecutionReport:
     """
     
     pipeline_name: str = "factor_pipeline"
-    pipeline_version: str = "3.15.0"
+    pipeline_version: str = "3.16.0"
     start_time: float = field(default_factory=time.time)
     end_time: float = 0.0
     steps: list[StepExecutionRecord] = field(default_factory=list)
@@ -96,16 +96,16 @@ class PipelineExecutionReport:
         """生成 Markdown 格式报告"""
         lines = [
             f"# Pipeline Execution Report: {self.pipeline_name}",
-            f"",
+            "",
             f"**Version**: {self.pipeline_version}",
             f"**Status**: {'✅ Success' if self.success else '❌ Failed'}",
             f"**Duration**: {self.total_duration_sec:.3f}s",
             f"**Steps**: {self.step_count}",
-            f"",
-            f"## Steps Execution",
-            f"",
-            f"| Step | Type | Time (ms) | Input Shape | Output Shape | Missing Δ | Status |",
-            f"|------|------|-----------|-------------|--------------|-----------|--------|",
+            "",
+            "## Steps Execution",
+            "",
+            "| Step | Type | Time (ms) | Input Shape | Output Shape | Missing Δ | Status |",
+            "|------|------|-----------|-------------|--------------|-----------|--------|",
         ]
         
         for step in self.steps:
@@ -127,11 +127,11 @@ class PipelineExecutionReport:
             )
         
         lines.extend([
-            f"",
-            f"## Performance Summary",
-            f"",
-            f"| Metric | Value |",
-            f"|--------|-------|",
+            "",
+            "## Performance Summary",
+            "",
+            "| Metric | Value |",
+            "|--------|-------|",
             f"| Total Duration | {self.total_duration_sec:.3f}s |",
             f"| Average Step Time | {self.total_duration_sec / max(self.step_count, 1):.3f}s |",
             f"| Success Rate | {sum(1 for s in self.steps if not s.get('error'))}/{self.step_count} |",
@@ -139,12 +139,12 @@ class PipelineExecutionReport:
         
         if self.classification_results:
             lines.extend([
-                f"",
-                f"## Classification Results",
-                f"",
-                f"```json",
+                "",
+                "## Classification Results",
+                "",
+                "```json",
                 f"{json.dumps(self.classification_results, indent=2, ensure_ascii=False)}",
-                f"```",
+                "```",
             ])
         
         return '\n'.join(lines)

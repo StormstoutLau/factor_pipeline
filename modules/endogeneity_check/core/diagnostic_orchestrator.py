@@ -43,7 +43,7 @@ class EndogeneityDiagnosticOrchestrator:
 
     def __init__(
         self,
-        methods: List[str] = None,
+        methods: Optional[List[str]] = None,
         threat_threshold: float = 0.1,
         enable_s3: bool = False,
         enable_ife: bool = False,
@@ -64,11 +64,11 @@ class EndogeneityDiagnosticOrchestrator:
         self._enable_s3 = enable_s3
         self._alert_threshold = threat_threshold
 
-        self._s1_report: Optional[Dict] = None
-        self._s2_report: Optional[Dict] = None
-        self._s3_report: Optional[Dict] = None
-        self._s4_report: Optional[Dict] = None
-        self._final_assessment: Optional[Dict] = None
+        self._s1_report: Optional[Dict[str, Any]] = None
+        self._s2_report: Optional[Dict[str, Any]] = None
+        self._s3_report: Optional[Dict[str, Any]] = None
+        self._s4_report: Optional[Dict[str, Any]] = None
+        self._final_assessment: Optional[Dict[str, Any]] = None
 
     def get_weights_version(self) -> str:
         """τ 融合权重版本 (P-027 Stage 0b 披露字段)."""

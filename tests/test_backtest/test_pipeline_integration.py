@@ -70,7 +70,7 @@ class TestPipelineIntegration(unittest.TestCase):
         # 因子排序
         self.assertEqual(len(results['factor_ranking']), 2)
 
-        print(f"\n  手工校验: 端到端流程 OK")
+        print("\n  手工校验: 端到端流程 OK")
         print(f"    factors: {len(results['engine_results'])}")
         print(f"    ranking: {results['factor_ranking']}")
 
@@ -95,8 +95,8 @@ class TestPipelineIntegration(unittest.TestCase):
         engine_results = results['engine_results']['factor_a']
         self.assertIn('pearson_ic_series', engine_results)
 
-        print(f"\n  手工校验: 配置传递 OK")
-        print(f"    ic_method=pearson, top_n=0.1, max_lag=6")
+        print("\n  手工校验: 配置传递 OK")
+        print("    ic_method=pearson, top_n=0.1, max_lag=6")
 
     def test_03_runner_with_pipeline_config(self):
         """
@@ -124,7 +124,7 @@ class TestPipelineIntegration(unittest.TestCase):
         self.assertIn('drift_verdicts', results)
         self.assertIn('health_reports', results)
 
-        print(f"\n  手工校验: PipelineV2ConfigUnified OK")
+        print("\n  手工校验: PipelineV2ConfigUnified OK")
         print(f"    drift enabled: {len(results['drift_verdicts'])} factors")
         print(f"    health reports: {len(results['health_reports'])} factors")
 
@@ -143,7 +143,7 @@ class TestPipelineIntegration(unittest.TestCase):
         self.assertIn('rank_ic_series', results['factor_a'])
         self.assertIn('rank_icir', results['factor_a'])
 
-        print(f"\n  手工校验: 快速模式 OK")
+        print("\n  手工校验: 快速模式 OK")
         print(f"    factor_a ICIR={results['factor_a']['rank_icir']:.4f}")
 
     def test_05_runner_data_validation(self):
@@ -158,7 +158,7 @@ class TestPipelineIntegration(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.run({}, self.price_data)
 
-        print(f"\n  手工校验: 数据验证抛出 ValueError OK")
+        print("\n  手工校验: 数据验证抛出 ValueError OK")
 
     def test_06_runner_summary(self):
         """
@@ -176,7 +176,7 @@ class TestPipelineIntegration(unittest.TestCase):
         self.assertIn('factor_a', summary)
         self.assertIn('factor_b', summary)
 
-        print(f"\n  手工校验: 摘要报告 OK")
+        print("\n  手工校验: 摘要报告 OK")
         print(summary)
 
     def test_07_config_backtest_defaults(self):
@@ -198,7 +198,7 @@ class TestPipelineIntegration(unittest.TestCase):
         self.assertAlmostEqual(bt.drift_severe_threshold, 70.0)
         self.assertTrue(bt.enable_health_check)
 
-        print(f"\n  手工校验: BacktestConfig 默认值 OK")
+        print("\n  手工校验: BacktestConfig 默认值 OK")
         print(f"    ic_method={bt.ic_method}, top_n={bt.top_n}")
         print(f"    thresholds: {bt.drift_warning_threshold}/{bt.drift_detect_threshold}/{bt.drift_severe_threshold}")
 
@@ -214,7 +214,7 @@ class TestPipelineIntegration(unittest.TestCase):
         self.assertIsNotNone(config.backtest)
         self.assertIsInstance(config.backtest, BacktestConfig)
 
-        print(f"\n  手工校验: PipelineV2ConfigUnified 包含 backtest 字段 OK")
+        print("\n  手工校验: PipelineV2ConfigUnified 包含 backtest 字段 OK")
 
     def test_09_config_json_roundtrip(self):
         """
@@ -237,7 +237,7 @@ class TestPipelineIntegration(unittest.TestCase):
         self.assertAlmostEqual(bt2.top_n, 0.15)
         self.assertEqual(bt2.max_lag, 8)
 
-        print(f"\n  手工校验: JSON 往返 OK")
+        print("\n  手工校验: JSON 往返 OK")
         print(f"    original: {bt.ic_method}, {bt.top_n}, {bt.max_lag}")
         print(f"    restored: {bt2.ic_method}, {bt2.top_n}, {bt2.max_lag}")
 

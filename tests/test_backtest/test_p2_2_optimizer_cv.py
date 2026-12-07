@@ -171,7 +171,7 @@ class TestCVPipelineFitTransform:
 
             # transform 应被调用 (每个 fold 一次)
             assert mock_instance.transform.call_count >= 1, \
-                f"Pipeline.transform 应被调用至少 1 次"
+                "Pipeline.transform 应被调用至少 1 次"
 
             # 第一个 fold 的 test 范围: [10:15]
             dates = list(factor_data.values())[0].index

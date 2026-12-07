@@ -173,7 +173,7 @@ def main():
     # 应该有有效的最优参数
     assert best_params is not None
     assert len(best_params) == 8, f"应有 8 个参数,实际 {len(best_params)}"
-    print(f"   ✅ 8 个参数全部返回")
+    print("   ✅ 8 个参数全部返回")
 
     # ── 7. 参数重要性 ──────────────────────────
     print("\n7. 参数重要性:")

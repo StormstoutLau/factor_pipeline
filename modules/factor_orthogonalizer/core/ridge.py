@@ -16,6 +16,8 @@ O1.12.6: fit_from_gram 支持
 sklearn 约定: 算法参数在 __init__ 声明, _compute_W 用 self.xxx 作默认,
               fit(**kwargs) 可临时覆盖。
 """
+from typing import Optional
+
 import numpy as np
 from scipy.linalg import eigh
 from .base import BaseOrthogonalizer
@@ -38,14 +40,14 @@ class RidgeOrthogonalizer(BaseOrthogonalizer):
         self.lambda_ = lambda_
         self.lambda_selection = lambda_selection
         # fit 后覆盖为实际使用的值
-        self.lambda_used_ = None
-        self.lambda_selection_ = None
+        self.lambda_used_: Optional[float] = None
+        self.lambda_selection_: Optional[str] = None
 
     def _compute_W(
         self,
         F: np.ndarray,
-        lambda_: float = None,
-        lambda_selection: str = None,
+        lambda_: Optional[float] = None,
+        lambda_selection: Optional[str] = None,
         **kwargs
     ) -> np.ndarray:
         """计算 W = (F^T F + λI)^(-1/2)
@@ -100,8 +102,8 @@ class RidgeOrthogonalizer(BaseOrthogonalizer):
         return float(lw.shrinkage_) * np.trace(F.T @ F) / K
 
     def _compute_W_from_gram(
-        self, G: np.ndarray, lambda_: float = None,
-        lambda_selection: str = None, **kwargs
+        self, G: np.ndarray, lambda_: Optional[float] = None,
+        lambda_selection: Optional[str] = None, **kwargs
     ) -> np.ndarray:
         """O1.12.6: 从 Gram 矩阵计算 Ridge W
 

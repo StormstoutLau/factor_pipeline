@@ -152,10 +152,10 @@ def test_short_series_all_nan():
     """T380-18: n<3 -> 全 NaN，不抛错。"""
     from backtest.execution.core.spread import AbdiRanaldo, Amihud, CorwinSchultz
     h = np.array([1.0, 1.1])
-    l = np.array([0.9, 1.0])
+    lo = np.array([0.9, 1.0])
     c = np.array([1.0, 1.05])
-    for out in (CorwinSchultz().estimate(h, l, c),
-                AbdiRanaldo().estimate(h, l, c),
+    for out in (CorwinSchultz().estimate(h, lo, c),
+                AbdiRanaldo().estimate(h, lo, c),
                 Amihud().estimate(c, h)):
         assert out.shape == (2,)
         assert np.all(np.isnan(out))

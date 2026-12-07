@@ -61,7 +61,7 @@
 | ADR-058 | 效应量/CI 与 G2 证据评估 — NW/bootstrap + downgrade | v3.7.0, 2026-11-18 |
 | ADR-059 | 仓根 types.py 更名 domain_types.py（消除 stdlib 遮蔽） | v3.14.2, 2026-12-06 |
 | ADR-060 | adapters 包化与 CI 静态门禁 | v3.15.0, 2026-12-07 |
-| ADR-061 起 | 未占用 | — |
+| ADR-061 | Python 最低版本 3.10 与 ruff F541/E741 扩张 | v3.16.0, 2026-12-07 |
 
 ### 勘误表
 
@@ -3911,6 +3911,24 @@ holdout 此前只有 warning，无法阻止同一窗口被反复"研究"，样�
   - 数值：零运行时数值变化（方法体逐字保留）；零新增运行时依赖。
 - **替代方案**: 改名为 `adapters_impl/` 并改 ~50 处调用点（回归面大，否决）；`ruff` 采用 `E4,E7,E9,F` 宽集（926 条，无法本批转绿，否决）；工具写入 `requirements.in`/dev extras（前者污染 lock 语义，后者 CI `--no-deps` 安装链不生效，否决）；mypy 全仓 strict 或缩到极小范围（前者不可控、后者形式主义，否决）。
 - **回滚**: 单次 `git revert` 恢复 `adapters.py`；删除 `[tool.ruff]`/`[tool.mypy]` 与 `lint` job 即回到无门禁状态；版本号回退需同步八锚点。
+
+---
+
+## ADR-061: Python 最低版本 3.10 与 ruff F541/E741 扩张 (v3.16.0)
+
+- **状态**: 已采纳（v3.16.0, 2026-12-07）
+- **背景**: Python 3.9 已于 2025-10-31 EOL；mypy 2.4.1 已放弃 `--python-version 3.9`（运行期提示 must be 3.10 or higher）；`requires-python` / classifier / ruff `target-version` / mypy `python_version` 仍为 3.9，而 CI/tox 实测为 3.10-3.12，声明与实测不一致。
+- **决策**:
+  1. 四处统一到 3.10；CI 矩阵（3.10-3.12）与 tox envlist 不变；
+  2. ruff 阻塞集追加 `F541`、`E741`（全仓）；F541 自动修复 303 处，E741 手工重命名 12 处；
+  3. 同步移除 TD-TYPE-04/06 两条 mypy 白名单（47 条清零），白名单 6 → 4 条；
+  4. 版本 `3.15.0` → `3.16.0`（minor）。
+- **影响**:
+  - 正面：声明下限与 CI/tox 对齐；f-string 与歧义命名类噪声清零；neutralizer / orthogonalizer / endogeneity 等 5 个子树 mypy 清零；
+  - 代价：3.9 安装被拒绝（breaking），以 minor + CHANGELOG 披露；mypy 仍保留 4 条白名单（TD-TYPE-01/02/03/05，291 条）；
+  - 数值：零运行时数值变化（仅注解、断言、命名与 f-string 清理）；零新增运行时依赖。
+- **替代方案**: 保持 3.9、仅工具改 3.10（声明/实测继续不一致，3.9 EOL，否决）；提升到 3.11（需同步移除 CI/tox 的 3.10，超出本批，否决）；降级 mypy 1.19 保留目标 3.9（工具回退，且 1.14.1 有崩溃史，否决）。
+- **回滚**: 恢复 pyproject 四处为 3.9/py39、select 回 4 规则、重新加入 2 条 override、版本回退 10 个 pin 点；无数据迁移。
 
 ---
 

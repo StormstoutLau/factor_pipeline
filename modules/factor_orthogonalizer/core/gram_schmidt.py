@@ -37,7 +37,7 @@ class GramSchmidtOrthogonalizer(BaseOrthogonalizer):
         self,
         F: np.ndarray,
         order: Optional[List[int]] = None,
-        reorthogonalize: bool = None,
+        reorthogonalize: Optional[bool] = None,
         **kwargs
     ) -> np.ndarray:
         """计算变换矩阵 W

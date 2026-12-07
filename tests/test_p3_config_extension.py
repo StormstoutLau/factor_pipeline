@@ -60,7 +60,7 @@ class TestConfigExtensionDefaultValues(unittest.TestCase):
         self.assertEqual(config.migration_window, 12)
         self.assertEqual(config.fingerprint_window, 24)
 
-        print(f"\n  手工校验通过:")
+        print("\n  手工校验通过:")
         print(f"    pipeline_mode                = {config.pipeline_mode}")
         print(f"    enable_fingerprint_diagnostics = {config.enable_fingerprint_diagnostics}")
         print(f"    ab_experiment_id             = {config.ab_experiment_id}")
@@ -98,7 +98,7 @@ class TestConfigExtensionDefaultValues(unittest.TestCase):
         self.assertEqual(config.break_monitor_alpha, 0.02)
         self.assertEqual(config.break_monitor_n_bootstrap, 500)
 
-        print(f"\n  手工校验通过: 所有自定义值正确")
+        print("\n  手工校验通过: 所有自定义值正确")
         print(f"    pipeline_mode                = {config.pipeline_mode} (expected dynamic_ab)")
         print(f"    enable_fingerprint_diagnostics = {config.enable_fingerprint_diagnostics} (expected False)")
         print(f"    ab_experiment_id             = {config.ab_experiment_id} (expected exp-2026-001)")
@@ -131,9 +131,9 @@ class TestConfigExtensionConstraints(unittest.TestCase):
         config_ab = PipelineV2ConfigUnified(pipeline_mode='dynamic_ab')
         self.assertEqual(config_ab.pipeline_mode, 'dynamic_ab')
 
-        print(f"\n  手工校验通过: pipeline_mode Literal 约束正确")
-        print(f"    'unified': OK, 'dynamic_ab': OK")
-        print(f"    非法模式: ValidationError (正确)")
+        print("\n  手工校验通过: pipeline_mode Literal 约束正确")
+        print("    'unified': OK, 'dynamic_ab': OK")
+        print("    非法模式: ValidationError (正确)")
 
     def test_04_break_monitor_window_bounds(self):
         """
@@ -150,9 +150,9 @@ class TestConfigExtensionConstraints(unittest.TestCase):
         config_hi = PipelineV2ConfigUnified(break_monitor_window=1000)
         self.assertEqual(config_hi.break_monitor_window, 1000)
 
-        print(f"\n  手工校验通过: break_monitor_window ge=60 约束正确")
-        print(f"    下限 60: OK, 1000: OK")
-        print(f"    低于 60: ValidationError (正确)")
+        print("\n  手工校验通过: break_monitor_window ge=60 约束正确")
+        print("    下限 60: OK, 1000: OK")
+        print("    低于 60: ValidationError (正确)")
 
     def test_05_break_monitor_stride_bounds(self):
         """
@@ -169,9 +169,9 @@ class TestConfigExtensionConstraints(unittest.TestCase):
         config_hi = PipelineV2ConfigUnified(break_monitor_stride=100)
         self.assertEqual(config_hi.break_monitor_stride, 100)
 
-        print(f"\n  手工校验通过: break_monitor_stride ge=1 约束正确")
-        print(f"    下限 1: OK, 100: OK")
-        print(f"    0: ValidationError (正确)")
+        print("\n  手工校验通过: break_monitor_stride ge=1 约束正确")
+        print("    下限 1: OK, 100: OK")
+        print("    0: ValidationError (正确)")
 
     def test_06_break_monitor_alpha_bounds(self):
         """
@@ -191,9 +191,9 @@ class TestConfigExtensionConstraints(unittest.TestCase):
         config_hi = PipelineV2ConfigUnified(break_monitor_alpha=0.499)
         self.assertEqual(config_hi.break_monitor_alpha, 0.499)
 
-        print(f"\n  手工校验通过: break_monitor_alpha (0, 0.5) 开区间约束正确")
-        print(f"    0.001: OK, 0.499: OK")
-        print(f"    0.0 / 0.5: ValidationError (正确)")
+        print("\n  手工校验通过: break_monitor_alpha (0, 0.5) 开区间约束正确")
+        print("    0.001: OK, 0.499: OK")
+        print("    0.0 / 0.5: ValidationError (正确)")
 
     def test_07_break_monitor_n_bootstrap_bounds(self):
         """
@@ -210,9 +210,9 @@ class TestConfigExtensionConstraints(unittest.TestCase):
         config_hi = PipelineV2ConfigUnified(break_monitor_n_bootstrap=1000)
         self.assertEqual(config_hi.break_monitor_n_bootstrap, 1000)
 
-        print(f"\n  手工校验通过: break_monitor_n_bootstrap ge=50 约束正确")
-        print(f"    下限 50: OK, 1000: OK")
-        print(f"    低于 50: ValidationError (正确)")
+        print("\n  手工校验通过: break_monitor_n_bootstrap ge=50 约束正确")
+        print("    下限 50: OK, 1000: OK")
+        print("    低于 50: ValidationError (正确)")
 
 
 class TestConfigExtensionSerialization(unittest.TestCase):
@@ -253,7 +253,7 @@ class TestConfigExtensionSerialization(unittest.TestCase):
             # 手工检查 JSON 内容
             with open(tmp_path, 'r', encoding='utf-8') as f:
                 json_content = json.load(f)
-            print(f"\n  JSON 内容:")
+            print("\n  JSON 内容:")
             print(f"    pipeline_mode: {json_content.get('pipeline_mode')}")
             print(f"    enable_fingerprint_diagnostics: {json_content.get('enable_fingerprint_diagnostics')}")
             print(f"    ab_experiment_id: {json_content.get('ab_experiment_id')}")
@@ -285,7 +285,7 @@ class TestConfigExtensionSerialization(unittest.TestCase):
             self.assertEqual(loaded.break_monitor_n_bootstrap,
                              original.break_monitor_n_bootstrap)
 
-            print(f"\n  手工校验通过: JSON 往返一致")
+            print("\n  手工校验通过: JSON 往返一致")
         finally:
             os.unlink(tmp_path)
 
@@ -326,7 +326,7 @@ class TestConfigExtensionSerialization(unittest.TestCase):
         self.assertEqual(dumped['break_monitor_alpha'], 0.02)
         self.assertEqual(dumped['break_monitor_n_bootstrap'], 600)
 
-        print(f"\n  手工校验通过: model_dump() 包含全部统一路由/诊断/断点监控字段")
+        print("\n  手工校验通过: model_dump() 包含全部统一路由/诊断/断点监控字段")
 
 
 class TestConfigExtensionBackwardCompat(unittest.TestCase):
@@ -366,9 +366,9 @@ class TestConfigExtensionBackwardCompat(unittest.TestCase):
         self.assertEqual(config.break_monitor_alpha, 0.05)
         self.assertEqual(config.break_monitor_n_bootstrap, 400)
 
-        print(f"\n  手工校验通过: 向后兼容")
-        print(f"    已有字段: 自定义值正确")
-        print(f"    统一路由/诊断/断点监控字段: 默认值正确")
+        print("\n  手工校验通过: 向后兼容")
+        print("    已有字段: 自定义值正确")
+        print("    统一路由/诊断/断点监控字段: 默认值正确")
 
     def test_11_sub_configs_unaffected(self):
         """
@@ -401,7 +401,7 @@ class TestConfigExtensionBackwardCompat(unittest.TestCase):
         self.assertEqual(config.dynamic.decorrelation_strength, 0.7)
         self.assertEqual(config.dynamic.max_ar_order, 8)
 
-        print(f"\n  手工校验通过: 子配置不受影响")
+        print("\n  手工校验通过: 子配置不受影响")
         print(f"    static.garch.enabled = {config.static.garch.enabled}")
         print(f"    static.garch.p = {config.static.garch.p}")
         print(f"    dynamic.decorrelation_strength = {config.dynamic.decorrelation_strength}")
@@ -425,7 +425,7 @@ class TestConfigExtensionBackwardCompat(unittest.TestCase):
             self.assertIsNotNone(legacy)
             self.assertEqual(legacy.name, "compat_test")
             self.assertEqual(len(legacy.steps), 5)
-            print(f"\n  手工校验通过: to_pipeline_config() 兼容层正常")
+            print("\n  手工校验通过: to_pipeline_config() 兼容层正常")
             print(f"    legacy.name = {legacy.name}")
             print(f"    legacy.steps = {len(legacy.steps)}")
         except Exception as e:

@@ -140,7 +140,7 @@ class TestLittleMCARCore:
         mu, sigma = diagnoser._em_estimate(data.values)
 
         assert np.all(np.isfinite(mu)), f"EM mu={mu} should be finite"
-        assert np.all(np.isfinite(sigma)), f"EM sigma should be finite"
+        assert np.all(np.isfinite(sigma)), "EM sigma should be finite"
         assert sigma.shape == (10, 10), f"sigma shape {sigma.shape} should be (10, 10)"
         # Covariance matrix should be positive semidefinite
         eigvals = np.linalg.eigvalsh(sigma)

@@ -74,7 +74,7 @@ class TestEngineSetup(unittest.TestCase):
         self.assertEqual(engine.n_stocks, self.n_stocks)
         self.assertEqual(len(engine.factor_names), 2)
 
-        print(f"\n  手工校验: engine 初始化 OK")
+        print("\n  手工校验: engine 初始化 OK")
         print(f"    n_dates={engine.n_dates}, n_stocks={engine.n_stocks}")
         print(f"    factors: {engine.factor_names}")
 
@@ -118,7 +118,7 @@ class TestEngineSetup(unittest.TestCase):
         self.assertIsInstance(results, dict)
         self.assertEqual(len(results), 0)
 
-        print(f"\n  手工校验: 空因子场景 run() 返回空 dict OK")
+        print("\n  手工校验: 空因子场景 run() 返回空 dict OK")
 
     def test_04_setup_with_config(self):
         """
@@ -166,7 +166,7 @@ class TestEngineSetup(unittest.TestCase):
                 f"t={t}: max_diff={max_diff:.2e}")
 
         print(f"\n  手工校验: fwd_returns shape={fwd_ret.shape}")
-        print(f"    逐期验证 max_diff < 1e-10: OK")
+        print("    逐期验证 max_diff < 1e-10: OK")
 
 
 # =============================================================================
@@ -230,7 +230,7 @@ class TestEngineIC(unittest.TestCase):
                 self.assertAlmostEqual(ic_series[t], manual, places=10,
                     msg=f"t={t}: engine={ic_series[t]:.6f}, manual={manual:.6f}")
 
-        print(f"\n  手工校验: rank_ic_series 逐期验证 OK")
+        print("\n  手工校验: rank_ic_series 逐期验证 OK")
         print(f"    mean IC={np.nanmean(ic_series):.4f}")
 
     def test_07_pearson_ic_series(self):
@@ -259,7 +259,7 @@ class TestEngineIC(unittest.TestCase):
                 self.assertAlmostEqual(ic_series[t], manual, places=10,
                     msg=f"t={t}: engine={ic_series[t]:.6f}, manual={manual:.6f}")
 
-        print(f"\n  手工校验: pearson_ic_series 逐期验证 OK")
+        print("\n  手工校验: pearson_ic_series 逐期验证 OK")
         print(f"    mean IC={np.nanmean(ic_series):.4f}")
 
     def test_08_icir(self):
@@ -313,7 +313,7 @@ class TestEngineIC(unittest.TestCase):
                 self.assertAlmostEqual(decay[lag], manual_decay[lag], places=10,
                     msg=f"lag={lag}: engine={decay[lag]:.6f}, manual={manual_decay[lag]:.6f}")
 
-        print(f"\n  手工校验: ic_decay OK")
+        print("\n  手工校验: ic_decay OK")
         print(f"    decay[0]={decay[0]:.4f}, decay[11]={decay[11]:.4f}")
 
     def test_10_hit_rate(self):
@@ -368,7 +368,7 @@ class TestEngineIC(unittest.TestCase):
             self.assertIn('rank_icir', results[name])
             self.assertEqual(len(results[name]['rank_ic_series']), self.n_dates - 1)
 
-        print(f"\n  手工校验: 多因子 IC OK")
+        print("\n  手工校验: 多因子 IC OK")
         print(f"    factor_a mean IC={np.nanmean(results['factor_a']['rank_ic_series']):.4f}")
         print(f"    factor_b mean IC={np.nanmean(results['factor_b']['rank_ic_series']):.4f}")
 
@@ -442,7 +442,7 @@ class TestEngineTurnover(unittest.TestCase):
                 self.assertAlmostEqual(turnover[t], manual_to[t], places=10,
                     msg=f"t={t}: engine={turnover[t]:.6f}, manual={manual_to[t]:.6f}")
 
-        print(f"\n  手工校验: turnover equal_weight OK")
+        print("\n  手工校验: turnover equal_weight OK")
         print(f"    mean turnover={np.nanmean(turnover):.4f}")
 
     def test_13_turnover_top_n(self):
@@ -486,7 +486,7 @@ class TestEngineTurnover(unittest.TestCase):
                 self.assertAlmostEqual(turnover[t], manual_to[t], places=10,
                     msg=f"t={t}: engine={turnover[t]:.6f}, manual={manual_to[t]:.6f}")
 
-        print(f"\n  手工校验: turnover top_n OK")
+        print("\n  手工校验: turnover top_n OK")
         print(f"    mean turnover={np.nanmean(turnover):.4f}")
 
     def test_14_multi_factor_turnover(self):
@@ -513,7 +513,7 @@ class TestEngineTurnover(unittest.TestCase):
             self.assertIn('turnover', results[name])
             self.assertEqual(len(results[name]['turnover']), self.n_dates - 1)
 
-        print(f"\n  手工校验: 多因子 turnover OK")
+        print("\n  手工校验: 多因子 turnover OK")
 
 
 # =============================================================================
@@ -580,7 +580,7 @@ class TestEngineLS(unittest.TestCase):
                 self.assertAlmostEqual(ls_returns[t], manual_ls[t], places=10,
                     msg=f"t={t}: engine={ls_returns[t]:.6f}, manual={manual_ls[t]:.6f}")
 
-        print(f"\n  手工校验: long_short_returns OK")
+        print("\n  手工校验: long_short_returns OK")
         print(f"    mean LS={np.nanmean(ls_returns):.4f}")
 
     def test_16_spread(self):
@@ -630,7 +630,7 @@ class TestEngineLS(unittest.TestCase):
             else:
                 self.assertAlmostEqual(ls_returns[t], manual_ls[t], places=10)
 
-        print(f"\n  手工校验: long_short (top_n=5) OK")
+        print("\n  手工校验: long_short (top_n=5) OK")
         print(f"    mean LS={np.nanmean(ls_returns):.4f}")
 
 
@@ -700,7 +700,7 @@ class TestEngineResults(unittest.TestCase):
                 self.assertIn(field, results[name],
                     f"因子 '{name}' 缺少字段 '{field}'")
 
-        print(f"\n  手工校验: 结果结构 OK")
+        print("\n  手工校验: 结果结构 OK")
         print(f"    每个因子包含 {len(required_fields)} 个指标")
 
     def test_19_results_all_factors(self):
@@ -733,7 +733,7 @@ class TestEngineResults(unittest.TestCase):
         manual_ranking = sorted(icirs, key=icirs.get, reverse=True)
         self.assertEqual(ranking, manual_ranking)
 
-        print(f"\n  手工校验: 因子排序 OK")
+        print("\n  手工校验: 因子排序 OK")
         for i, name in enumerate(ranking):
             print(f"    [{i+1}] {name}: ICIR={results[name]['rank_icir']:.4f}")
 

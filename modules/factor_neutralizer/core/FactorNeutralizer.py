@@ -169,15 +169,15 @@ class FactorNeutralizer:
             self._cache_lock = threading.Lock()
         
         # 数据容器
-        self.factors = {}
+        self.factors: Dict[str, Any] = {}
         self.price_data = None
         self.industry_data = None
         self.index_data = None
         self.market_value_data = None
         
         # 中性化结果
-        self.neutralized_factors = {}
-        self.analysis_results = {}
+        self.neutralized_factors: Dict[str, Any] = {}
+        self.analysis_results: Dict[str, Any] = {}
         
         # 设置中文字体（延迟到实例化时）
         selected_font = setup_chinese_font()
@@ -991,6 +991,7 @@ class FactorNeutralizer:
     
     def _industry_rotation_analysis(self) -> None:
         """行业轮动分析"""
+        assert self.industry_data is not None
         self.logger.info("进行行业轮动分析...")
         
         # 按季度分析行业暴露变化
@@ -1110,11 +1111,11 @@ class FactorNeutralizer:
             for exposure_dict in quarterly_data.values():
                 all_industries.update(exposure_dict.keys())
             
-            all_industries = sorted(list(all_industries))
+            all_industries_sorted = sorted(all_industries)
             
             # 限制显示的行业数量以减少复杂度
             max_industries = 15  # 从20减少到15
-            if len(all_industries) > max_industries:
+            if len(all_industries_sorted) > max_industries:
                 # 按最新期的暴露绝对值排序，选择前N个
                 latest_date = max(quarterly_data.keys())
                 industry_ranking = sorted(
@@ -1124,7 +1125,7 @@ class FactorNeutralizer:
                 )
                 top_industries = [item[0] for item in industry_ranking[:max_industries]]
             else:
-                top_industries = all_industries
+                top_industries = all_industries_sorted
             
             # 创建数据框 - 优化内存使用
             rotation_df = pd.DataFrame(
@@ -1178,6 +1179,7 @@ class FactorNeutralizer:
     
     def _market_value_rotation_analysis(self) -> None:
         """市值轮动分析"""
+        assert self.market_value_data is not None
         self.logger.info("进行市值轮动分析...")
         
         market_value_rotation_results = {}

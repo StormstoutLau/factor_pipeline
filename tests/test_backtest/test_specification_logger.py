@@ -53,7 +53,7 @@ class TestLogRun:
             logger.log_run({'lag': i}, {'ic': 0.01 * i}, factor_name='f1')
         log_path = os.path.join(str(tmp_path), 'specifications.jsonl')
         with open(log_path, 'r', encoding='utf-8') as f:
-            lines = [l for l in f if l.strip()]
+            lines = [line for line in f if line.strip()]
         assert len(lines) == 5
 
     def test_log_run_json_serializable(self, tmp_path):

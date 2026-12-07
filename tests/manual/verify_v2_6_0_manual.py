@@ -110,7 +110,7 @@ def test_4_e5_orthogonalization_search_space():
     assert opt_orth.search_space['orth_method']['type'] == 'categorical'
     assert 'symmetric' in opt_orth.search_space['orth_method']['choices']
 
-    print(f"✓ 4. E5 正交化搜索空间 (default=0维, orth=3维)")
+    print("✓ 4. E5 正交化搜索空间 (default=0维, orth=3维)")
 
 
 def test_5_e6_redundancy_penalty_vrr():

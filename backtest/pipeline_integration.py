@@ -249,7 +249,7 @@ class PipelineBacktestRunner:
         drift_summary = results.get('drift_summary', {})
 
         lines.append(f"\n评估因子数: {len(engine_results)}")
-        lines.append(f"因子排名 (按 ICIR):")
+        lines.append("因子排名 (按 ICIR):")
 
         for i, name in enumerate(factor_ranking[:10]):
             m = engine_results[name]
@@ -262,7 +262,7 @@ class PipelineBacktestRunner:
             )
 
         if drift_summary:
-            lines.append(f"\n漂移摘要:")
+            lines.append("\n漂移摘要:")
             lines.append(f"  总因子数: {drift_summary.get('total_factors', 0)}")
             lines.append(f"  等级分布: {drift_summary.get('level_distribution', {})}")
             lines.append(f"  平均漂移: {drift_summary.get('average_drift_score', 0):.1f}")

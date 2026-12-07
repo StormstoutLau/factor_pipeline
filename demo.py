@@ -103,7 +103,7 @@ def demo_wrong_order_validation():
         ])
         print("错误: 流水线创建成功（不应该到这里）")
     except ValueError as e:
-        print(f"\n✓ 顺序校验成功拦截!")
+        print("\n✓ 顺序校验成功拦截!")
         print(f"错误信息:\n{e}")
     
     # 尝试创建错误顺序: 标准化 → 去极值
@@ -118,7 +118,7 @@ def demo_wrong_order_validation():
         ])
         print("错误: 流水线创建成功（不应该到这里）")
     except ValueError as e:
-        print(f"\n✓ 顺序校验成功拦截!")
+        print("\n✓ 顺序校验成功拦截!")
         print(f"错误信息:\n{e}")
 
 
@@ -162,7 +162,7 @@ def demo_default_pipeline():
     config = PipelineConfig.default_config()
     print(f"\n默认配置名称: {config.name}")
     print(f"描述: {config.description}")
-    print(f"\n步骤:")
+    print("\n步骤:")
     for i, step in enumerate(config.steps, 1):
         print(f"  {i}. {step.step_type.value} -> {step.class_name} ({step.module_path})")
     

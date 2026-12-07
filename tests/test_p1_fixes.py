@@ -414,7 +414,7 @@ class TestUnifiedFitPattern(unittest.TestCase):
             self.assertIsInstance(intermediate, dict,
                 msg=f"{pipeline.__class__.__name__} 中间数据应为 dict")
 
-        print(f"[PASS] P1-3-04: 三条管道 fit() 签名一致")
+        print("[PASS] P1-3-04: 三条管道 fit() 签名一致")
 
     def test_23_intermediate_data_consistency(self):
         """
@@ -485,7 +485,7 @@ class TestAdapterFallbackWarnings(unittest.TestCase):
                 class_name='NonExistentClass'
             )
 
-        print(f"[PASS] P1-4-01: ImputerAdapter REQUIRED 缺失抛 AdapterImportError (P2.4)")
+        print("[PASS] P1-4-01: ImputerAdapter REQUIRED 缺失抛 AdapterImportError (P2.4)")
 
     def test_25_processing_adapter_fallback_warning(self):
         """
@@ -510,7 +510,7 @@ class TestAdapterFallbackWarnings(unittest.TestCase):
                         class_name='NonExistentClass'
                     )
 
-        print(f"[PASS] P1-4-02: ProcessingAdapter 三种子类型 REQUIRED 缺失抛 AdapterImportError (P2.4)")
+        print("[PASS] P1-4-02: ProcessingAdapter 三种子类型 REQUIRED 缺失抛 AdapterImportError (P2.4)")
 
     def test_26_neutralizer_adapter_fallback_warning(self):
         """
@@ -530,7 +530,7 @@ class TestAdapterFallbackWarnings(unittest.TestCase):
                 class_name='NonExistentClass'
             )
 
-        print(f"[PASS] P1-4-03: NeutralizerAdapter REQUIRED 缺失抛 AdapterImportError (P3.2)")
+        print("[PASS] P1-4-03: NeutralizerAdapter REQUIRED 缺失抛 AdapterImportError (P3.2)")
 
     def test_27_garch_adapter_fallback_warning(self):
         """
@@ -555,7 +555,7 @@ class TestAdapterFallbackWarnings(unittest.TestCase):
         # 恢复
         adapter._has_arch = original_has_arch
 
-        print(f"[PASS] P1-4-04: GarchWhiteningAdapter 回退警告")
+        print("[PASS] P1-4-04: GarchWhiteningAdapter 回退警告")
 
     def test_28_fallback_mode_in_step_stats(self):
         """
@@ -577,7 +577,7 @@ class TestAdapterFallbackWarnings(unittest.TestCase):
         self.assertIn('fallback_mode', stats,
             msg="StepStats 应包含 fallback_mode 字段")
 
-        print(f"[PASS] P1-4-05: GarchWhiteningAdapter StepStats 包含 fallback_mode (P2.4)")
+        print("[PASS] P1-4-05: GarchWhiteningAdapter StepStats 包含 fallback_mode (P2.4)")
 
 
 # =============================================================================

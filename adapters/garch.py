@@ -83,8 +83,8 @@ class GarchWhiteningAdapter(PipelineStep):
         """
         if not self._has_arch or _arch_model is None:
             warnings.warn(
-                f"GarchWhiteningAdapter: arch 包不可用，"
-                f"回退到滚动标准差白化。数据质量可能受影响。",
+                "GarchWhiteningAdapter: arch 包不可用，"
+                "回退到滚动标准差白化。数据质量可能受影响。",
                 UserWarning
             )
             self.is_fallback_mode = True

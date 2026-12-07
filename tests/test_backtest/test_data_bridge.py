@@ -56,7 +56,7 @@ class TestDataBridgeFormat(unittest.TestCase):
         # 手工验证: 第 0 行第 0 列 = 原始第 0 列第 0 行
         self.assertAlmostEqual(arr[0, 0], processed_factors['factor_a'].iloc[0, 0])
 
-        print(f"\n  手工校验: transpose OK")
+        print("\n  手工校验: transpose OK")
         print(f"    input shape: {(n_stocks, n_dates)}")
         print(f"    output shape: {arr.shape}")
 
@@ -94,7 +94,7 @@ class TestDataBridgeFormat(unittest.TestCase):
         # 列应为股票
         self.assertEqual(list(close_df.columns), list(factor.index))
 
-        print(f"\n  手工校验: price DataFrame OK")
+        print("\n  手工校验: price DataFrame OK")
         print(f"    shape: {close_df.shape}")
 
     def test_03_create_dataloader(self):
@@ -134,7 +134,7 @@ class TestDataBridgeFormat(unittest.TestCase):
         self.assertIn('factor_a', dl.factor_data)
         self.assertEqual(dl.factor_data['factor_a'].shape, (n_dates, n_stocks))
 
-        print(f"\n  手工校验: DataLoaderV3 创建成功")
+        print("\n  手工校验: DataLoaderV3 创建成功")
         print(f"    n_dates={dl.n_dates}, n_stocks={dl.n_stocks}")
         print(f"    price close shape: {dl.price_data['close'].shape}")
 
@@ -344,7 +344,7 @@ class TestDataBridgeFidelity(unittest.TestCase):
         self.assertLess(max_diff, 1e-10,
             f"价格数据转换误差 {max_diff:.2e}")
 
-        print(f"\n  手工校验: 值保真度")
+        print("\n  手工校验: 值保真度")
         print(f"    factor max_diff={np.max(np.abs(f_arr - f_orig)):.2e}")
         print(f"    price max_diff={np.max(np.abs(p_arr - p_orig)):.2e}")
 
@@ -381,7 +381,7 @@ class TestDataBridgeFidelity(unittest.TestCase):
         self.assertEqual(dl.stock_map[stocks[0]], 0)
         self.assertEqual(dl.stock_map[stocks[-1]], n_stocks - 1)
 
-        print(f"\n  手工校验: date_map & stock_map")
+        print("\n  手工校验: date_map & stock_map")
         print(f"    date_map['{dates[0]}'] = {dl.date_map[dates[0]]}")
         print(f"    stock_map['{stocks[0]}'] = {dl.stock_map[stocks[0]]}")
 

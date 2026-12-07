@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 from scipy import stats
-from typing import Dict, Tuple, Optional
+from typing import Any, Dict, Tuple, Optional
 
 
 # ---- P-032 (v3.11.4): premium health 口径常量 (D5) ----
@@ -419,7 +419,7 @@ class BreakpointDetector:
     # ── Bai-Perron 多断点 (v3.5.0, ADR-046) ──────────────────────────────
 
     def detect_multiple(self, lambda_hat: np.ndarray,
-                        m_max: int = None) -> Dict:
+                        m_max: Optional[int] = None) -> Dict:
         """Bai-Perron 多断点: 全局最小 SSR + BIC/LWZ 选段数 (只读诊断)。
 
         模型与 `detect` 同族 (纯均值分段):
@@ -1299,7 +1299,7 @@ class FactorHealthDiagnoser:
         if mode not in ('raw', 'legacy_abs'):
             raise ValueError(f"unknown decay mode: {mode!r}")
 
-        result = {
+        result: Dict[str, Any] = {
             'has_decay': False, 'half_life': None, 'decay_rate': None,
             'decay_t_stat': None, 'decay_p_value': None,
             'decay_basis': mode, 'decay_sign_anchor': None,

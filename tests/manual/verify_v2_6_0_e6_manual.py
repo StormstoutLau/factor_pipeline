@@ -59,7 +59,7 @@ def test_redundancy_penalty_vrr_consistency():
     vrr = OrthogonalizationDiagnostics.compute_vrr(diag['F_stacked'], diag['T_stacked'])
     expected_penalty = float(np.mean([max(0.0, 0.3 - v) for v in vrr]))
 
-    print(f"\n  [校验 1] VRR 一致性")
+    print("\n  [校验 1] VRR 一致性")
     print(f"    VRR = {vrr}")
     print(f"    factor_0 VRR: {vrr[0]:.4f}")
     print(f"    factor_1 VRR (冗余): {vrr[1]:.4f} (预期 << 1)")
@@ -114,7 +114,7 @@ def test_composite_objective_six_terms():
         redundancy_penalty=redundancy_penalty
     )
 
-    print(f"\n  [校验 2] 6 项对齐 ADR-004")
+    print("\n  [校验 2] 6 项对齐 ADR-004")
     print(f"    IC={ic_mean:.4f}, vol_p={vol_penalty:.4f}, cov_p={cov_penalty:.4f}")
     print(f"    ks_p={ks_distortion:.4f}, health_p={health_penalty:.4f}")
     print(f"    redundancy_p={redundancy_penalty:.4f}")
@@ -168,7 +168,7 @@ def test_look_ahead_bias_protection():
     adapter.fit(factor_dict_train)  # 仅在 train 上 fit
     diag = adapter.get_diagnostics()
 
-    print(f"\n  [校验 3] look-ahead bias 防护")
+    print("\n  [校验 3] look-ahead bias 防护")
     print(f"    train shape: {factor_dict_train['f0'].shape}")
     print(f"    test shape:  {factor_dict_test['f0'].shape}")
     print(f"    F_stacked.shape: {diag['F_stacked'].shape}  (来自 train, N*T_train × K)")
@@ -208,7 +208,7 @@ def test_backward_compatible():
         - 0.3 * expected_cov_penalty
     )
 
-    print(f"\n  [校验 4] 向后兼容 (lambda_redundancy=0)")
+    print("\n  [校验 4] 向后兼容 (lambda_redundancy=0)")
     print(f"    objective = {objective:.6f} (expected {expected_objective:.6f})")
 
     assert abs(objective - expected_objective) < 1e-10, "lambda_redundancy=0 应与 v2.5.0 一致"
@@ -257,7 +257,7 @@ def test_vrr_threshold_boundary():
         post_transform_hooks = [adapter_10]
     penalty_10 = optimizer._redundancy_penalty(MockPipeline10(), config_10)
 
-    print(f"\n  [校验 5] vrr_threshold 边界")
+    print("\n  [校验 5] vrr_threshold 边界")
     print(f"    vrr_threshold=0.0: penalty = {penalty_00:.6f} (应 = 0)")
     print(f"    vrr_threshold=1.0: penalty = {penalty_10:.6f} (应 > 0)")
 
@@ -288,7 +288,7 @@ def test_orth_disabled_no_penalty():
         post_transform_hooks = []
     p2 = optimizer._redundancy_penalty(MockPipe2(), config_disabled)
 
-    print(f"\n  [校验 6] orth 未启用时 penalty = 0")
+    print("\n  [校验 6] orth 未启用时 penalty = 0")
     print(f"    orth=None: penalty = {p1}")
     print(f"    orth.enabled=False: penalty = {p2}")
 

@@ -226,11 +226,11 @@ def main():
         assert meta["namespace"] == "factor_matrix", \
             f"namespace 错误: {meta['namespace']}"
         assert "db_loaded_at_max" in meta["source_signature"], \
-            f"source_signature 缺少 db_loaded_at_max"
+            "source_signature 缺少 db_loaded_at_max"
         assert meta["source_signature"]["query_type"] == "factor_pivot", \
             f"query_type 错误: {meta['source_signature']['query_type']}"
         assert "factor_name" in meta["source_signature"], \
-            f"source_signature 缺少 factor_name"
+            "source_signature 缺少 factor_name"
 
         # 指纹字段
         assert "head_hash" in meta["data_fingerprint"], "data_fingerprint 缺少 head_hash"
@@ -244,7 +244,7 @@ def main():
               f"shape={meta['data_fingerprint']['shape']}, "
               f"head={meta['data_fingerprint']['head_hash'][:8]}")
 
-    print(f"\n✅ 校验 3 通过: 所有 meta.json 字段完整,source_signature 含 db_loaded_at_max")
+    print("\n✅ 校验 3 通过: 所有 meta.json 字段完整,source_signature 含 db_loaded_at_max")
     print()
 
     # =============================================================================
@@ -300,7 +300,7 @@ def main():
         cache.get_pivoted(TEST_FACTORS, start_date=START_DATE, end_date=END_DATE)
         assert adapter.call_count == 2, f"env=disabled 时期望 call_count=2, 实际={adapter.call_count}"
         print(f"env=disabled 时两次查询 call_count={adapter.call_count} (期望=2, 全走 DB)")
-        print(f"✅ 校验 5 通过: 环境变量逃生舱有效")
+        print("✅ 校验 5 通过: 环境变量逃生舱有效")
     finally:
         del os.environ["FACTOR_PIPELINE_CACHE"]
     print()
@@ -317,7 +317,7 @@ def main():
     adapter.queried_factors = []
 
     cache.invalidate("bps", start_date=START_DATE, end_date=END_DATE)
-    print(f"invalidate(bps) 完成")
+    print("invalidate(bps) 完成")
 
     # 再请求所有因子: bps miss, 其他 hit
     t0 = time.perf_counter()
@@ -338,12 +338,12 @@ def main():
         d = direct_result["bps"].sort_index(axis=0).sort_index(axis=1)
         c = refresh_result["bps"].sort_index(axis=0).sort_index(axis=1)
         pd.testing.assert_frame_equal(c, d, check_freq=False)
-        print(f"  ✅ 刷新后 bps 值与直接查询一致")
+        print("  ✅ 刷新后 bps 值与直接查询一致")
     except AssertionError as e:
         print(f"  ❌ 刷新后 PE 值不一致: {e}")
         raise
 
-    print(f"\n✅ 校验 6 通过: invalidate 单因子后仅重查该因子,值一致")
+    print("\n✅ 校验 6 通过: invalidate 单因子后仅重查该因子,值一致")
     print()
 
     # =============================================================================
@@ -366,7 +366,7 @@ def main():
 
     files_after = len(list(CACHE_DIR.glob("*.parquet")))
     print(f"新日期范围查询后缓存文件数: {files_after} (期望 > {files_before})")
-    assert files_after > files_before, f"新日期范围应产生新缓存文件"
+    assert files_after > files_before, "新日期范围应产生新缓存文件"
 
     # 相同日期范围再查: 应命中
     adapter.call_count = 0
@@ -374,7 +374,7 @@ def main():
     assert adapter.call_count == 0, f"期望 call_count=0 (相同日期范围 HIT), 实际={adapter.call_count}"
 
     print(f"相同日期范围再查: call_count={adapter.call_count} (期望=0, 命中)")
-    print(f"\n✅ 校验 7 通过: 不同日期范围产生独立缓存")
+    print("\n✅ 校验 7 通过: 不同日期范围产生独立缓存")
     print()
 
     # =============================================================================
@@ -384,13 +384,13 @@ def main():
     print("=" * 80)
     print("🎉 Phase 3 手工校验全部通过!")
     print("=" * 80)
-    print(f"  校验 1: 值一致性 (多因子) ✅")
-    print(f"  校验 2: 部分命中 ✅")
-    print(f"  校验 3: meta.json 透明度 ✅")
+    print("  校验 1: 值一致性 (多因子) ✅")
+    print("  校验 2: 部分命中 ✅")
+    print("  校验 3: meta.json 透明度 ✅")
     print(f"  校验 4: 性能对比 ({speedup:.2f}x 加速) ✅")
-    print(f"  校验 5: 环境变量逃生舱 ✅")
-    print(f"  校验 6: 失效与刷新 ✅")
-    print(f"  校验 7: 不同日期范围独立缓存 ✅")
+    print("  校验 5: 环境变量逃生舱 ✅")
+    print("  校验 6: 失效与刷新 ✅")
+    print("  校验 7: 不同日期范围独立缓存 ✅")
     print()
     print(f"缓存目录: {CACHE_DIR}")
     print(f"缓存文件数: {len(list(CACHE_DIR.glob('*')))}")

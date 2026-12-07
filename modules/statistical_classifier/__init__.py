@@ -67,6 +67,7 @@ class StatisticalClassifier:
         ev = self.evidence(factor_data)
         if not ev.eligible:
             return 'static'  # 保留旧早退语义（safe 回退）
+        assert ev.vote_label is not None
         return ev.vote_label
 
     def evidence(self, factor_data: pd.DataFrame) -> StatEvidence:

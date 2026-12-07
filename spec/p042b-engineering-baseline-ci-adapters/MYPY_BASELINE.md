@@ -12,7 +12,7 @@ upstream: null
 ---
 
 > **用途**: 记录 `[[tool.mypy.overrides]]` 白名单的冻结基线，作为逐条移除的触发依据（DESIGN §4.4）。
-> **冻结环境**: mypy 2.4.1 / Python 3.13.5 运行；目标 `python_version = "3.9"`。
+> **冻结环境**: mypy 2.4.1 / Python 3.13.5 运行；冻结时目标 `python_version = "3.9"`（P-042c 起为 `3.10`）。
 > **冻结命令**（父目录执行，与 CI lint job 同构）:
 >
 > ```powershell
@@ -31,10 +31,11 @@ upstream: null
 | TD-TYPE-01 | `factor_pipeline.modules.factor_imputer.*` | 135 | 2026-12-07 | 错误清零 / P-042c 重测 | 项目维护者 |
 | TD-TYPE-02 | `factor_pipeline.modules.factor_adaptive_winsor.*` | 51 | 2026-12-07 | 错误清零 / P-042c 重测 | 项目维护者 |
 | TD-TYPE-03 | `factor_pipeline.backtest.*` | 77 | 2026-12-07 | 错误清零 / P-042c 重测 | 项目维护者 |
-| TD-TYPE-04 | `factor_pipeline.modules.factor_neutralizer.*` + `factor_pipeline.modules.factor_orthogonalizer.*` | 38（19 + 19） | 2026-12-07 | 错误清零 / P-042c 重测 | 项目维护者 |
+| TD-TYPE-04 | `factor_pipeline.modules.factor_neutralizer.*` + `factor_pipeline.modules.factor_orthogonalizer.*` | 38（19 + 19） | 2026-12-07 | **已移除（P-042c，2026-12-07）**：38 条清零 | 项目维护者 |
 | TD-TYPE-05 | `factor_pipeline.modules.factor_fingerprint.*` + `factor_pipeline.modules.factor_decoupler.*` | 28（18 + 10） | 2026-12-07 | 错误清零 / P-042c 重测 | 项目维护者 |
-| TD-TYPE-06 | `factor_pipeline.modules.endogeneity_check.*` + `factor_pipeline.modules.factor_health.*` + `factor_pipeline.modules.statistical_classifier.*` | 9（5 + 3 + 1） | 2026-12-07 | 错误清零 / P-042c 重测 | 项目维护者 |
-| **合计** | 6 条 override / 9 个 module 模式 | **338** | — | — | — |
+| TD-TYPE-06 | `factor_pipeline.modules.endogeneity_check.*` + `factor_pipeline.modules.factor_health.*` + `factor_pipeline.modules.statistical_classifier.*` | 9（5 + 3 + 1） | 2026-12-07 | **已移除（P-042c，2026-12-07）**：9 条清零 | 项目维护者 |
+| **合计（冻结时）** | 6 条 override / 9 个 module 模式 | **338** | — | — | — |
+| **现行（P-042c 后）** | 4 条 override / 7 个 module 模式 | **291** | — | TD-TYPE-04/06 已移除 | — |
 
 ## 2. 约束核验
 
@@ -65,6 +66,7 @@ upstream: null
 
 - **mypy 2.4.1 不再支持 `python_version = "3.9"`**：运行输出 `python_version: Python 3.9 is not supported (must be 3.10 or higher)`，实际按 3.10 语义检查；exit code 仍为 0。保持 `3.9` 是为与 `requires-python = ">=3.9"` 声明一致的最小目标版本；3.9 下限与 CI 矩阵的一致性重审已登记为 P-042c 候选（CHECKLIST §11 F-3）。
 - **ruff 基线**：阻塞集 `E9,F63,F7,F82` 冻结前全仓 10 条（全 F821），本批修复后为 0；宽集（`E4,E7,E9,F` 926 条）不在本批范围（P-042c）。
+- **F-3 已关闭（P-042c，2026-12-07）**：`requires-python` / classifier / ruff `target-version` / mypy `python_version` 四处统一为 3.10；TD-TYPE-04/06 已移除，白名单 6 → 4 条，被忽略错误 338 → 291 条。
 
 ## 5. 解除流程
 

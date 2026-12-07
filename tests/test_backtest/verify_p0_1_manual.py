@@ -118,12 +118,12 @@ def main():
         'rank_icir': 0.5,
     }
     verdict = reporter.evaluate_from_engine("test_factor", engine_result)
-    print(f"\n   中等漂移场景:")
+    print("\n   中等漂移场景:")
     print(f"   level={verdict['level']}, score={verdict['combined_score']:.2f}")
     print(f"   structure_drift={verdict['structure_drift']:.2f}, "
           f"performance_drift={verdict['performance_drift']:.2f}")
     assert verdict['level'] != 'stable', \
-        f"中等漂移应被检出, 但 level=stable"
+        "中等漂移应被检出, 但 level=stable"
     print("   ✅ 中等漂移被检出 (非 stable)")
 
     # ── 7. 真实 5 年场景验证 ──────────────────────────
@@ -143,7 +143,7 @@ def main():
     print(f"   structure_drift={verdict['structure_drift']:.2f}, "
           f"performance_drift={verdict['performance_drift']:.2f}")
     assert verdict['level'] != 'stable', \
-        f"5 年微弱漂移应被检出"
+        "5 年微弱漂移应被检出"
     print("   ✅ 5 年微弱漂移被检出")
 
     # ── 8. 滚动窗口 p 值过滤效果 ──────────────────────────

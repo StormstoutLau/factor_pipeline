@@ -39,7 +39,7 @@ class TestThresholdDriftMonitor(unittest.TestCase):
         self.assertEqual(monitor.min_observations, 5)
         self.assertEqual(monitor.score_history, [])
 
-        print(f"\n  手工校验 E8-01: 初始化")
+        print("\n  手工校验 E8-01: 初始化")
         print(f"    best_score = {monitor.best_score}")
         print(f"    halflife = {monitor.halflife}")
         print(f"    decay_threshold = {monitor.decay_threshold}")
@@ -62,7 +62,7 @@ class TestThresholdDriftMonitor(unittest.TestCase):
         self.assertIn('reason', verdict, "观测不足时应提供 reason")
         self.assertEqual(verdict['n_observations'], 4)
 
-        print(f"\n  手工校验 E8-02: 观测不足")
+        print("\n  手工校验 E8-02: 观测不足")
         print(f"    n_observations = {verdict['n_observations']}")
         print(f"    needs_research = {verdict['needs_research']}")
         print(f"    reason = {verdict.get('reason')}")
@@ -85,7 +85,7 @@ class TestThresholdDriftMonitor(unittest.TestCase):
         # decay_ratio ≈ 1.0 (无衰减)
         self.assertAlmostEqual(verdict['decay_ratio'], 1.0, places=6)
 
-        print(f"\n  手工校验 E8-03: 无衰减")
+        print("\n  手工校验 E8-03: 无衰减")
         print(f"    decay_ratio = {verdict['decay_ratio']:.4f}")
         print(f"    needs_research = {verdict['needs_research']}")
 
@@ -110,7 +110,7 @@ class TestThresholdDriftMonitor(unittest.TestCase):
         self.assertLess(verdict['decay_ratio'], 0.8,
                         f"decay_ratio 应 < 0.8, 实际 {verdict['decay_ratio']}")
 
-        print(f"\n  手工校验 E8-04: 显著衰减")
+        print("\n  手工校验 E8-04: 显著衰减")
         print(f"    decay_ratio = {verdict['decay_ratio']:.4f}")
         print(f"    needs_research = {verdict['needs_research']}")
         print(f"    reason = {verdict.get('reason')}")
@@ -140,7 +140,7 @@ class TestThresholdDriftMonitor(unittest.TestCase):
         self.assertAlmostEqual(ewma_actual, ewma_manual, places=10,
                                msg=f"EWMA 实际 {ewma_actual} vs 手工 {ewma_manual}")
 
-        print(f"\n  手工校验 E8-05: EWMA 计算")
+        print("\n  手工校验 E8-05: EWMA 计算")
         print(f"    scores = {scores}")
         print(f"    alpha = {alpha:.6f}")
         print(f"    EWMA (实际) = {ewma_actual:.10f}")
@@ -166,7 +166,7 @@ class TestThresholdDriftMonitor(unittest.TestCase):
         self.assertLess(ewma, equal_weight_mean,
                         f"近期低分时 EWMA ({ewma:.4f}) 应 < 等权均值 ({equal_weight_mean:.4f})")
 
-        print(f"\n  手工校验 E8-06: EWMA 近期偏向")
+        print("\n  手工校验 E8-06: EWMA 近期偏向")
         print(f"    scores = {scores}")
         print(f"    EWMA = {ewma:.4f} (应更低)")
         print(f"    等权均值 = {equal_weight_mean:.4f}")
@@ -193,8 +193,8 @@ class TestThresholdDriftMonitor(unittest.TestCase):
                          f"decay_threshold=0.3 时, 25% 衰减不应触发, "
                          f"decay_ratio={verdict['decay_ratio']}")
 
-        print(f"\n  手工校验 E8-07: 自定义阈值")
-        print(f"    decay_threshold = 0.3")
+        print("\n  手工校验 E8-07: 自定义阈值")
+        print("    decay_threshold = 0.3")
         print(f"    decay_ratio = {verdict['decay_ratio']:.4f}")
         print(f"    needs_research = {verdict['needs_research']}")
 
@@ -218,7 +218,7 @@ class TestThresholdDriftMonitor(unittest.TestCase):
         self.assertEqual(monitor.best_score, 0.06, "best_score 应更新")
         self.assertEqual(monitor.best_params, {'b': 2}, "best_params 应更新")
 
-        print(f"\n  手工校验 E8-08: reset")
+        print("\n  手工校验 E8-08: reset")
         print(f"    score_history = {monitor.score_history}")
         print(f"    best_score = {monitor.best_score}")
 
@@ -243,7 +243,7 @@ class TestThresholdDriftMonitor(unittest.TestCase):
         self.assertEqual(len(monitor.score_history), 2,
                          "get_history() 返回副本, 内部不应被修改")
 
-        print(f"\n  手工校验 E8-09: get_history 副本")
+        print("\n  手工校验 E8-09: get_history 副本")
         print(f"    history (副本) = {history}")
         print(f"    内部 score_history = {monitor.score_history}")
 
@@ -294,7 +294,7 @@ class TestThresholdDriftMonitor(unittest.TestCase):
         self.assertTrue(verdict['needs_research'],
                         "50% 衰减应触发 needs_research")
 
-        print(f"\n  手工校验 E8-10: 集成测试")
+        print("\n  手工校验 E8-10: 集成测试")
         print(f"    best_score = {optimizer.best_score:.6f}")
         print(f"    decay_ratio = {verdict['decay_ratio']:.4f}")
         print(f"    needs_research = {verdict['needs_research']}")

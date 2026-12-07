@@ -268,7 +268,7 @@ class TestICSeries(unittest.TestCase):
         self.assertEqual(len(result_default), 9)
         np.testing.assert_array_equal(result_default, result_equal)
 
-        print(f"\n  手工校验 E3-01: 默认 weighting='equal' 一致")
+        print("\n  手工校验 E3-01: 默认 weighting='equal' 一致")
 
     def test_e3_02_compute_ic_series_ewma_returns_shape_one(self):
         """[v2.6.0-E3-02] weighting='ewma' 返回 shape (1,) 数组."""
@@ -354,7 +354,7 @@ class TestICSeries(unittest.TestCase):
         self.assertAlmostEqual(weights[-1], expected_last_weight, places=10,
                                msg="最近一期权重应等于 1/sum (未归一化值=1)")
 
-        print(f"\n  手工校验 E3-04: 权重单调递增")
+        print("\n  手工校验 E3-04: 权重单调递增")
         print(f"    weights[0]={weights[0]:.6f} (最远)")
         print(f"    weights[-1]={weights[-1]:.6f} (最近)")
         print(f"    EWMA IC={result[0]:.6f}, 手工 IC={expected_weighted_ic:.6f}")
@@ -391,7 +391,7 @@ class TestICSeries(unittest.TestCase):
         self.assertGreater(ewma_value, equal_mean,
                            "EWMA 应更接近近期 IC (上升场景), 应大于等权 IC")
 
-        print(f"\n  手工校验 E3-05: 近期加权")
+        print("\n  手工校验 E3-05: 近期加权")
         print(f"    equal IC mean: {equal_mean:.4f} (预期 ~0.055)")
         print(f"    EWMA IC:       {ewma_value:.4f} (预期 > 0.055, 更接近近期 0.10)")
 
@@ -441,7 +441,7 @@ class TestICSeries(unittest.TestCase):
             self.assertAlmostEqual(ic_ewma[0], expected, places=10,
                                    msg="EWMA NaN 处理与手工 nansum 一致")
 
-        print(f"\n  手工校验 E3-06: NaN 处理")
+        print("\n  手工校验 E3-06: NaN 处理")
         print(f"    valid IC count: {valid_count}")
         print(f"    EWMA IC: {ic_ewma[0]:.6f}, 手工 nansum: {expected:.6f}")
 
@@ -476,7 +476,7 @@ class TestICSeries(unittest.TestCase):
                               "EWMA IC 应返回 float 标量")
         self.assertFalse(np.isnan(ic_ewma), "EWMA IC 不应为 NaN")
 
-        print(f"\n  手工校验 E3-07: optimizer 集成")
+        print("\n  手工校验 E3-07: optimizer 集成")
         print(f"    equal IC: {ic_equal:.6f}")
         print(f"    EWMA IC:  {ic_ewma:.6f}")
 
@@ -505,8 +505,8 @@ class TestICSeries(unittest.TestCase):
         self.assertEqual(sig.parameters['weighting'].default, 'equal',
                          msg="weighting 默认值应为 'equal'")
 
-        print(f"\n  手工校验 E3-08: 向后兼容")
-        print(f"    v2.6.0 result == v2.5.0 result: True")
+        print("\n  手工校验 E3-08: 向后兼容")
+        print("    v2.6.0 result == v2.5.0 result: True")
         print(f"    shape: {result_v26.shape}")
 
 

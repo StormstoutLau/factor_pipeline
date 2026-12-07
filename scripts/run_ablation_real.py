@@ -136,7 +136,7 @@ def load_real_data():
     market_cap = mv.loc[common_dates, common_mv_cols]
     market_cap = np.log(np.maximum(market_cap, 1e-8))  # log transform, clip at 0
 
-    print(f"\nFinal shapes after alignment:")
+    print("\nFinal shapes after alignment:")
     print(f"  factor_data: {', '.join(f'{k}={v.shape}' for k, v in factor_data.items())}")
     print(f"  fwd_returns: {fwd_returns.shape}")
     print(f"  industry_data: {industry_data.shape if industry_data is not None else 'None'}")
@@ -275,7 +275,7 @@ def analyze_and_save(results, factor_data, fwd_returns, industry_data):
     except Exception as e:
         print(f"   Report generation skipped (formatting issue): {e}")
 
-    print(f"\nSaved: notebooks/ablation_real_results.json + notebooks/ablation_real_report.md")
+    print("\nSaved: notebooks/ablation_real_results.json + notebooks/ablation_real_report.md")
 
     # 与合成数据对比
     syn_path = os.path.join(out_dir, 'ablation_results.json')

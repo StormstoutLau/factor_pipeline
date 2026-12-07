@@ -57,10 +57,10 @@ class BVC(object):
 def detect_limit_lock(high, low, close, open_, volume):
     """一字板：high==low，或 开=收=高=低 且 成交量为 0。"""
     h = np.asarray(high, dtype=float).ravel()
-    l = np.asarray(low, dtype=float).ravel()
+    lo = np.asarray(low, dtype=float).ravel()
     c = np.asarray(close, dtype=float).ravel()
     o = np.asarray(open_, dtype=float).ravel()
     v = np.asarray(volume, dtype=float).ravel()
-    flat = (h == l)
-    frozen = (v == 0.0) & (o == c) & (c == h) & (c == l)
+    flat = (h == lo)
+    frozen = (v == 0.0) & (o == c) & (c == h) & (c == lo)
     return np.asarray(flat | frozen, dtype=bool)

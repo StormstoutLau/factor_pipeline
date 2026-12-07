@@ -34,7 +34,7 @@ class TestMixedWinsorSigma(unittest.TestCase):
         self.assertGreaterEqual(out.iloc[0].min(), lower - 1e-10)
         self.assertNotAlmostEqual(out.iloc[0].max(), data.iloc[0].max(), places=10)
 
-        print(f"\n  手工校验: 逐日截面 3σ 缩尾")
+        print("\n  手工校验: 逐日截面 3σ 缩尾")
         print(f"    mean={mu.iloc[0]:.4f}, std={sd.iloc[0]:.4f}")
         print(f"    lower={lower:.4f}, upper={upper:.4f}")
         print(f"    out.max={out.iloc[0].max():.4f} (原始 max=100.0)")
@@ -57,7 +57,7 @@ class TestMixedWinsorSigma(unittest.TestCase):
         self.assertAlmostEqual(out.iloc[0].max(), upper, places=10)
         self.assertNotAlmostEqual(out.iloc[0].max(), data.iloc[0].max(), places=10)
 
-        print(f"\n  手工校验: 5σ 缩尾")
+        print("\n  手工校验: 5σ 缩尾")
         print(f"    upper={upper:.4f}, out.max={out.iloc[0].max():.4f}")
 
     def test_09_mixed_winsor_sigma_applied_in_fit(self):
@@ -102,7 +102,7 @@ class TestTransformConfigPassing(unittest.TestCase):
             hasattr(pv2, 'MIXED_WINSORIZE_SIGMA'),
             "MIXED_WINSORIZE_SIGMA 常量应该已经从模块中移除"
         )
-        print(f"\n  手工校验通过: MIXED_WINSORIZE_SIGMA 已移除")
+        print("\n  手工校验通过: MIXED_WINSORIZE_SIGMA 已移除")
 
 
 # =============================================================================

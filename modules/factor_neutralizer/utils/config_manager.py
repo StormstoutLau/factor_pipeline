@@ -55,10 +55,10 @@ class FactorNeutralizerConfig:
     index_code: str = '000001.SH'
     
     # 子配置
-    data: DataConfig = None
-    processing: ProcessingConfig = None
-    optimization: OptimizationConfig = None
-    logging: LoggingConfig = None
+    data: Optional[DataConfig] = None
+    processing: Optional[ProcessingConfig] = None
+    optimization: Optional[OptimizationConfig] = None
+    logging: Optional[LoggingConfig] = None
     
     def __post_init__(self):
         """初始化后处理"""
@@ -182,6 +182,7 @@ class ConfigManager:
         try:
             # 检查数据路径
             data_config = self.config.data
+            assert data_config is not None  # __post_init__ 保证 data 非空
             
             # 检查因子目录
             if not os.path.exists(data_config.factor_dir):
@@ -230,4 +231,6 @@ def get_config_manager(config_file: Optional[str] = None) -> ConfigManager:
 
 def get_config() -> FactorNeutralizerConfig:
     """获取当前配置"""
-    return get_config_manager().config
+    config = get_config_manager().config
+    assert config is not None
+    return config

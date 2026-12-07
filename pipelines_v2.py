@@ -1214,7 +1214,7 @@ class FactorProcessingPipelineV2:
         descriptions : Dict[str, str], optional
             因子名字到构造描述的映射（用于语义-统计融合）
         """
-        logger.info(f"=== FactorProcessingPipelineV2.fit() ===")
+        logger.info("=== FactorProcessingPipelineV2.fit() ===")
         logger.info(f"Factors: {list(factor_data.keys())}")
 
         # 输入验证：检查空数据

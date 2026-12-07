@@ -802,9 +802,9 @@ def _estimate_long_run_var(x: np.ndarray) -> float:
     L = max(1, int(np.floor(4 * (T / 100.0) ** (2.0 / 9.0))))
     L = min(L, T - 1)
     omega_sq = gamma0
-    for l in range(1, L + 1):
-        gamma_l = float(np.mean(x_centered[l:] * x_centered[:-l]))
-        omega_sq += 2.0 * (1.0 - l / (L + 1)) * gamma_l
+    for lag_i in range(1, L + 1):
+        gamma_l = float(np.mean(x_centered[lag_i:] * x_centered[:-lag_i]))
+        omega_sq += 2.0 * (1.0 - lag_i / (L + 1)) * gamma_l
     return max(omega_sq, 1e-10)
 
 

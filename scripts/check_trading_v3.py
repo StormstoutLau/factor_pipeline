@@ -18,5 +18,5 @@ if os.path.exists(core_init):
     with open(core_init) as f:
         ci = f.read()
     print(f'core/__init__.py size: {len(ci)} chars')
-    print(f'core/__init__.py first 500 chars:')
+    print('core/__init__.py first 500 chars:')
     print(ci[:500])

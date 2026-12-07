@@ -206,7 +206,7 @@ class TestObjectiveFunction(unittest.TestCase):
 
         self.assertAlmostEqual(objective, expected_objective, places=6)
 
-        print(f"\n  手工校验: 目标函数")
+        print("\n  手工校验: 目标函数")
         print(f"    IC={expected_ic:.6f}, vol_penalty={expected_vol_penalty:.6f}, cov_penalty={expected_cov_penalty:.6f}")
         print(f"    objective={objective:.6f} (expected {expected_objective:.6f})")
 
@@ -289,7 +289,7 @@ class TestObjectiveFunction(unittest.TestCase):
         self.assertLess(obj_high_distortion, obj_no_distortion,
                         "KS 扭曲应降低目标函数 (惩罚, 非奖励)")
 
-        print(f"\n  手工校验 E4-04: KS 符号修正")
+        print("\n  手工校验 E4-04: KS 符号修正")
         print(f"    无扭曲: {obj_no_distortion:.6f}")
         print(f"    高扭曲: {obj_high_distortion:.6f} (应更低)")
 
@@ -348,9 +348,9 @@ class TestObjectiveFunction(unittest.TestCase):
         )
 
         self.assertAlmostEqual(actual_objective, expected_objective, places=10,
-                               msg=f"目标函数应对齐 ADR-004 (5 项, 符号全负)")
+                               msg="目标函数应对齐 ADR-004 (5 项, 符号全负)")
 
-        print(f"\n  手工校验 E4-06: ADR-004 对齐")
+        print("\n  手工校验 E4-06: ADR-004 对齐")
         print(f"    IC={ic_mean:.4f}, vol_p={vol_penalty:.4f}, cov_p={cov_penalty:.4f}")
         print(f"    ks_p={ks_distortion:.4f}, health_p={health_penalty:.4f}")
         print(f"    objective={actual_objective:.6f} (expected {expected_objective:.6f})")
@@ -374,7 +374,7 @@ class TestObjectiveFunction(unittest.TestCase):
         self.assertEqual(penalty, 0.2,
                          msg=f"decay_ratio={expected_decay_ratio:.4f} 应触发 medium health (0.2)")
 
-        print(f"\n  手工校验 E4-07: decay_ratio")
+        print("\n  手工校验 E4-07: decay_ratio")
         print(f"    ic_early={ic_early:.4f}, ic_late={ic_late:.4f}")
         print(f"    decay_ratio={expected_decay_ratio:.4f} (在 [0.5, 0.8) 区间)")
         print(f"    penalty={penalty}")
@@ -403,7 +403,7 @@ class TestObjectiveFunction(unittest.TestCase):
         self.assertEqual(penalty, 0.5,
                          msg=f"decay_ratio={decay_ratio:.4f} < 0.5 应触发 low health (0.5)")
 
-        print(f"\n  手工校验 E4-08: hit_rate")
+        print("\n  手工校验 E4-08: hit_rate")
         print(f"    hit_rate={hit_rate:.4f}, decay_ratio={decay_ratio:.4f}")
         print(f"    penalty={penalty} (由 decay_ratio < 0.5 主导)")
 
@@ -460,7 +460,7 @@ class TestObjectiveFunction(unittest.TestCase):
         self.assertAlmostEqual(objective, expected_objective, places=10,
                                msg="lambda_health=0 + 不传 before/after 应与 v2.5.0 一致")
 
-        print(f"\n  手工校验 E4-10: 向后兼容")
+        print("\n  手工校验 E4-10: 向后兼容")
         print(f"    objective={objective:.6f} (expected {expected_objective:.6f})")
 
 
@@ -498,7 +498,7 @@ class TestParamMapping(unittest.TestCase):
         # migration_threshold 联动启用平滑过渡
         self.assertTrue(config.monitor.enable_smooth_transition)
 
-        print(f"\n  手工校验: 3 参数契约映射到配置")
+        print("\n  手工校验: 3 参数契约映射到配置")
         print(f"    static={config.classification.static_ar1_threshold}")
         print(f"    dynamic={config.classification.dynamic_ar1_threshold}")
         print(f"    migration_threshold={config.migration_threshold}")
@@ -538,7 +538,7 @@ class TestParamMapping(unittest.TestCase):
         self.assertEqual(restored.migration_threshold,
                          original.migration_threshold)
 
-        print(f"\n  手工校验: 3 参数契约往返一致")
+        print("\n  手工校验: 3 参数契约往返一致")
 
     # =====================================================================
     # E2 (v2.6.0): migration_threshold 字段位置修正
@@ -566,7 +566,7 @@ class TestParamMapping(unittest.TestCase):
         self.assertFalse(hasattr(config.monitor, 'migration_threshold'),
                          "MonitorConfig 不应有 migration_threshold 字段")
 
-        print(f"\n  手工校验 E2-01: 字段位置")
+        print("\n  手工校验 E2-01: 字段位置")
         print(f"    config.migration_threshold = {config.migration_threshold}")
 
     def test_e2_02_migration_threshold_default_value(self):
@@ -606,7 +606,7 @@ class TestParamMapping(unittest.TestCase):
         self.assertEqual(config_strict.migration_threshold, 0.05)
         self.assertEqual(config_loose.migration_threshold, 0.30)
 
-        print(f"\n  手工校验 E2-03: 参数传递")
+        print("\n  手工校验 E2-03: 参数传递")
         print(f"    strict (0.05): {config_strict.migration_threshold}")
         print(f"    loose  (0.30): {config_loose.migration_threshold}")
 
@@ -649,7 +649,7 @@ class TestParamMapping(unittest.TestCase):
         config = optimizer._params_to_config({'migration_threshold': 0.20})
         self.assertEqual(config.migration_threshold, 0.20)
 
-        print(f"\n  手工校验 E2-05: 无 hasattr 静默失败")
+        print("\n  手工校验 E2-05: 无 hasattr 静默失败")
 
     # =====================================================================
     # E5 (v2.6.0): 正交化参数纳入搜索空间
@@ -730,7 +730,7 @@ class TestParamMapping(unittest.TestCase):
         self.assertTrue(spec_lambda.get('log', False),
                         "orth_ridge_lambda 应为 log-uniform (λ 跨度大)")
 
-        print(f"\n  手工校验 E5-03: orth 搜索空间规格")
+        print("\n  手工校验 E5-03: orth 搜索空间规格")
         print(f"    method: {spec_method}")
         print(f"    align_mode: {spec_align}")
         print(f"    ridge_lambda: {spec_lambda}")
@@ -754,7 +754,7 @@ class TestParamMapping(unittest.TestCase):
             self.assertEqual(cfg.orthogonalization.method, method,
                              msg=f"orth_method={method} 映射失败")
 
-        print(f"\n  手工校验 E5-04: orth_method 映射")
+        print("\n  手工校验 E5-04: orth_method 映射")
         print(f"    ridge → {config.orthogonalization.method}")
 
     def test_e5_05_params_to_config_orth_auto_enable(self):
@@ -782,7 +782,7 @@ class TestParamMapping(unittest.TestCase):
         self.assertTrue(config_orth.orthogonalization.enabled,
                         "设置 orth_method 后应自动启用 orthogonalization.enabled")
 
-        print(f"\n  手工校验 E5-05: 自动启用")
+        print("\n  手工校验 E5-05: 自动启用")
         print(f"    默认 orthogonalization = {config_default.orthogonalization}")
         print(f"    设置 orth_method 后 enabled = {config_orth.orthogonalization.enabled}")
 
@@ -803,7 +803,7 @@ class TestParamMapping(unittest.TestCase):
         config_inter = optimizer._params_to_config({'orth_align_mode': 'intersection'})
         self.assertEqual(config_inter.orthogonalization.align_mode, 'intersection')
 
-        print(f"\n  手工校验 E5-06: orth_align_mode 映射")
+        print("\n  手工校验 E5-06: orth_align_mode 映射")
         print(f"    union_nan → {config_union.orthogonalization.align_mode}")
         print(f"    intersection → {config_inter.orthogonalization.align_mode}")
 
@@ -837,7 +837,7 @@ class TestParamMapping(unittest.TestCase):
                               places=10,
                               msg="method='symmetric' 时 ridge_lambda 应保持默认 1.0")
 
-        print(f"\n  手工校验 E5-07: ridge_lambda 条件设置")
+        print("\n  手工校验 E5-07: ridge_lambda 条件设置")
         print(f"    ridge:    ridge_lambda = {config_ridge.orthogonalization.ridge_lambda}")
         print(f"    symmetric: ridge_lambda = {config_sym.orthogonalization.ridge_lambda} (默认)")
 
@@ -941,7 +941,7 @@ class TestV340SearchSpaceConvergence(unittest.TestCase):
                     f"dynamic={t.params['classification_threshold_dynamic']:.4f} "
                     f"应被守卫惩罚为 -1.0, 实际 {t.value}")
 
-        print(f"\n  手工校验 G-02: 约束守卫")
+        print("\n  手工校验 G-02: 约束守卫")
         print(f"    总 trial 数 = {len(optimizer.study.trials)}, "
               f"违反约束 = {len(violated)} (全部惩罚为 -1.0)")
 
@@ -1171,7 +1171,7 @@ class TestOrthogonalizationDiagnostics(unittest.TestCase):
         self.assertGreater(penalty_03, 0.0, "vrr_threshold=0.3 应有 penalty")
         self.assertEqual(penalty_00, 0.0, "vrr_threshold=0.0 应 penalty=0")
 
-        print(f"\n  手工校验 E6-07: vrr_threshold 影响")
+        print("\n  手工校验 E6-07: vrr_threshold 影响")
         print(f"    vrr_threshold=0.3: penalty = {penalty_03:.6f}")
         print(f"    vrr_threshold=0.0: penalty = {penalty_00:.6f}")
 
@@ -1192,7 +1192,7 @@ class TestOrthogonalizationDiagnostics(unittest.TestCase):
         np.testing.assert_array_equal(vrr_1, vrr_2)
         np.testing.assert_array_equal(vrr_2, vrr_3)
 
-        print(f"\n  手工校验 E6-08: compute_vrr 三次调用一致")
+        print("\n  手工校验 E6-08: compute_vrr 三次调用一致")
         print(f"    VRR = {vrr_1}")
 
     def test_e6_09_composite_objective_with_redundancy(self):
@@ -1231,7 +1231,7 @@ class TestOrthogonalizationDiagnostics(unittest.TestCase):
         self.assertAlmostEqual(actual_diff, expected_diff, places=10,
                               msg=f"差值应 = lambda * penalty = {expected_diff}")
 
-        print(f"\n  手工校验 E6-09: composite with redundancy")
+        print("\n  手工校验 E6-09: composite with redundancy")
         print(f"    no redundancy:     {obj_no_redundancy:.6f}")
         print(f"    with redundancy:   {obj_with_redundancy:.6f}")
         print(f"    diff = {actual_diff:.6f} (expected {expected_diff})")
@@ -1252,7 +1252,7 @@ class TestOrthogonalizationDiagnostics(unittest.TestCase):
         optimizer_custom = EndToEndThresholdOptimizer(n_trials=1, lambda_redundancy=0.1)
         self.assertEqual(optimizer_custom.lambda_redundancy, 0.1)
 
-        print(f"\n  手工校验 E6-10: lambda_redundancy")
+        print("\n  手工校验 E6-10: lambda_redundancy")
         print(f"    默认 = {optimizer_default.lambda_redundancy}")
         print(f"    自定义 = {optimizer_custom.lambda_redundancy}")
 
@@ -1304,7 +1304,7 @@ class TestOrthogonalizationDiagnostics(unittest.TestCase):
         self.assertAlmostEqual(penalty_actual, expected_penalty, places=10,
                               msg=f"penalty 应与手工计算一致: 实际 {penalty_actual}, 期望 {expected_penalty}")
 
-        print(f"\n  手工校验 E6-11: 集成测试")
+        print("\n  手工校验 E6-11: 集成测试")
         print(f"    VRR = {vrr}")
         print(f"    penalty (实际) = {penalty_actual:.6f}")
         print(f"    penalty (期望) = {expected_penalty:.6f}")
@@ -1344,7 +1344,7 @@ class TestOrthogonalizationDiagnostics(unittest.TestCase):
         self.assertAlmostEqual(objective, expected_objective, places=10,
                               msg="lambda_redundancy=0 + 不传 before/after 应与 v2.5.0 一致")
 
-        print(f"\n  手工校验 E6-12: 向后兼容")
+        print("\n  手工校验 E6-12: 向后兼容")
         print(f"    objective = {objective:.6f} (expected {expected_objective:.6f})")
 
 
@@ -1398,7 +1398,7 @@ class TestLayer3SignificanceValidation(unittest.TestCase):
         for key in ['n_significant', 'n_total', 'significance_ratio', 'details', 'warning']:
             self.assertIn(key, report, f"报告应含 {key}")
 
-        print(f"\n  手工校验 E7-01: 返回字典")
+        print("\n  手工校验 E7-01: 返回字典")
         print(f"    n_significant = {report['n_significant']}")
         print(f"    n_total = {report['n_total']}")
         print(f"    significance_ratio = {report['significance_ratio']:.4f}")
@@ -1453,7 +1453,7 @@ class TestLayer3SignificanceValidation(unittest.TestCase):
             # 数据恰好触发高显著性, 跳过 (不视为失败)
             self.skipTest(f"ratio={report['significance_ratio']:.2f} >= 0.5, 无 warning")
 
-        print(f"\n  手工校验 E7-03: 低 ratio warning")
+        print("\n  手工校验 E7-03: 低 ratio warning")
         print(f"    ratio = {report['significance_ratio']:.4f}")
         print(f"    warning = {report['warning']}")
 
@@ -1507,7 +1507,7 @@ class TestLayer3SignificanceValidation(unittest.TestCase):
         else:
             self.skipTest(f"ratio={report['significance_ratio']:.2f} < 0.5")
 
-        print(f"\n  手工校验 E7-04: 高 ratio 无 warning")
+        print("\n  手工校验 E7-04: 高 ratio 无 warning")
         print(f"    ratio = {report['significance_ratio']:.4f}")
 
     def test_e7_05_optimize_significance_off_by_default(self):
@@ -1527,7 +1527,7 @@ class TestLayer3SignificanceValidation(unittest.TestCase):
         self.assertIsNone(optimizer.significance_report,
                           "默认应不运行显著性验证 (significance_report 为 None)")
 
-        print(f"\n  手工校验 E7-05: 默认不运行显著性验证")
+        print("\n  手工校验 E7-05: 默认不运行显著性验证")
 
     def test_e7_06_optimize_significance_on(self):
         """[v2.6.0-E7-06] validate_significance=True 时, significance_report 非 None.
@@ -1551,7 +1551,7 @@ class TestLayer3SignificanceValidation(unittest.TestCase):
         self.assertIn('n_significant', optimizer.significance_report)
         self.assertIn('significance_ratio', optimizer.significance_report)
 
-        print(f"\n  手工校验 E7-06: 显著性验证开启")
+        print("\n  手工校验 E7-06: 显著性验证开启")
         print(f"    n_significant = {optimizer.significance_report['n_significant']}")
         print(f"    n_total = {optimizer.significance_report['n_total']}")
         print(f"    ratio = {optimizer.significance_report['significance_ratio']:.4f}")
@@ -1595,7 +1595,7 @@ class TestExpandingWindowCV(unittest.TestCase):
         self.assertEqual(folds[2]['train'], (0, 16))
         self.assertEqual(folds[2]['test'], (16, 19))
 
-        print(f"\n  手工校验: CV folds")
+        print("\n  手工校验: CV folds")
         for i, fold in enumerate(folds):
             print(f"    fold {i}: train={fold['train']}, test={fold['test']}")
 
@@ -1612,7 +1612,7 @@ class TestExpandingWindowCV(unittest.TestCase):
         folds = optimizer._generate_cv_folds(n_periods=8)
         self.assertEqual(len(folds), 0)
 
-        print(f"\n  手工校验: 数据不足 → 0 folds")
+        print("\n  手工校验: 数据不足 → 0 folds")
 
     def test_12_cv_evaluate(self):
         """

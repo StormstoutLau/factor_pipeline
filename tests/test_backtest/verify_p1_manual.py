@@ -189,7 +189,7 @@ def main():
             failures.append("校验 7 失败")
     except Exception as e:
         print(f"  异常: {type(e).__name__}: {e}")
-        print(f"  结果: ✗ 失败")
+        print("  结果: ✗ 失败")
         failures.append(f"校验 7 失败: {e}")
 
     # ── 校验 8: 真实场景 20 因子混合, Barra 因子有结果 ──────────────
@@ -225,7 +225,7 @@ def main():
     # ── 总结 ──────────────────────────────────────────────────────
     print("\n" + "=" * 72)
     if not failures:
-        print(f"P1 手工校验全部通过 (8/8)")
+        print("P1 手工校验全部通过 (8/8)")
         print("=" * 72)
         return 0
     else:

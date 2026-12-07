@@ -17,7 +17,7 @@ O4.11 工程深化 (v1.1):
 from __future__ import annotations
 
 from collections import deque
-from typing import Optional, Tuple
+from typing import Deque, Optional, Tuple
 
 import numpy as np
 
@@ -55,8 +55,8 @@ class RollingOrthogonalizer:
         self.method = method
         self.min_obs = min_obs
         self.reset_interval = reset_interval
-        self.G_ = None  # 滚动 Gram 矩阵 (K, K)
-        self.window_ = deque(maxlen=window_size)
+        self.G_: Optional[np.ndarray] = None  # 滚动 Gram 矩阵 (K, K)
+        self.window_: Deque[np.ndarray] = deque(maxlen=window_size)
         self.W_ = None  # 当前 W
         self.is_orthogonalized_ = None  # (T,) bool 数组
         self._iter_count = 0
@@ -85,6 +85,7 @@ class RollingOrthogonalizer:
             # 移除最旧 (窗口满时)
             if len(self.window_) == self.window_size:
                 F_old = self.window_[0]  # (N, K)
+                assert self.G_ is not None
                 self.G_ -= F_old.T @ F_old
 
             # 加入最新 (用 t-1 数据, 不是 t, 避免 look-ahead)
@@ -114,6 +115,7 @@ class RollingOrthogonalizer:
                 if self.method == 'symmetric':
                     orth = SymmetricOrthogonalizer()
                     # O4.11.2: 强制对称化 (消除增量更新的浮点不对称)
+                    assert self.G_ is not None
                     G_sym = (self.G_ + self.G_.T) / 2
                     orth.fit_from_gram(G_sym)
                     self.W_ = orth.W_

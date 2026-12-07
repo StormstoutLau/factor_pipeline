@@ -216,8 +216,8 @@ class TestManualValidation:
         # 独立实现
         Sigma = F.T @ F
         L = cholesky(Sigma, lower=True)
-        I = np.eye(5)
-        W_manual = solve_triangular(L.T, I, lower=False)
+        identity = np.eye(5)
+        W_manual = solve_triangular(L.T, identity, lower=False)
         T_manual = F @ W_manual
 
         np.testing.assert_allclose(T_project, T_manual, atol=1e-10)

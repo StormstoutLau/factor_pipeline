@@ -39,7 +39,7 @@ for k in factors:
     factors[k] = factors[k].loc[common_idx, available]
 
 print(f"\n{'='*75}")
-print(f"Layer 3 Factor Health Diagnosis — Real A-share (3 factors)")
+print("Layer 3 Factor Health Diagnosis — Real A-share (3 factors)")
 print(f"{'='*75}")
 
 diag = FactorHealthDiagnoser(bandwidth=24, alpha=0.05)

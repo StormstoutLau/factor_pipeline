@@ -56,7 +56,7 @@ t1_new_8 = [
 ]
 for f in t1_new_8:
     assert f in field_names, f"T1 新增字段 {f} 缺失"
-print(f"  PASS: 21 维字段完整 (13 既有 + 8 新增)")
+print("  PASS: 21 维字段完整 (13 既有 + 8 新增)")
 
 
 # ── 2. to_dict 返回 21 键 ────────────────────────────────────
@@ -99,7 +99,7 @@ assert config_default.enable_tail_dependence is False, (
 assert config_default.enable_regime_switching is False, (
     f"enable_regime_switching 默认应为 False (m1 修订), 实际 {config_default.enable_regime_switching}"
 )
-print(f"  PASS: enable_tail_dependence=False, enable_regime_switching=False")
+print("  PASS: enable_tail_dependence=False, enable_regime_switching=False")
 
 
 # ── 5. 尾部依赖关闭时 4 维 NaN ──────────────────────────────
@@ -158,7 +158,7 @@ if not (isinstance(score_on, float) and np.isnan(score_on)):
     )
     print(f"  PASS: tail_regime_score (T1.2 开启) = {score_on:.4f} ∈ [0, 1]")
 else:
-    print(f"  PASS: tail_regime_score (T1.2 开启, T1.1 关闭) = NaN (gpd_shape/hill 均 NaN, 守卫返回 NaN)")
+    print("  PASS: tail_regime_score (T1.2 开启, T1.1 关闭) = NaN (gpd_shape/hill 均 NaN, 守卫返回 NaN)")
 
 # 额外验证: T1.1 + T1.2 均开启时, score 应非 NaN 且 ∈ [0, 1]
 config_both = FingerprintConfig(enable_tail_dependence=True, enable_regime_switching=True,
@@ -172,7 +172,7 @@ if not (isinstance(score_both, float) and np.isnan(score_both)):
     )
     print(f"  PASS: tail_regime_score (T1.1+T1.2 均开启) = {score_both:.4f} ∈ [0, 1]")
 else:
-    print(f"  NOTE: tail_regime_score (T1.1+T1.2 均开启) = NaN (可能 gpd_shape/hill 仍 NaN, 守卫生效)")
+    print("  NOTE: tail_regime_score (T1.1+T1.2 均开启) = NaN (可能 gpd_shape/hill 仍 NaN, 守卫生效)")
 
 
 # ── 8. 既有 13 维黄金参考回归 ───────────────────────────────

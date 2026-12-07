@@ -82,7 +82,7 @@ class TestKSMigrationSignificance(unittest.TestCase):
             manual_p_values.append(p)
 
         manual_min_p = float(np.min(manual_p_values))
-        print(f"\n  手工 KS 检验:")
+        print("\n  手工 KS 检验:")
         print(f"  各列 p 值: {[round(p, 4) for p in manual_p_values[:5]]}...")
         print(f"  最小 p 值: {manual_min_p:.4f}")
 
@@ -126,7 +126,7 @@ class TestKSMigrationSignificance(unittest.TestCase):
             manual_p_values.append(p)
 
         manual_min_p = float(np.min(manual_p_values))
-        print(f"\n  手工 KS 检验 (均值偏移):")
+        print("\n  手工 KS 检验 (均值偏移):")
         print(f"  各列 p 值: {[round(p, 4) for p in manual_p_values[:5]]}...")
         print(f"  最小 p 值: {manual_min_p:.6f}")
 
@@ -164,7 +164,7 @@ class TestKSMigrationSignificance(unittest.TestCase):
             manual_p_values.append(p)
 
         manual_min_p = float(np.min(manual_p_values))
-        print(f"\n  手工 KS 检验 (方差变化):")
+        print("\n  手工 KS 检验 (方差变化):")
         print(f"  各列 p 值: {[round(p, 4) for p in manual_p_values[:5]]}...")
         print(f"  最小 p 值: {manual_min_p:.6f}")
 
@@ -212,7 +212,7 @@ class TestKSMigrationSignificance(unittest.TestCase):
         self.assertAlmostEqual(p_value, manual_p, delta=0.01,
             msg=f"单列 p 值应一致: 程序={p_value:.6f}, 手工={manual_p:.6f}")
 
-        print(f"[PASS] P2-6-04: 单列 KS 检验一致")
+        print("[PASS] P2-6-04: 单列 KS 检验一致")
 
     # ==================================================================
     # 测试 5: 自定义 alpha 阈值
@@ -249,7 +249,7 @@ class TestKSMigrationSignificance(unittest.TestCase):
         self.assertTrue(is_sig_shift,
             msg=f"均值偏移在 alpha=0.01 也应显著 (p={p_shift:.6f})")
 
-        print(f"[PASS] P2-6-05: 自定义 alpha 正确")
+        print("[PASS] P2-6-05: 自定义 alpha 正确")
 
     # ==================================================================
     # 测试 6: 空数据边界情况
@@ -273,7 +273,7 @@ class TestKSMigrationSignificance(unittest.TestCase):
         self.assertFalse(is_sig, msg="空数据应返回非显著")
         self.assertEqual(p_value, 1.0, msg="空数据 p 值应为 1.0")
 
-        print(f"[PASS] P2-6-06: 空数据边界正确处理")
+        print("[PASS] P2-6-06: 空数据边界正确处理")
 
 
 # ============================================================================
@@ -331,7 +331,7 @@ class TestImportlibRefactor(unittest.TestCase):
         self.assertEqual(path_before, path_after,
             msg="sys.path 内容应完全一致")
 
-        print(f"[PASS] P2-8-01: sys.path 导入后恢复")
+        print("[PASS] P2-8-01: sys.path 导入后恢复")
 
     # ==================================================================
     # 测试 8: 成功导入后 sys.path 恢复
@@ -367,7 +367,7 @@ class TestImportlibRefactor(unittest.TestCase):
             )
             print(f"\n  导入结果: {result}")
         else:
-            print(f"\n  Factor_DB 目录不存在，跳过测试")
+            print("\n  Factor_DB 目录不存在，跳过测试")
             self.skipTest("Factor_DB 不可用")
 
         path_after = list(sys.path)
@@ -377,7 +377,7 @@ class TestImportlibRefactor(unittest.TestCase):
         self.assertEqual(path_before, path_after,
             msg="sys.path 内容应完全一致")
 
-        print(f"[PASS] P2-8-02: 成功导入后 sys.path 恢复")
+        print("[PASS] P2-8-02: 成功导入后 sys.path 恢复")
 
     # ==================================================================
     # 测试 9: 异常时 sys.path 也恢复
@@ -415,7 +415,7 @@ class TestImportlibRefactor(unittest.TestCase):
         self.assertEqual(path_before, path_after,
             msg="异常后 sys.path 内容应完全一致")
 
-        print(f"[PASS] P2-8-03: 异常后 sys.path 恢复")
+        print("[PASS] P2-8-03: 异常后 sys.path 恢复")
 
     # ==================================================================
     # 测试 10: 并发安全性基本检查
@@ -449,7 +449,7 @@ class TestImportlibRefactor(unittest.TestCase):
         self.assertEqual(len(path_before), len(path_after),
             msg=f"多次导入后 sys.path 不应变化: {path_before_len} vs {len(path_after)}")
 
-        print(f"[PASS] P2-8-04: 连续导入无路径泄漏")
+        print("[PASS] P2-8-04: 连续导入无路径泄漏")
 
     # ==================================================================
     # 测试 11: 正常导入功能不受影响
@@ -482,7 +482,7 @@ class TestImportlibRefactor(unittest.TestCase):
             print(f"\n  导入结果: {result}")
             self.assertIsNotNone(result,
                 msg="正常导入应返回有效类")
-            print(f"[PASS] P2-8-05: 导入功能正常")
+            print("[PASS] P2-8-05: 导入功能正常")
         else:
             self.skipTest("Factor_DB 不可用")
 

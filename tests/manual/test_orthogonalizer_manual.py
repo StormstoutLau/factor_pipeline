@@ -331,7 +331,7 @@ def _run_all_manual_tests():
 
     print(f"\n{'='*60}")
     print(f"手工校验结果: {passed} passed, {failed} failed (共 {len(tests)})")
-    print(f"精度要求: atol < 1e-10")
+    print("精度要求: atol < 1e-10")
     print(f"{'='*60}")
     return failed == 0
 
