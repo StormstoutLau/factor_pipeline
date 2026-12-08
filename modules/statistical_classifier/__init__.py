@@ -51,6 +51,10 @@ class StatisticalClassifier:
     VR 检验水平序列自相关 (H0: VR=1); 单位根由 DF tau_mu 检验,
     二者不是同一 H0. 临界值: MacKinnon (2010) 响应面 (含截距, N=1).
 
+    口径披露 (P-038): 本实现为 VR + DF(tau_mu)，与设计文档 §9.4 / DECISIONS L1773
+    的 VR + KPSS 存在漂移——KPSS 未实现（全仓 0 命中）。上述分类规则为内部工程
+    约定，无外部学术出处，不应当作统计显著性结论单独引用。
+
     性能: O(T×N) 向量化 (无 for 循环), 231期×100股 < 5ms.
     """
 

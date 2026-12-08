@@ -1,4 +1,4 @@
-"""Layer 3: Factor Health Diagnosis — LGMM Premium Estimation + Chow Breakpoint + Multi-State
+"""Layer 3: Factor Health Diagnosis — Premium Estimation + Chow Breakpoint + Multi-State
 
 Architecture:
   Layer 2 (existing): StatisticalClassifier → raw return type (static/dynamic/mixed)
@@ -8,12 +8,15 @@ Combined diagnosis = return_type × premium_health → actionable governance lab
 
 Academic foundations:
   - Premium estimation: Fama-MacBeth (1973) cross-sectional β_t + Epanechnikov kernel
-    smoothing (local constant nonparametric regression, simplest LGMM variant)
+    smoothing (Nadaraya-Watson local-constant nonparametric regression).
+    历史命名 "LGMM" 仅为内部代号，**不是**混合模型，也非同行评审术语（P-038 降级描述）。
   - Breakpoint detection: Chow (1960) F-test grid-search on raw β_t
     (simplified Bai-Perron 1998; CUSUM was tested but abandoned due to F-stat inflation
     on kernel-smoothed data — see DESIGN_DISCUSSION_V3.3.0 §3.3)
-  - Self-similarity: H≈1.14 premium process (LGMM paper empirical finding)
-  - Multi-state: AMH (Lo 2004) + factor failure taxonomy (ES/TD/IV/EL, LGMM paper)
+  - Self-similarity: H≈1.14 premium process — **[自引]** 内部未发表 working paper，
+    非同行评审结论，外部不可验证。
+  - Multi-state: AMH (Lo 2004) 仅提供市场状态持续性的框架性灵感，**不定义**
+    ES/TD 状态或阈值；ES/TD/IV/EL taxonomy 为 **[自引]** 内部分类法，无外部学术出处。
 
 Design constraints:
   - Per-period cross-sectional regression O(T×N), vectorized per period

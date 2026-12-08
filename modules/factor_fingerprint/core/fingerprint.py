@@ -48,10 +48,10 @@ class FactorFingerprint(NamedTuple):
     missing_cv: float = np.nan              # 缺失率变异系数
     coverage_ratio: float = np.nan          # 因子覆盖率
 
-    # 综合衍生指标
-    sd_score: float = np.nan                # 静态-动态倾向得分
-    complexity_need: float = np.nan         # 处理复杂度需求
-    snr_estimate: float = np.nan            # 信噪比估计
+    # 综合衍生指标（Heuristic：经验权重合成，无外部学术出处，不应当作统计量解释；P-038）
+    sd_score: float = np.nan                # 静态-动态倾向得分 (Heuristic)
+    complexity_need: float = np.nan         # 处理复杂度需求 (Heuristic)
+    snr_estimate: float = np.nan            # 信噪比估计 (Heuristic)
 
     # T1.1 尾部依赖指标 (4 维, v3.0.0 T1, 默认 NaN)
     tail_dependence_lower: float = np.nan   # 下尾依赖系数 (Nelsen 2006 Copula)
@@ -562,9 +562,10 @@ class FactorFingerprinter:
                          half_life: float,
                          level_diff_ic: float) -> float:
         """
-        静态-动态倾向得分
+        静态-动态倾向得分 (Heuristic)
 
         综合多个时序稳定性指标，越高越偏向静态。
+        经验权重合成，无外部学术出处；不应当作统计量解释（P-038）。
         """
         if np.isnan(ar1) or np.isnan(rank_ac):
             return np.nan
@@ -590,9 +591,10 @@ class FactorFingerprinter:
                                 kurt_std: float,
                                 js_mean: float) -> float:
         """
-        处理复杂度需求
+        处理复杂度需求 (Heuristic)
 
         由分布稳定性指标反向推导，越高说明越需要非线性处理。
+        经验权重合成，无外部学术出处；不应当作统计量解释（P-038）。
         """
         if np.isnan(skew_std) or np.isnan(kurt_std):
             return np.nan
@@ -609,9 +611,10 @@ class FactorFingerprinter:
 
     def _estimate_snr(self, factor_data: pd.DataFrame) -> float:
         """
-        信噪比估计
+        信噪比估计 (Heuristic)
 
-        简化为：截面均值序列的均值 / 标准差
+        简化为：截面均值序列的均值 / 标准差。
+        无外部学术出处；不应当作统计量单独解释（P-038）。
         """
         mean_series = factor_data.mean(axis=1).dropna()
 
