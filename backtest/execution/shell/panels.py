@@ -763,14 +763,14 @@ def build_daily_panels(cfg, daily, portfolio, impact_fit=None,
     if out["reversal_counts"].get("n_limit_down_unavailable"):
         out["evidence_warnings"].append("limit_down_unavailable")
 
-    rho, lo, hi = 1.0, 1.0, 1.0
+    rho = 1.0
     if ex_d.size >= 3:
         try:
-            rho, lo, hi = estimate_rho(ex_d.to_numpy())
+            rho, _, _ = estimate_rho(ex_d.to_numpy())
         except ValueError as exc:
             out["evidence_warnings"].append("rho 不可估（%s），按 1.0" % exc)
     if float(rho) <= 0.0:
-        rho, lo, hi = 1.0, 1.0, 1.0
+        rho = 1.0
         out["evidence_warnings"].append("rho<=0（无正持续性），按无衰减处理")
     out["rho"] = float(rho)
     out["rho_series"] = [float(v) for v in ex_d.to_numpy()]

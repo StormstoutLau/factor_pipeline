@@ -14,7 +14,7 @@
 - 最终获得纯净的新息成分
 """
 
-from typing import Dict, Any, Optional, List, Tuple
+from typing import Dict, Any, Optional
 import numpy as np
 import pandas as pd
 import logging

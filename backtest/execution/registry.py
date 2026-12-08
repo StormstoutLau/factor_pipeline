@@ -3,7 +3,7 @@
 
 实施依据：EXECUTION §2.3；重名注册抛 ValueError（不静默覆盖）。
 """
-from typing import Dict, List
+from typing import List
 
 __all__ = ["ModelRegistry"]
 

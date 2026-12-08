@@ -332,7 +332,6 @@ def handle_critical_error(error: Exception, context: Optional[Dict[str, Any]] = 
         context: 错误上下文
     """
     logger = get_logger()
-    error_handler = get_error_handler()
     
     # 记录严重错误
     logger.critical(f"严重错误发生: {error}")

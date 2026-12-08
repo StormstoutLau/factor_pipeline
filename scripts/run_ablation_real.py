@@ -22,12 +22,11 @@ import sys, os, json, warnings, time
 warnings.filterwarnings('ignore')
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 
 _PROJECT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _PROJECT)
 
-from factor_pipeline.pipelines_v2 import PipelineV2Config, FactorProcessingPipelineV2
+from factor_pipeline.pipelines_v2 import PipelineV2Config
 from factor_pipeline.backtest.ablation_runner import AblationRunner
 
 

@@ -20,8 +20,8 @@ _PROJECT_PARENT = Path(__file__).resolve().parent.parent.parent.parent  # F:\Cod
 if str(_PROJECT_PARENT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_PARENT))
 
-from scipy.stats import ks_2samp
-from factor_pipeline.pipelines_v2 import _ks_migration_significance
+from scipy.stats import ks_2samp  # noqa: E402
+from factor_pipeline.pipelines_v2 import _ks_migration_significance  # noqa: E402
 
 
 print("=" * 70)
@@ -40,7 +40,6 @@ assert "factor_df = factor_data[name]" in content, (
 print("  ✓ transform 使用 factor_data[name] (Fix 1 修复点存在)")
 
 # 验证 self.factors 未被错误引用 (除注释外)
-import re
 # 找所有非注释的 self.factors 引用
 lines = content.splitlines()
 self_factors_refs = []

@@ -16,7 +16,6 @@
 """
 
 import numpy as np
-import pytest
 
 from factor_pipeline.modules.factor_orthogonalizer.core import SymmetricOrthogonalizer
 from factor_pipeline.modules.factor_orthogonalizer.core.diagnostics import (

@@ -29,7 +29,6 @@ from .domain_types import (
 )
 
 import logging
-logger = logging.getLogger(__name__)
 
 from .pipeline import FactorProcessingPipeline, PipelineOrderValidator
 from .adapters import (
@@ -40,6 +39,8 @@ from .adapters import (
     GarchWhiteningAdapter,
 )
 from .config import PipelineConfig, StepType, StepConfig
+
+logger = logging.getLogger(__name__)
 
 # v2.0 新增导出
 try:
@@ -55,7 +56,7 @@ except ImportError as _e:
     _V2_AVAILABLE = False
     logger.debug(f"v2 模块不可用: {_e}")
 
-__version__ = "3.16.0"
+__version__ = "3.17.0"
 
 __all__ = [
     # 类型系统

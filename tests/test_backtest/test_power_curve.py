@@ -9,7 +9,6 @@
 - BH FDR 控制: 经验 FDR ≤ alpha + 0.03
 - 可复现性: 相同 random_state 结果一致
 """
-import pytest
 import numpy as np
 from factor_pipeline.backtest.multiple_testing import PowerCurveAnalyzer
 
@@ -84,7 +83,7 @@ class TestPowerCurveAnalyzer:
 
     def test_bh_fdr_control(self):
         analyzer = PowerCurveAnalyzer(n_simulations=300, alpha=0.05, random_state=42)
-        power = analyzer.compute_power_curve(
+        analyzer.compute_power_curve(
             effect_sizes=np.array([0.3]), n_samples=60, n_hypotheses=50,
             true_alt_fraction=0.3,
         )

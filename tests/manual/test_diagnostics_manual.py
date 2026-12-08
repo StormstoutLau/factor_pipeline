@@ -27,7 +27,6 @@ from __future__ import annotations
 import json
 import numpy as np
 import pytest
-from scipy.linalg import eigh
 
 from factor_pipeline.modules.factor_orthogonalizer.core.symmetric import (
     SymmetricOrthogonalizer,

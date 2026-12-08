@@ -25,13 +25,11 @@ import pandas as pd
 import numpy as np
 import logging
 
-from .pipeline import FactorProcessingPipeline, PipelineResult
 from .adapters import ImputerAdapter, ProcessingAdapter, NeutralizerAdapter, GarchWhiteningAdapter
 
 # T3.5 (v3.0.0): 共享多重检验校正模块
 try:
     from .multiple_testing import apply_bh_fdr as _apply_bh_fdr_shared
-    from .multiple_testing import apply_bonferroni as _apply_bonferroni_shared
     _HAS_MULTIPLE_TESTING = True
 except ImportError:
     _HAS_MULTIPLE_TESTING = False
@@ -40,7 +38,7 @@ from factor_pipeline.modules.factor_fingerprint import (
     FingerprintConfig,
     AdaptiveFactorClassifier, ClassificationConfig, ClassificationResult,
     FactorFingerprintMonitor, MonitorConfig,
-    SemanticStatisticalFusion, SemanticPrior, ArbitratedResult,
+    SemanticStatisticalFusion,
     infer_sampling_frequency,
 )
 # P-041: 仲裁区统计证据（单一真值源）
@@ -48,8 +46,10 @@ from factor_pipeline.modules.statistical_classifier import StatisticalClassifier
 # 引入因子解耦模块
 from factor_pipeline.modules.factor_decoupler import (
     CompositeDecoupler,
-    DecouplerConfig
 )
+
+# P2.5: scipy 现为 REQUIRED 依赖 (pyproject.toml 声明), 直接导入
+from scipy import stats as _scipy_stats
 
 logger = logging.getLogger(__name__)
 
@@ -57,10 +57,6 @@ logger = logging.getLogger(__name__)
 # =============================================================================
 # P2-6: 迁移显著性检验 (Kolmogorov-Smirnov) — 模块级函数
 # =============================================================================
-
-# P2.5: scipy 现为 REQUIRED 依赖 (pyproject.toml 声明), 直接导入
-from scipy import stats as _scipy_stats
-
 
 def _ks_migration_significance(
     historical_data: 'pd.DataFrame | pd.Series',
@@ -1704,7 +1700,6 @@ class FactorProcessingPipelineV2:
             return {}
 
         # 合并所有因子的横截面统计量 (多因子平均)
-        import numpy as _np
         mean_series_list = []
         std_series_list = []
         for fname, df in factor_data.items():
@@ -2099,7 +2094,7 @@ class FactorProcessingPipelineV2:
                 aligned = pd.concat([f_vals, returns.iloc[:, 0] if returns.ndim > 1 else returns], axis=1).dropna()
                 if len(aligned) > 5:
                     from scipy.stats import spearmanr
-                    ic_series = aligned.apply(
+                    aligned.apply(
                         lambda row: spearmanr(row.iloc[0], row.iloc[1])[0]
                         if len(row) == 2 else float('nan'),
                         axis=1,

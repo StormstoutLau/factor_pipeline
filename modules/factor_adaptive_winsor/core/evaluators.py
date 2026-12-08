@@ -7,9 +7,7 @@
 import pandas as pd
 import numpy as np
 from scipy import stats
-from sklearn.metrics import mutual_info_score
-from sklearn.preprocessing import StandardScaler
-from typing import Dict, Any, Union, List, Tuple
+from typing import Dict, Any, Union, List
 import warnings
 
 from .base import BaseEvaluator, TransformationEvaluation, DataDiagnosis
@@ -177,7 +175,7 @@ class EffectEvaluator(BaseEvaluator):
         try:
             correlation = np.corrcoef(orig_valid, trans_valid)[0, 1]
             information_preservation = max(0.0, abs(correlation))
-        except:
+        except Exception:
             information_preservation = 0.0
         
         return min(1.0, information_preservation)
@@ -217,11 +215,11 @@ class EffectEvaluator(BaseEvaluator):
                     try:
                         tau, _ = stats.kendalltau(orig_valid, trans_valid)
                         rank_preservation = max(0.0, tau) if not np.isnan(tau) else 0.0
-                    except:
+                    except Exception:
                         rank_preservation = 0.0
             else:
                 rank_preservation = max(0.0, rank_correlation)
-        except:
+        except Exception:
             rank_preservation = 0.0
         
         return min(1.0, rank_preservation)
@@ -425,7 +423,7 @@ class FinalValidator(BaseEvaluator):
                 _, p_shapiro = stats.shapiro(col_data[:5000])
                 if p_shapiro > 0.05:
                     normal_columns += 1
-            except:
+            except Exception:
                 pass
             
             # 偏度检查
@@ -521,7 +519,7 @@ class FinalValidator(BaseEvaluator):
                 result['stability_score'] = max(0, 1 - np.log10(condition_number) / 10)
             else:
                 result['stability_score'] = 0.5
-        except:
+        except Exception:
             result['stability_score'] = 0.5
         
         # 信噪比检查（简化版本）
@@ -541,7 +539,7 @@ class FinalValidator(BaseEvaluator):
             if cv_scores:
                 mean_cv = np.mean(cv_scores)
                 result['signal_score'] = max(0, 1 - mean_cv / 10)
-        except:
+        except Exception:
             result['signal_score'] = 0.5
         
         return result
@@ -603,7 +601,7 @@ class FinalValidator(BaseEvaluator):
                 
                 if high_corr_pairs:
                     result['warnings'].append(f"存在高相关性变量对: {len(high_corr_pairs)}对")
-            except:
+            except Exception:
                 pass
         
         # 简化评分

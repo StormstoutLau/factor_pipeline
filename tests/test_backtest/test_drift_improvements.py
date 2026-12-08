@@ -10,7 +10,6 @@ P2: 漂移检测假阳性控制测试
 """
 
 import numpy as np
-import pytest
 from factor_pipeline.backtest.unified_drift import UnifiedDriftReporter
 
 
@@ -181,9 +180,6 @@ class TestCombinedSignificance:
             'turnover_drift': 10.0,
         }
         reporter = UnifiedDriftReporter(config={'signal_fusion_mode': 'and'})
-        combined = drift_data['structure_drift'] * 0.45 + \
-                   drift_data['performance_drift'] * 0.35 + \
-                   drift_data['turnover_drift'] * 0.20
         # 纯组合分数: 60*0.45 + 5*0.35 + 10*0.20 = 27 + 1.75 + 2 = 30.75
         # 组合分数在 warning_threshold(15) 以上，但性能漂移不显著
         # AND 双信号要求 → 应降级为 warning

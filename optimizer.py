@@ -15,11 +15,19 @@ optuna >= 3.0.0
 scipy >= 1.7.0
 """
 
-from typing import Dict, Optional, List, Tuple, Callable
+from typing import Dict, Optional, List, Tuple
 import logging
 import warnings
 import numpy as np
 import pandas as pd
+
+# P2.5: scipy 现为 REQUIRED 依赖 (pyproject.toml 声明), 直接导入
+from scipy import stats as scipy_stats
+
+# P2.5: factor_pipeline.pipelines_v2 是自身模块, 不应该有 ImportError, 直接导入
+from factor_pipeline.pipelines_v2 import (
+    FactorProcessingPipelineV2, PipelineV2Config,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,13 +39,6 @@ except ImportError:
     HAS_OPTUNA = False
     optuna = None
 
-# P2.5: scipy 现为 REQUIRED 依赖 (pyproject.toml 声明), 直接导入
-from scipy import stats as scipy_stats
-
-# P2.5: factor_pipeline.pipelines_v2 是自身模块, 不应该有 ImportError, 直接导入
-from factor_pipeline.pipelines_v2 import (
-    FactorProcessingPipelineV2, PipelineV2Config,
-)
 HAS_PIPELINE = True  # 保留向后兼容
 
 
@@ -583,8 +584,6 @@ class EndToEndThresholdOptimizer:
 
         scores = []
         all_fold_ics = []  # 跨 fold 的 IC (用于 vol_penalty)
-        last_before = None
-        last_after = None
 
         for fold_idx, fold in enumerate(folds):
             train_start, train_end = fold['train']
@@ -619,7 +618,6 @@ class EndToEndThresholdOptimizer:
                     if name not in test_factor:
                         continue
                     after_df = processed_test[name]
-                    before_df = test_factor[name]
 
                     # 对齐索引
                     common_idx = after_df.index.intersection(test_returns.index)
@@ -632,11 +630,6 @@ class EndToEndThresholdOptimizer:
                     ic = self._compute_ic(after_aligned, returns_aligned)
                     if not np.isnan(ic):
                         fold_ics.append(ic)
-                        # 保留最后一个 fold 的 before/after 用于 KS fidelity
-                        if fold_idx == len(folds) - 1:
-                            before_aligned = before_df.loc[common_idx, common_cols].T.values
-                            last_before = before_aligned
-                            last_after = after_aligned
 
                 if fold_ics:
                     all_fold_ics.extend(fold_ics)
@@ -775,8 +768,6 @@ class EndToEndThresholdOptimizer:
 
         # P2.5: HAS_PIPELINE 永远为 True (自身模块), 删除死代码检查
 
-        n_total = len(factor_data)
-        n_periods = forward_returns.shape[0]
 
         def objective(trial: 'optuna.Trial') -> float:
             """Optuna 目标函数 (P2-2: 使用 CV 评估,消除 look-ahead bias)"""

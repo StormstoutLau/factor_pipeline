@@ -92,7 +92,6 @@ class TestE2ECausalProperty:
 
         # 更一般: 任何被填充的位置都不应是 999
         nan_mask = df.isnull()
-        filled_mask = nan_mask & ~result.isnull()
         # 排除 t=6 原本就是 999 的位置
         for col in nan_mask.columns:
             col_nan = nan_mask[col]

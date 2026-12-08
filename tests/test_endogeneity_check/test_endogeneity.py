@@ -407,7 +407,7 @@ class TestOrchestrator:
         )
         r = pd.DataFrame(rng.standard_normal((40, 60)))
         orch = EndogeneityDiagnosticOrchestrator(enable_s3=False)
-        s1 = orch.diagnose_s1_pre_imputation(raw, r)
+        orch.diagnose_s1_pre_imputation(raw, r)
         s2 = orch.diagnose_s2_post_imputation(raw.fillna(0), r, None)
         # S2 报告含 S1 上下文说明
         assert 's1_context_note' in s2

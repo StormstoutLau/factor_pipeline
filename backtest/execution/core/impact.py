@@ -4,7 +4,6 @@
 设计依据：DESIGN §5；实施依据：EXECUTION §2.5。
 ``p`` 为参与率比例；输出为价格比率（非 bps）。
 """
-from typing import Dict, List, Mapping, Sequence, Tuple
 
 import numpy as np
 

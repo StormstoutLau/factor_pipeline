@@ -148,7 +148,6 @@ class TestObjectiveFunction(unittest.TestCase):
             _, p = stats.ks_2samp(before[:, i], after[:, i])
             p_values.append(p)
         min_p = min(p_values)
-        expected = min(1.0, -np.log10(max(min_p, 1e-10)) / 10)  # -log10 scale, capped at 1
 
         # 同分布应该有高保真度
         self.assertGreater(fidelity, 0.0)

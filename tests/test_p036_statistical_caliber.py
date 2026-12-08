@@ -6,7 +6,6 @@ Little: exact EM + all patterns; checker: no pseudo p.
 """
 import numpy as np
 import pandas as pd
-import pytest
 from scipy import stats
 
 from factor_pipeline.modules.statistical_classifier import StatisticalClassifier

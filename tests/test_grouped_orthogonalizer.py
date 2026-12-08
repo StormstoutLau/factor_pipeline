@@ -149,7 +149,6 @@ class TestGroupedBasic:
 
     def test_grouped_duplicate_factor_raises(self):
         """重复因子名抛 ValueError"""
-        fd = _make_factor_dict(["v1", "v2"], seed=42)
         # v1 同时出现在两组
         groups = {"g1": ["v1", "v2"], "g2": ["v1"]}
         with pytest.raises(ValueError, match="重复"):
@@ -337,12 +336,9 @@ class TestTripleChainCache:
             fingerprinter=SlowFingerprinter(), cache_enabled=True
         )
         # 第一次调用
-        t0 = time.time()
         coordinator.full_diagnosis(raw, raw)
-        t1 = time.time()
         # 第二次调用 (应走缓存)
         coordinator.full_diagnosis(raw, raw)
-        t2 = time.time()
 
         # 第二次应明显快 (缓存命中)
         # 注意: Fingerprinter.extract 调用次数 = 2 (2 个因子), 第二次走缓存应为 0 新调用

@@ -19,12 +19,12 @@ for ext in ["F:/Coding/Factor_Fingerprint", "F:/Coding/Factor_Decoupler"]:
     if ext not in sys.path:
         sys.path.insert(0, ext)
 
-from factor_pipeline.config_v2 import (
+from factor_pipeline.config_v2 import (  # noqa: E402
     PipelineV2ConfigUnified,
     StaticPipelineConfig, DynamicPipelineConfig, MixedPipelineConfig,
     GarchConfig, TransformationConfig,
 )
-from factor_pipeline.pipelines_v2 import PipelineV2Config
+from factor_pipeline.pipelines_v2 import PipelineV2Config  # noqa: E402
 
 
 def main():

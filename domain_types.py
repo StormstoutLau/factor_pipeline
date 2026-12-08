@@ -9,7 +9,6 @@
 from typing import Protocol, runtime_checkable, TypedDict, Any, Optional
 from dataclasses import dataclass
 import pandas as pd
-import numpy as np
 
 
 # =============================================================================

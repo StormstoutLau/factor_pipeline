@@ -14,7 +14,6 @@
 
 TDD Red 阶段: 测试先于实现.
 """
-import pytest
 import numpy as np
 import pandas as pd
 from unittest.mock import patch

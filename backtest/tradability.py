@@ -5,7 +5,7 @@
 顶层依赖：stdlib + numpy；无 IO、无全局状态。
 """
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Optional
 
 import numpy as np
 

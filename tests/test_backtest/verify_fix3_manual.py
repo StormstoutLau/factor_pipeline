@@ -18,7 +18,7 @@ _PROJECT_ROOT = _PROJECT_PARENT / "factor_pipeline"
 if str(_PROJECT_PARENT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_PARENT))
 
-EXPECTED_VERSION = "3.16.0"
+EXPECTED_VERSION = "3.17.0"
 OLD_VERSIONS = ["3.6.0", "3.5.3", "2.0.0", "2.1.0"]
 
 
@@ -101,7 +101,7 @@ else:
 
 # ── 校验 3: 缓存 code_version 独立性 ────────────────────────────
 print("\n[3] 缓存 code_version 独立性校验")
-from factor_pipeline.backtest.cache_manager import CODE_VERSION
+from factor_pipeline.backtest.cache_manager import CODE_VERSION  # noqa: E402
 
 cache_version = CODE_VERSION
 print(f"  项目版本: {EXPECTED_VERSION}")
@@ -140,7 +140,7 @@ else:
 
 # ── 校验 5: __version__ 可从包顶层导入 ──────────────────────────
 print("\n[5] __version__ 顶层导入校验")
-import factor_pipeline
+import factor_pipeline  # noqa: E402
 assert hasattr(factor_pipeline, '__version__'), "factor_pipeline 无 __version__ 属性"
 actual_top_version = factor_pipeline.__version__
 assert actual_top_version == EXPECTED_VERSION, (

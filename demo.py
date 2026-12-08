@@ -97,7 +97,7 @@ def demo_wrong_order_validation():
     print("\n尝试创建顺序: 去极值 → 插补")
     
     try:
-        pipeline = FactorProcessingPipeline([
+        FactorProcessingPipeline([
             ProcessingAdapter(process_type='outlier', method='mad'),
             ImputerAdapter(strategy='auto'),
         ])
@@ -111,7 +111,7 @@ def demo_wrong_order_validation():
     print("尝试创建顺序: 标准化 → 去极值")
     
     try:
-        pipeline = FactorProcessingPipeline([
+        FactorProcessingPipeline([
             ImputerAdapter(strategy='auto'),
             ProcessingAdapter(process_type='standardization', method='z_score'),
             ProcessingAdapter(process_type='outlier', method='mad'),

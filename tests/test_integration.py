@@ -225,7 +225,7 @@ class TestCacheIntegration:
 
         # 第一次运行：两个步骤都应该被调用
         pipeline.fit(sample_factor_data)
-        result1 = pipeline.transform(sample_factor_data)
+        pipeline.transform(sample_factor_data)
         first_imputer_calls = mock_imputer._call_count[0]
         first_outlier_calls = mock_outlier._call_count[0]
         assert first_imputer_calls > 0, "第一次运行应该调用 imputer"

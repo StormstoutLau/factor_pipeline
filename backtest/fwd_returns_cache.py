@@ -28,7 +28,6 @@ next_open / next_close 下调用 `compute_fwd_returns()` 会抛
 
 from __future__ import annotations
 
-import hashlib
 import logging
 from datetime import date
 from typing import Callable, Optional

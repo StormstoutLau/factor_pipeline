@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """v2.6.0 E5 手工校验脚本"""
 import inspect
-import numpy as np
 from factor_pipeline.optimizer import (
     EndToEndThresholdOptimizer,
     DEFAULT_SEARCH_SPACE_ORTH,

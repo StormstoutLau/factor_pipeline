@@ -25,7 +25,7 @@ _PROJECT_PARENT = Path(__file__).resolve().parent.parent.parent.parent  # F:\Cod
 if str(_PROJECT_PARENT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_PARENT))
 
-from factor_pipeline.modules.factor_fingerprint.core.fingerprint import (
+from factor_pipeline.modules.factor_fingerprint.core.fingerprint import (  # noqa: E402
     FactorFingerprint, FactorFingerprinter, FingerprintConfig,
 )
 

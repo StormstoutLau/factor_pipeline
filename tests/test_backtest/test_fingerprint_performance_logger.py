@@ -7,7 +7,6 @@
 
 TDD 流程: Red (本文件) → Green (实现) → Review
 """
-import pytest
 import numpy as np
 import pandas as pd
 
@@ -16,7 +15,6 @@ from factor_pipeline.backtest.fingerprint_performance_logger import (
     FingerprintPerformanceLogger,
     FINGERPRINT_FIELDS,
     PERFORMANCE_FIELDS,
-    PIPELINE_WEIGHT_FIELDS,
 )
 
 

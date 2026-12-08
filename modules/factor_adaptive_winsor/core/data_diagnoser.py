@@ -9,7 +9,7 @@ import numpy as np
 from scipy import stats
 from scipy.signal import find_peaks
 from sklearn.cluster import KMeans
-from typing import Dict, Any, Union, List, Tuple
+from typing import Dict, Any, Union, List
 import warnings
 
 from .base import BaseDiagnoser, DataDiagnosis
@@ -411,7 +411,7 @@ class DataQualityDiagnoser(BaseDiagnoser):
                 else:
                     optimal_k = 1
                 
-            except:
+            except Exception:
                 optimal_k = 1
             
             detection[column] = {
@@ -447,7 +447,7 @@ class DataQualityDiagnoser(BaseDiagnoser):
             # 自相关性
             try:
                 autocorr_lag1 = col_data.autocorr(lag=1)
-            except:
+            except Exception:
                 autocorr_lag1 = 0
             
             # 趋势性
@@ -455,7 +455,7 @@ class DataQualityDiagnoser(BaseDiagnoser):
                 x = np.arange(len(col_data))
                 trend_slope, _, _, _, _ = np.linalg.lstsq(x.reshape(-1, 1), col_data.values, rcond=None)
                 trend_strength = abs(trend_slope[0])
-            except:
+            except Exception:
                 trend_strength = 0
             
             # 季节性（简单检测）
@@ -464,7 +464,7 @@ class DataQualityDiagnoser(BaseDiagnoser):
                     seasonal_strength = abs(col_data.diff().autocorr(lag=12))
                 else:
                     seasonal_strength = 0
-            except:
+            except Exception:
                 seasonal_strength = 0
             
             features[column] = {

@@ -417,9 +417,6 @@ plt.show()
 from factor_pipeline.pipelines_v2 import (
     FactorProcessingPipelineV2,
     PipelineV2Config,
-    StaticFactorPipeline,
-    DynamicFactorPipeline,
-    MixedFactorPipeline,
 )
 
 # PipelineV2Config 使用默认配置 (内部自动指纹分类+路由)
@@ -599,9 +596,6 @@ from factor_pipeline.modules.endogeneity_check import (
     MissingnessMechanismChecker,
     OsterDeltaChecker,
     AltonjiElderTaberChecker,
-    InteractiveFEChecker,
-    LewbelInternalIVChecker,
-    EndogeneityThreatAssessor,
 )
 
 print("=== E3: 内生性诊断 (S1-S4) ===\n")

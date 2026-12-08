@@ -30,7 +30,7 @@ from __future__ import annotations
 import hashlib
 import logging
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
 import pandas as pd
 

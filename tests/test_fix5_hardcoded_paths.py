@@ -11,7 +11,6 @@
   3. 源码中无硬编码路径字面量 (test_06 负例字面量保留)
 """
 
-import os
 import sys
 import unittest
 from pathlib import Path

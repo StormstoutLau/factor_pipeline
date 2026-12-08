@@ -6,13 +6,11 @@ import pytest
 from backtest.tradability import (
     CostModel,
     LimitRule,
-    TradabilityInputs,
     TradabilityPolicy,
     _pct_matrix,
     _validate_rules,
     apply_tradability,
     board_of,
-    can_trade,
     compute_limits,
     limit_price,
     rule_pct,
@@ -153,8 +151,8 @@ def test_t390_35_rule_miss_and_overlap():
 # P-006 Step 9：TP6 系列（限价取整 / 板块映射 / 除权参考价 / 桶优先级）
 # =============================================================================
 
-from decimal import Decimal, ROUND_HALF_UP
-from pathlib import Path
+from decimal import Decimal, ROUND_HALF_UP  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 
 def _report_keys():

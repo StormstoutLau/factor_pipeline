@@ -18,8 +18,8 @@ _HAS_EXTERNAL = importlib.util.find_spec("Factor_Trading_v3_0") is not None
 _needs_external = unittest.skipUnless(
     _HAS_EXTERNAL, "Factor_Trading_v3_0 未安装（可选依赖）")
 
-import numpy as np
-import pandas as pd
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 
 
 # =============================================================================
@@ -342,7 +342,7 @@ class TestEngineIC(unittest.TestCase):
         """
         [P3-B-11] 多因子 IC 同时计算。
         """
-        engine = self._get_engine()
+        self._get_engine()
         # 添加第二个因子
         from factor_pipeline.backtest.data_bridge import DataBridge
         from factor_pipeline.backtest.engine import FactorBacktestEngine

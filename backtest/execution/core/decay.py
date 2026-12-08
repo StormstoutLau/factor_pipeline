@@ -7,7 +7,7 @@ v3.9.3 追加累计 alpha 衰减模型（FO-1）：非参乘子 / 单参数累�
 """
 import math
 from dataclasses import dataclass
-from typing import Dict, List, Mapping, Sequence, Tuple
+from typing import Mapping, Tuple
 
 import numpy as np
 

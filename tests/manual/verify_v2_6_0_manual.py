@@ -89,7 +89,7 @@ def test_3_e4_health_penalty_and_ks_sign():
 def test_4_e5_orthogonalization_search_space():
     """4. E5: 正交化搜索空间"""
     from factor_pipeline.optimizer import (
-        EndToEndThresholdOptimizer, DEFAULT_SEARCH_SPACE_ORTH,
+        EndToEndThresholdOptimizer,
     )
 
     # v3.4.0 ADR-042: 默认 search_orth=False: 0 维 (路由阈值随统一管道退场)

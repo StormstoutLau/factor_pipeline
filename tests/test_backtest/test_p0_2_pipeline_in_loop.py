@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 # 所有测试均依赖 EndToEndThresholdOptimizer, 未安装 optuna 时跳过整个文件.
 pytest.importorskip("optuna")
 
-from factor_pipeline.optimizer import EndToEndThresholdOptimizer, DEFAULT_SEARCH_SPACE
+from factor_pipeline.optimizer import EndToEndThresholdOptimizer
 
 
 # =============================================================================
@@ -52,7 +52,7 @@ class TestPipelineInTheLoop:
 
         # 检查是否安装 optuna
         try:
-            import optuna
+            import optuna  # noqa: F401  (可用性探测, 未安装则 skip)
         except ImportError:
             pytest.skip("optuna 未安装")
 
@@ -80,7 +80,7 @@ class TestPipelineInTheLoop:
     def test_02_different_params_produce_different_pipeline_configs(self, tmp_path):
         """不同参数应产生不同的 Pipeline 配置"""
         try:
-            import optuna
+            import optuna  # noqa: F401  (可用性探测, 未安装则 skip)
         except ImportError:
             pytest.skip("optuna 未安装")
 
@@ -129,7 +129,7 @@ class TestPipelineInTheLoop:
     def test_03_coverage_is_real_not_hardcoded(self, tmp_path):
         """覆盖率应由实际处理结果统计,不是硬编码 0.8"""
         try:
-            import optuna
+            import optuna  # noqa: F401  (可用性探测, 未安装则 skip)
         except ImportError:
             pytest.skip("optuna 未安装")
 
@@ -161,9 +161,7 @@ class TestPipelineInTheLoop:
             opt = EndToEndThresholdOptimizer(n_trials=3, random_seed=42, search_orth=True)
 
             # 捕获目标函数值
-            trial_scores = []
 
-            original_objective = opt.optimize
 
             # 跑一次优化
             opt.optimize(factor_data, fwd_returns, show_progress=False)

@@ -22,7 +22,7 @@ _PROJECT_PARENT = Path(__file__).resolve().parent.parent.parent.parent
 if str(_PROJECT_PARENT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_PARENT))
 
-from factor_pipeline.modules.factor_decoupler import ARDecoupler, CompositeDecoupler
+from factor_pipeline.modules.factor_decoupler import ARDecoupler, CompositeDecoupler  # noqa: E402
 
 
 def _make_panel(n_periods=50, n_stocks=30, seed=11):

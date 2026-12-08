@@ -13,7 +13,6 @@ TDD Red 阶段: 测试先于实现 (本测试是 Monte Carlo 验证, 实现即 C
 - Monte Carlo 测试有随机性, 用固定 seed + 容差范围
 - N=2000, T=2000 控制计算成本 (ARL 估计标准误 < 5%)
 """
-import pytest
 import numpy as np
 
 from factor_pipeline.backtest.cusum_drift_monitor import CUSUMDriftMonitor

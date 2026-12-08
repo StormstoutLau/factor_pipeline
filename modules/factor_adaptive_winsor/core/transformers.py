@@ -8,18 +8,13 @@ import pandas as pd
 import numpy as np
 from scipy import stats
 from sklearn.preprocessing import QuantileTransformer
-from typing import Dict, Any, Union, Optional, Tuple, Literal
+from typing import Dict, Any, Union, Optional, Literal
 import warnings
 import logging
 
 from .base import BaseTransformer
 
 logger = logging.getLogger(__name__)
-from .enhanced_transformers import (
-    GPDTailAnalyzer,
-    EnhancedRankPreservingScaler,
-    SmartAdaptiveWinsorizer
-)
 
 warnings.filterwarnings("ignore")
 
@@ -179,7 +174,6 @@ class SmartOutlierDetector(BaseTransformer):
         """选择最优去极值方法"""
         n_samples = data_features['n_samples']
         outlier_ratio = data_features['consensus_outlier_ratio']
-        skewness = data_features['skewness']
         
         # 小样本使用sigmoid软压缩
         if n_samples < 30:
@@ -909,7 +903,6 @@ class AdaptiveStandardizer(BaseTransformer):
                 raise ValueError("范围为0且不允许回退")
         
         min_val = self.fitted_params['min']
-        max_val = self.fitted_params['max']
         range_val = self.fitted_params['range']
         
         return (X - min_val) / range_val
@@ -926,7 +919,7 @@ class AdaptiveStandardizer(BaseTransformer):
         try:
             transformed = transformer.transform(X.reshape(-1, 1)).flatten()
             return transformed
-        except:
+        except Exception:
             return self._fallback_standardization(X)
     
     def _fallback_standardization(self, X: np.ndarray) -> np.ndarray:
@@ -941,5 +934,5 @@ class AdaptiveStandardizer(BaseTransformer):
             else:
                 # 如果标准差为0，返回零
                 return np.zeros_like(X)
-        except:
+        except Exception:
             return X

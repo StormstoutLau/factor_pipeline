@@ -16,7 +16,6 @@ from datetime import date
 from typing import Dict, List, Optional
 
 import duckdb
-import numpy as np
 import pandas as pd
 
 logger = logging.getLogger(__name__)

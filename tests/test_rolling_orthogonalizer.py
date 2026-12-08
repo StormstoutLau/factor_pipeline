@@ -20,7 +20,6 @@
 from __future__ import annotations
 
 import numpy as np
-import pytest
 
 from factor_pipeline.modules.factor_orthogonalizer.rolling import (
     RollingOrthogonalizer,

@@ -31,8 +31,8 @@ sys.path.insert(0, str(PROJECT_ROOT))
 # 同时添加 F:\Coding 以便导入 factor_pipeline 包
 sys.path.insert(0, str(PROJECT_ROOT.parent))
 
-from factor_pipeline.backtest.factor_cache import FactorMatrixCache
-from factor_pipeline.backtest.factor_pivot import FactorPivotAdapter
+from factor_pipeline.backtest.factor_cache import FactorMatrixCache  # noqa: E402
+from factor_pipeline.backtest.factor_pivot import FactorPivotAdapter  # noqa: E402
 
 # =============================================================================
 # 配置

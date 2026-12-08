@@ -10,13 +10,11 @@
 4. 使用向量化滚动窗口计算
 """
 
-import warnings
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
 
-from ..config.settings import ImputationConfig, get_config
 from ..utils.logging_config import get_logger
 
 from .base import BaseImputer

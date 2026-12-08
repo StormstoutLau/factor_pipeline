@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.17.0 ruff 宽集扩张：E722/F841/F401/E402 清零 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T042d-1~10（红 7F → 绿 10P）；ruff 阻塞集 6 → 10 规则，563 条存量清零（E722 18 / F841 84 / F401 349 / E402 112）；详见 [CHANGELOG](CHANGELOG.md) v3.17.0
+> **文档**: [调研](spec/p042d-ruff-wide-rules/RESEARCH.md) / [设计](spec/p042d-ruff-wide-rules/DESIGN.md) / [实施](spec/p042d-ruff-wide-rules/IMPLEMENTATION.md) / [验收](spec/p042d-ruff-wide-rules/CHECKLIST.md)
+> **版本 / 缓存**: 3.17.0 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: `select` 追加 `E722/F841/F401/E402`；18 处裸 `except:` 改 `except Exception:`（不再吞 `BaseException`）、84 处死变量清理、349 处未使用 import 清理（`adapters/__init__.py` 7 条改 `as` 别名，`__all__` 仍 6 名）、E402 采用方案 A（`scripts/**`/`notebooks/**` 文件级豁免 + `tests/**` 行级 noqa + 核心 8 条重排，另 1 条随 F401 删除）；全量 2522 passed / 36 skipped；零新增依赖、默认数值路径零变更。
+
 ### v3.16.0 静态门禁收紧：Python 下限 3.10 / ruff 扩张 / mypy 收敛 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T042c-1~12（红 9F → 绿 12P）；`requires-python` 提升至 `>=3.10`，ruff 阻塞集扩展 `F541 + E741`，mypy 白名单 TD-TYPE-04/06 清零（6 → 4 条）；详见 [CHANGELOG](CHANGELOG.md) v3.16.0

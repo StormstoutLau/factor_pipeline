@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 import numpy as np
 from scipy.stats import ks_2samp
@@ -264,7 +264,6 @@ class UnifiedDriftReporter:
         """
         ic_series = engine_result.get('rank_ic_series', np.array([]))
         turnover = engine_result.get('turnover', np.array([]))
-        icir = engine_result.get('rank_icir', np.nan)
 
         # 序列太短，置信度不足
         min_len = self.config.get('min_series_length', 20)

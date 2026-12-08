@@ -26,8 +26,8 @@ _PROJECT_PARENT = Path(__file__).resolve().parent.parent.parent.parent  # F:\Cod
 if str(_PROJECT_PARENT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_PARENT))
 
-from factor_pipeline.pipelines_v2 import _ks_migration_significance
-import factor_pipeline.pipelines_v2 as pv2
+from factor_pipeline.pipelines_v2 import _ks_migration_significance  # noqa: E402
+import factor_pipeline.pipelines_v2 as pv2  # noqa: E402
 
 
 print("=" * 70)

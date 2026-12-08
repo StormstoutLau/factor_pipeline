@@ -11,7 +11,6 @@ import sys
 
 import numpy as np
 import pandas as pd
-import pytest
 from scipy.stats import norm
 
 from factor_pipeline.modules.statistical_classifier import (

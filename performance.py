@@ -13,10 +13,10 @@ from functools import wraps
 import pandas as pd
 import numpy as np
 
-logger = logging.getLogger(__name__)
-
 # P2.5: statsmodels 现为 REQUIRED 依赖 (pyproject.toml 声明), 直接导入
 import statsmodels.api as sm
+
+logger = logging.getLogger(__name__)
 
 
 # =============================================================================

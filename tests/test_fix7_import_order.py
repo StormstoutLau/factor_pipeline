@@ -84,9 +84,7 @@ class TestDataBridgeIsolation:
     def test_data_bridge_no_core_in_sys_modules(self):
         """加载 data_bridge 后, sys.modules 中无 'core' 键 (除非已存在)"""
         # 记录加载前状态
-        core_before = sys.modules.get('core')
         # data_bridge 已通过 backtest 导入, 这里直接检查
-        from factor_pipeline.backtest import data_bridge
         # TD-1.4: data_bridge 不应在 sys.modules 注册 bare 'core'
         # (它用 Factor_Trading_v3_0.core.data_v3 命名空间, 不碰 bare core)
         assert 'core.data_v3' not in sys.modules, (

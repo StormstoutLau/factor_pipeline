@@ -9,7 +9,6 @@ v3.8.1：分钟 ``stock_code`` 为整数（000001 -> 1），过滤下界修正�
 import importlib.util
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict
 
 import numpy as np
 

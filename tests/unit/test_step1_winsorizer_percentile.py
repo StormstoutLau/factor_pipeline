@@ -1,6 +1,5 @@
 """Step 1 TDD: Winsorizer 1%/99% percentile 固定方法"""
 import numpy as np
-import pytest
 from factor_pipeline.modules.factor_adaptive_winsor.core.transformers import SmartOutlierDetector
 
 

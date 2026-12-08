@@ -19,7 +19,6 @@ import unittest
 import json
 import tempfile
 import os
-import sys
 
 
 class TestConfigExtensionDefaultValues(unittest.TestCase):

@@ -6,9 +6,8 @@
 """
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
-from typing import Dict, Any, Optional, Tuple, List
-import numpy as np
+from dataclasses import dataclass
+from typing import Dict, Any, Optional, Tuple
 import pandas as pd
 import logging
 
@@ -170,7 +169,6 @@ class BaseDecoupler(ABC):
         Dict[str, bool]
             每只股票是否通过检验
         """
-        from scipy.stats import kstest
 
         results = {}
         for col in residuals.columns:

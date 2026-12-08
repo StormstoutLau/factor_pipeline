@@ -398,7 +398,7 @@ class TestImportlibRefactor(unittest.TestCase):
 
         # 尝试导入一个会触发异常的模块路径
         try:
-            result = _import_external_class(
+            _import_external_class(
                 '../NonExistent' * 10,  # 极深的无效路径
                 'invalid.module.path',
                 'InvalidClass'

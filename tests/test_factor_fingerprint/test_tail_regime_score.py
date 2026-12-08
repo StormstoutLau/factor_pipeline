@@ -15,8 +15,6 @@ Green 后: 方法实现, 全部通过
 from __future__ import annotations
 
 import numpy as np
-import pandas as pd
-import pytest
 
 from factor_pipeline.modules.factor_fingerprint import (
     FactorFingerprinter,
@@ -34,7 +32,7 @@ class TestTailRegimeScore:
 
     def test_all_nan_inputs_returns_nan(self):
         """所有输入 NaN → tail_regime_score=NaN"""
-        fp = FactorFingerprint(
+        FactorFingerprint(
             # 既有 13 维 (填 0 避免干扰)
             ar1_median=0.5, rank_autocorr=0.3, vol_clustering_pvalue=0.5,
             half_life=5.0, level_diff_ic_ratio=1.0,

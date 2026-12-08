@@ -18,7 +18,7 @@ for _p in (str(ROOT), str(ROOT.parent), str(ROOT / "scripts")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from backtest.engine import FactorBacktestEngine
+from backtest.engine import FactorBacktestEngine  # noqa: E402
 
 
 class _FakeDL(object):

@@ -8,7 +8,6 @@
 import pytest
 import pandas as pd
 import numpy as np
-from unittest.mock import Mock, patch, MagicMock
 
 from factor_pipeline.adapters import (
     PipelineStep,
@@ -17,7 +16,6 @@ from factor_pipeline.adapters import (
     NeutralizerAdapter,
     GarchWhiteningAdapter,
 )
-from factor_pipeline.exceptions import AdapterImportError
 
 
 class TestImputerAdapter:

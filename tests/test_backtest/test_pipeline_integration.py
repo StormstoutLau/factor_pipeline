@@ -222,7 +222,6 @@ class TestPipelineIntegration(unittest.TestCase):
 
         手工校验: 序列化后反序列化，值一致。
         """
-        import json
         from factor_pipeline.config_v2 import BacktestConfig
 
         bt = BacktestConfig(

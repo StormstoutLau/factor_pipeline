@@ -107,7 +107,7 @@ class TestBasicFunctionality:
         """前 k 主成分累计方差 ≥ variance_threshold"""
         F = _seed_F(N=100, K=5)
         orth = PCAOrthogonalizer(variance_threshold=0.95)
-        T = orth.fit_transform(F)
+        orth.fit_transform(F)
         # explained_variance_ratio_ 累计 ≥ 0.95
         cum_var = np.cumsum(orth.explained_variance_ratio_)
         assert cum_var[-1] >= 0.95 - 1e-10
@@ -427,7 +427,6 @@ class TestO1_12_Deepening:
 
     def test_ridge_ledoit_wolf_adapts_to_scale(self):
         """O1.12.4: F 方差放大 100 倍后, ledoit_wolf 的 λ 自动调整"""
-        from sklearn.covariance import LedoitWolf
         F = _seed_F(N=100, K=5)
         F_scaled = F * 10.0  # 方差放大 100 倍
 
@@ -560,9 +559,6 @@ class TestO1_12_Deepening:
 
     def test_non_contiguous_input_handled(self):
         """O1.12.7: F.T 切片 (非 C-contiguous) 正常工作"""
-        F = _seed_F(N=100, K=5)
-        F_non_contig = F.T.T  # 可能非 C-contiguous
-        # 构造明确的非 C-contiguous 数组
         F_big = _seed_F(N=100, K=10)
         F_slice = F_big[:, ::2]  # stride 切片, 非 C-contiguous
         assert not F_slice.flags['C_CONTIGUOUS']

@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 # 标准库
-import asyncio
 import concurrent.futures
 import gc
 import glob
@@ -17,11 +16,8 @@ import os
 import pickle
 import threading
 import time
-import warnings
-import zlib
-from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
-from functools import partial
-from typing import Dict, Optional, Tuple, Union, List, Any
+from concurrent.futures import ThreadPoolExecutor
+from typing import Dict, Optional, Tuple, List, Any
 
 # 第三方库
 try:
@@ -64,7 +60,7 @@ DUMMY_DROP_FIRST = True  # 哑变量是否丢弃第一列
 
 # 尝试导入 Numba 进行加速
 try:
-    from numba import jit, prange
+    from numba import jit, prange  # noqa: F401  (Numba 可用性探测)
     NUMBA_AVAILABLE = True
 except ImportError:
     NUMBA_AVAILABLE = False
@@ -320,7 +316,7 @@ class FactorNeutralizer:
         try:
             # 使用joblib进行快速序列化
             joblib.dump(factor_data, output_path, protocol=JOBLIB_PROTOCOL, compress=('zlib', JOBLIB_COMPRESS_LEVEL))
-        except Exception as e:
+        except Exception:
             # 回退到标准pickle
             with open(output_path, 'wb') as f:
                 pickle.dump(factor_data, f, protocol=pickle.HIGHEST_PROTOCOL)
@@ -635,7 +631,7 @@ class FactorNeutralizer:
                         market_value_data.index = pd.to_datetime(market_value_data.index, format=fmt)
                         self.logger.info(f"市值数据日期格式解析成功: {fmt}")
                         break
-                    except:
+                    except Exception:
                         continue
                 else:
                     market_value_data.index = pd.to_datetime(market_value_data.index, infer_datetime_format=True)

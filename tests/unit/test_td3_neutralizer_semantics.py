@@ -295,7 +295,7 @@ class TestMarketCapNeutralization:
                                                        td3_industry_data,
                                                        td3_market_cap_data):
         """行业+市值中性化残差应与直接 OLS (dummies + log_mv) 一致"""
-        adapter = NeutralizerAdapter()
+        NeutralizerAdapter()
 
         # 使用 industry_marketcap 模式
         adapter_mcap = NeutralizerAdapter(neutralization_type='industry_marketcap')

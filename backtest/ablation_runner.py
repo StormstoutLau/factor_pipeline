@@ -26,7 +26,7 @@ import time
 import logging
 import numpy as np
 import pandas as pd
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple, Any
 
 from scipy import stats as sp_stats
@@ -586,7 +586,7 @@ class AblationRunner:
             (processed_data, rho_step, ortho_diagnostics)
         """
         from factor_pipeline.pipelines_v2 import (
-            PipelineV2Config, FactorProcessingPipelineV2,
+            FactorProcessingPipelineV2,
         )
 
         # 构建修改后的 config

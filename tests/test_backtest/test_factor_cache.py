@@ -11,7 +11,6 @@ FactorMatrixCache 测试 — 因子矩阵 L2 缓存
 
 from __future__ import annotations
 
-import logging
 import os
 import sys
 from datetime import date

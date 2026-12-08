@@ -21,8 +21,7 @@ import pandas as pd
 from scipy import stats
 import logging
 
-from .fingerprint import FactorFingerprint, FactorType
-from .classifier import ClassificationResult, AdaptiveFactorClassifier
+from .classifier import AdaptiveFactorClassifier
 from .fingerprint import FactorFingerprinter
 
 logger = logging.getLogger(__name__)

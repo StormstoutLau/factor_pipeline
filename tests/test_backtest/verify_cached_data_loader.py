@@ -29,9 +29,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 sys.path.insert(0, str(PROJECT_ROOT.parent))
 
-from factor_pipeline.backtest.cached_data_loader import CachedDataLoader
-from factor_pipeline.backtest.data_bridge import DataBridge
-from factor_pipeline.backtest.engine import FactorBacktestEngine
+from factor_pipeline.backtest.cached_data_loader import CachedDataLoader  # noqa: E402
+from factor_pipeline.backtest.data_bridge import DataBridge  # noqa: E402
+from factor_pipeline.backtest.engine import FactorBacktestEngine  # noqa: E402
 
 # =============================================================================
 # 配置

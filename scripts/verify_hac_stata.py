@@ -145,7 +145,6 @@ def compare(work: Path, res, fx):
     out = pd.read_csv(work / 'out_mean.csv')
     mean_p, mean_s = res['premium_mean'], res['premium_mean_se']
     se_p = out['mean_se'].iloc[0]
-    se_s = out['mean_est'].iloc[0]
     est_s = out['mean_est'].iloc[0]
     print('  mean  python=%.12g  stata=%.12g  ratio=%.10f  [%s]' % (
         mean_p, est_s, est_s / mean_p, _verdict(est_s / mean_p)))

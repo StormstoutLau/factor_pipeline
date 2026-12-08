@@ -106,7 +106,6 @@ class TestBHFDRCorrectness:
         p_values = np.random.uniform(0, 1, 20).tolist()
         p_adj, _ = apply_bh_fdr(p_values, alpha=0.05)
         # 排序
-        sorted_p = sorted(p_values)
         sorted_adj = sorted(p_adj)
         # p_adj 排序后应单调非减
         for i in range(1, len(sorted_adj)):
@@ -871,8 +870,6 @@ class TestBootstrapMethods:
         """rho <= 0 时返回 2.0 (退化情况)"""
         wrc = WhiteRealityCheck(n_bootstrap=10, random_state=42)
         # 无自相关的白噪声 (样本 rho ≈ 0, 可能略负)
-        rng = np.random.default_rng(0)
-        x = rng.standard_normal(1000)
         # 多次尝试, 至少有一次 rho <= 0 返回 2.0
         results = []
         for seed in range(20):

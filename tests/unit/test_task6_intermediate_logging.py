@@ -35,7 +35,7 @@ class TestIntermediateDataLogging:
         cfg = PipelineV2Config()
         pipe = FactorProcessingPipelineV2(cfg)
         pipe.fit(factor_data, industry_data=ind)
-        result = pipe.transform(factor_data)
+        pipe.transform(factor_data)
 
         imd = pipe._intermediate_data
         assert 'test_factor' in imd, f"should have test_factor in intermediate, got: {list(imd.keys())}"
@@ -51,7 +51,7 @@ class TestIntermediateDataLogging:
         cfg = PipelineV2Config()
         pipe = FactorProcessingPipelineV2(cfg)
         pipe.fit(factor_data, industry_data=ind)
-        result = pipe.transform(factor_data)
+        pipe.transform(factor_data)
 
         imd = pipe._intermediate_data
         for step_name, step_df in imd['test_factor'].items():

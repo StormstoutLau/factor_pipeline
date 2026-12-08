@@ -38,7 +38,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 import pandas as pd
 
-from .cache_manager import CODE_VERSION, CacheManager
+from .cache_manager import CODE_VERSION
 from .factor_cache import FactorMatrixCache
 from .price_cache import PriceMatrixCache
 

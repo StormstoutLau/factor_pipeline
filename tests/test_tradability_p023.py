@@ -10,11 +10,9 @@ import pytest
 
 import backtest.tradability_loader as L
 from backtest.engine import FactorBacktestEngine
-from backtest.factor_metrics import compute_turnover
 from backtest.parallel_runner import _run_worker
 from backtest.tradability import (TradabilityApplyState, TradabilityPolicy,
                                   apply_tradability_with_diagnostics)
-from backtest.tradability_inputs import build_tradability_inputs
 from backtest.tradability_loader import (NAME_COMPACT_KEYS, TradabilitySpec,
                                          _PANEL_CACHE, load_name_compact,
                                          write_name_compact)
@@ -666,8 +664,6 @@ def test_p023_cache_immutable(tmp_path):
     root = _write_root(tmp_path, **{})
     plan, first = _plan_all(root, 2)
     h1 = _cache_hash()
-    hashes = [hashlib.sha256(np.ascontiguousarray(res.inputs.close).tobytes())
-              .hexdigest() for _, res in first]
     # 二次迭代不改变缓存/面板数组，且结果一致
     second = []
     for chunk in plan.iter_chunks():

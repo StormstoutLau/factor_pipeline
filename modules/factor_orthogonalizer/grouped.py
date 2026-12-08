@@ -19,7 +19,6 @@ from __future__ import annotations
 
 from typing import Dict, List
 
-import numpy as np
 import pandas as pd
 
 from factor_pipeline.modules.factor_orthogonalizer.core.symmetric import (
@@ -29,7 +28,6 @@ from factor_pipeline.modules.factor_orthogonalizer.cross_sectional import (
     CrossSectionalOrthogonalizer,
 )
 from factor_pipeline.modules.factor_orthogonalizer.utils.stacking import (
-    align_factors,
     stack_factors_cross_section,
 )
 

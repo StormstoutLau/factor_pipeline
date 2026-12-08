@@ -21,19 +21,12 @@ r"""O2: Layer 2 适配器层 — TDD 测试
 - enabled=False 时零开销 (不导入 core, hooks 为空)
 - 默认 align_mode='intersection' (向后兼容 v1.0)
 """
-import json
 import sys
 import warnings
 import numpy as np
 import pandas as pd
 import pytest
 
-from factor_pipeline.modules.factor_orthogonalizer.cross_sectional import (
-    CrossSectionalOrthogonalizer,
-)
-from factor_pipeline.modules.factor_orthogonalizer.utils.stacking import (
-    stack_factors_cross_section,
-)
 from factor_pipeline.adapters import OrthogonalizerAdapter
 from factor_pipeline.config_v2 import (
     OrthogonalizationConfig,
@@ -299,7 +292,6 @@ class TestAlignMode:
         )
         adapter.fit(factor_dict)
         # fit 后所有因子应有相同 index (45 stocks)
-        first_name = list(factor_dict.keys())[0]
         expected_len = 45  # min(50, 45)
         assert len(adapter._aligned_index_) == expected_len, (
             f"intersection 应保留 {expected_len} 行, 实际 {len(adapter._aligned_index_)}"
@@ -314,7 +306,6 @@ class TestAlignMode:
         )
         adapter.fit(factor_dict)
         # fit 后应处理 50 行 (含 NaN, dropna 后有效行 < 50)
-        first_name = list(factor_dict.keys())[0]
         expected_union = 50
         assert len(adapter._aligned_index_) == expected_union, (
             f"union_nan 应保留全部 {expected_union} 行"
@@ -480,7 +471,6 @@ class TestWCaching:
 
     def test_w_cached_in_full_sample_mode(self):
         """full_sample 模式 W 缓存命中 (transform 不重新计算 W)"""
-        from factor_pipeline.modules.factor_orthogonalizer.core import SymmetricOrthogonalizer
         factor_dict = _make_factor_dict(K=3, N=40, T=8)
         # 手动构造 fitted orthogonalizer
         adapter = OrthogonalizerAdapter(
@@ -492,7 +482,7 @@ class TestWCaching:
         assert adapter._orthogonalizer.W_ is not None
         W_after_fit = adapter._orthogonalizer.W_.copy()
         # transform 不应改变 W
-        result = adapter.transform(factor_dict)
+        adapter.transform(factor_dict)
         W_after_transform = adapter._orthogonalizer.W_
         np.testing.assert_array_equal(W_after_fit, W_after_transform), (
             "full_sample 模式 W 应在 transform 后不变 (缓存命中)"

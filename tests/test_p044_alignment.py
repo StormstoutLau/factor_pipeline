@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-import inspect
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,11 +18,9 @@ import pytest
 
 from backtest.alignment import (
     AlignmentUnavailableError,
-    EXECUTION_TIMINGS,
     PITViolationError,
     align_turnover,
     build_aligned_returns,
-    build_alignment_info,
     compute_overnight_gap,
     resolve_timing,
     summarize_overnight_gap,

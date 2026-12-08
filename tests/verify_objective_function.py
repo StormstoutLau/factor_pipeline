@@ -20,7 +20,6 @@
 
 import numpy as np
 import pandas as pd
-from scipy import stats as sp_stats
 from scipy.stats import spearmanr
 import warnings
 
@@ -228,7 +227,6 @@ def analyze_q1_weight_sensitivity():
             pipeline = FactorProcessingPipelineV2(config=config)
 
             train_data = {k: v.iloc[:24] for k, v in factor_data.items()}
-            train_ret = forward_returns.iloc[:24]
             valid_data = {k: v.iloc[24:] for k, v in factor_data.items()}
             valid_ret = forward_returns.iloc[24:]
 
@@ -238,7 +236,7 @@ def analyze_q1_weight_sensitivity():
             metrics = compute_all_metrics(valid_data, processed, valid_ret)
             metrics['combo_id'] = i
             all_metrics.append(metrics)
-        except Exception as e:
+        except Exception:
             continue
 
     if len(all_metrics) < 5:

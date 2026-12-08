@@ -19,7 +19,6 @@ from backtest.report import (
     REQUIRED_ASSUMPTION_KEYS,
     ASSUMPTION_KEY_VALUES,
     AssumptionDisclosureError,
-    BacktestReport,
     build_assumptions,
     build_report,
     render_markdown,

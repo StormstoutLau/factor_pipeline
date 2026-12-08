@@ -397,8 +397,8 @@ class TestBfillLookaheadBias:
 
 
 # 引入用于 monkey-patch 的依赖
-from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import LinearRegression
+from sklearn.preprocessing import StandardScaler  # noqa: E402
+from sklearn.linear_model import LinearRegression  # noqa: E402
 
 
 # =============================================================================
@@ -927,4 +927,4 @@ class TestRFSharedModel:
 
 
 # 引入测试所需的额外依赖
-from sklearn.neighbors import NearestNeighbors
+from sklearn.neighbors import NearestNeighbors  # noqa: E402

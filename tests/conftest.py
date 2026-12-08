@@ -11,7 +11,6 @@ from pathlib import Path
 import pytest
 import pandas as pd
 import numpy as np
-from typing import Dict, Any
 
 # 包根目录 = F:\Coding\factor_pipeline，父目录 F:\Coding 提供 factor_pipeline 包名
 _REPO_ROOT = Path(__file__).resolve().parents[1]

@@ -22,9 +22,9 @@ _PROJECT_PARENT = Path(__file__).resolve().parent.parent.parent
 if str(_PROJECT_PARENT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_PARENT))
 
-from factor_pipeline.adapters import ImputerAdapter, ProcessingAdapter
-from factor_pipeline.modules.factor_decoupler import ARDecoupler, CompositeDecoupler
-from factor_pipeline.pipelines_v2 import (
+from factor_pipeline.adapters import ImputerAdapter, ProcessingAdapter  # noqa: E402
+from factor_pipeline.modules.factor_decoupler import ARDecoupler, CompositeDecoupler  # noqa: E402
+from factor_pipeline.pipelines_v2 import (  # noqa: E402
     DynamicFactorPipeline,
     FactorProcessingPipelineV2,
     PipelineV2Config,

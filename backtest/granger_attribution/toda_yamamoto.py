@@ -13,7 +13,7 @@
 """
 import numpy as np
 import pandas as pd
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from statsmodels.tsa.stattools import adfuller
 from statsmodels.tsa.api import VAR
 

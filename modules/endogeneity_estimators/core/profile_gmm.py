@@ -90,8 +90,7 @@ class ProfileGMMEstimator(BaseEndogeneityEstimator):
         # R = F_res @ β + ε
         # β = (F_res' F_res)^{-1} F_res' R
         try:
-            FtF = F_residual.T @ F_residual
-            FtR = F_residual.T @ R
+
             # 对每个截面 (列) 分别估计, 然后取均值
             beta_per_stock = np.zeros(N)
             for n in range(min(N, R.shape[1])):

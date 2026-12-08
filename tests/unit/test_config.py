@@ -5,8 +5,6 @@
 测试 PipelineConfig、StepConfig 的创建、序列化和验证。
 """
 
-import pytest
-import json
 from dataclasses import asdict
 
 from factor_pipeline.config import PipelineConfig, StepConfig, StepType

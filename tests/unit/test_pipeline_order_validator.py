@@ -5,10 +5,8 @@ PipelineOrderValidator 单元测试
 测试顺序校验器的各种边界条件和规则。
 """
 
-import pytest
 from factor_pipeline.pipeline import PipelineOrderValidator
 from factor_pipeline.config import StepType
-from factor_pipeline.exceptions import OrderValidationError
 
 
 class TestValidOrders:

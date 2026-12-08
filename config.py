@@ -4,7 +4,7 @@
 支持 YAML/JSON/字典配置
 """
 
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 from dataclasses import dataclass, field
 from enum import Enum
 import json

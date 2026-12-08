@@ -11,8 +11,8 @@
 - 中间状态追踪：指纹历史可追溯
 """
 
-from typing import Dict, Any, List, Optional, Tuple, NamedTuple
-from dataclasses import dataclass, field
+from typing import Dict, Optional, NamedTuple
+from dataclasses import dataclass
 from enum import Enum
 import numpy as np
 import pandas as pd

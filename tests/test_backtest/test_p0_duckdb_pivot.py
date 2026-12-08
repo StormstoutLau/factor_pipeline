@@ -9,7 +9,6 @@
 
 import os
 import sys
-import time
 from datetime import date
 from pathlib import Path
 
@@ -31,8 +30,8 @@ if os.environ.get('RUN_DUCKDB_INTEGRATION') != '1' or not _DB_READY:
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 sys.path.insert(0, str(Path('F:/Coding/Factor_DB')))
-from query.factor_query import FactorQuery
-from factor_pipeline.backtest.factor_pivot import FactorPivotAdapter
+from query.factor_query import FactorQuery  # noqa: E402
+from factor_pipeline.backtest.factor_pivot import FactorPivotAdapter  # noqa: E402
 
 DB_PATH = _DB_PATH_STR
 

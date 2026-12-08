@@ -20,7 +20,6 @@ r"""O1 手工数值校验脚本 — 正交化算法
   - Ridge soft 正交: T^T T ≈ I 但不精确 (λ > 0 使 W^T G W < I)
 """
 import numpy as np
-import pytest
 from scipy.linalg import eigh, cholesky, solve_triangular
 
 from factor_pipeline.modules.factor_orthogonalizer.core.symmetric import SymmetricOrthogonalizer

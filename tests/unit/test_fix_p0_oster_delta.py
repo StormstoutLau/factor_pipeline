@@ -10,7 +10,6 @@ Verifies that the corrected Oster (2019) δ computation:
 """
 import numpy as np
 import pandas as pd
-import pytest
 import sys
 import os
 

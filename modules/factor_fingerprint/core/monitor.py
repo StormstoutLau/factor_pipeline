@@ -144,7 +144,6 @@ class FactorFingerprintMonitor:
         if len(history) < 2:
             return alerts
 
-        current_class = class_history[-1]
 
         # 1. 快速警报：单期剧烈变化
         if len(history) >= self.config.short_window + 1:

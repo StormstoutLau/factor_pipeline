@@ -6,16 +6,14 @@
 
 from typing import Dict, Any, List, Optional, Tuple
 from dataclasses import dataclass, field
-from enum import Enum
 import pandas as pd
-import numpy as np
 import time
 import logging
 from collections import OrderedDict
 
 from .config import StepType, PipelineConfig, StepConfig
 from .adapters import PipelineStep, ImputerAdapter, ProcessingAdapter, NeutralizerAdapter
-from .exceptions import OrderValidationError, StepExecutionError, FactorTypeError
+from .exceptions import OrderValidationError, StepExecutionError
 from .dag import PipelineDAG
 from .cache import PipelineCache
 

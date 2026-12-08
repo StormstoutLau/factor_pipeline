@@ -703,7 +703,6 @@ class TestP2SelectorLogicOrder:
         factor_data = pd.DataFrame(
             dominant[:, None] * 10 + rng.standard_normal((n_t, n_n)) * 0.01
         )
-        returns = pd.DataFrame(0.3 * factor_data.values + rng.standard_normal((n_t, n_n)) * 0.3)
         selector = EstimationMethodSelector(rho_threshold=0.9, low_rank_threshold=0.8)
         report = {'final_threat_tau': 0.5}
         result = selector.select(report, factor_data)

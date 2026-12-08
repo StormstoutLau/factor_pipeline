@@ -13,7 +13,6 @@ import os
 import json
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import numpy as np
 import pandas as pd
@@ -24,7 +23,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from factor_pipeline.pipelines_v2 import (
+from factor_pipeline.pipelines_v2 import (  # noqa: E402
     FactorProcessingPipelineV2,
     PipelineV2Config,
     StaticFactorPipeline,

@@ -8,7 +8,6 @@
 
 TDD: 测试验证修复后的行为.
 """
-import pytest
 import numpy as np
 
 from factor_pipeline.backtest.unified_drift import UnifiedDriftReporter as UnifiedDriftDetector

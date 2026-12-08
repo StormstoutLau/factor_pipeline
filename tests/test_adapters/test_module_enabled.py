@@ -6,7 +6,6 @@ ABLATION E1: 5 模块 enabled 开关测试 (TDD)
 验收: Imputer 保留 NaN / Winsorizer/Scaler/Neutralizer 返回 X 原样 / Orthogonalizer 已有
 """
 
-import pytest
 import pandas as pd
 import numpy as np
 
@@ -156,7 +155,7 @@ class TestNeutralizerEnabled:
 # E1-T4: 管线级 module_enabled 透传 (规格 §1.7 E1-T4)
 # =============================================================================
 
-from factor_pipeline.pipelines_v2 import (
+from factor_pipeline.pipelines_v2 import (  # noqa: E402
     StaticFactorPipeline,
     DynamicFactorPipeline,
     MixedFactorPipeline,

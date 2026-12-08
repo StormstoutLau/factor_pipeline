@@ -8,7 +8,6 @@
 
 算法: LinUCB (Li et al. 2010), 替换原 Thompson Sampling.
 """
-import pytest
 import numpy as np
 
 from factor_pipeline.backtest.bandit_mc_sandbox import BanditMCSandbox

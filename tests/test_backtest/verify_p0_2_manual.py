@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -79,7 +78,7 @@ def main():
     print("=" * 70)
 
     try:
-        import optuna
+        import optuna  # noqa: F401  (可用性探测, 未安装则跳过)
     except ImportError:
         print("optuna 未安装,跳过")
         return

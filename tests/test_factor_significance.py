@@ -146,10 +146,6 @@ class TestDoubleLassoBasic:
         # Y 只与 f0 相关, f1, f2 与 f0 独立
         y = 0.5 * F[:, 0] + 0.1 * rng.standard_normal(N)
 
-        factor_dict = {
-            f'f{k}': pd.DataFrame(F[:, k].reshape(-1, 1)) for k in range(K)
-        }
-        y_df = pd.DataFrame(y.reshape(1, -1))
 
         test = FactorSignificanceTest(method='double_lasso', cv_folds=3)
         # 直接注入 F_ 和 y_ (跳过对齐, 测试 _double_lasso_test 逻辑)

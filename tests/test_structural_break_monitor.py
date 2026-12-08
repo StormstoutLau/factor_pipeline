@@ -20,11 +20,11 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from backtest.structural_break_monitor import (
+from backtest.structural_break_monitor import (  # noqa: E402
     BreakMonitorConfig,
     StructuralBreakMonitor,
 )
-from factor_pipeline.modules.factor_fingerprint import (
+from factor_pipeline.modules.factor_fingerprint import (  # noqa: E402
     FactorFingerprinter, FingerprintConfig,
 )
 

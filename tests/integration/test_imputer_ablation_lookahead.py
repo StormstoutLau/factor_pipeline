@@ -75,7 +75,6 @@ class TestAblationLookaheadSafe:
         """CrossSectionalImputer: ON vs OFF 两条路径都能跑通."""
         df = _make_panel(n_rows=50, n_assets=5, nan_rate=0.1)
         # 真值: 用原始数据 (含 NaN 不算)
-        ground_truth = df.copy()
 
         # ON
         imp_on = CrossSectionalImputer(lookahead_safe=True)

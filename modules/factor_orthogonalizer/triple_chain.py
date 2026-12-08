@@ -33,7 +33,7 @@ O5.6.5 冲突解决: conservative / aggressive / ic_priority 三策略
 from __future__ import annotations
 
 import hashlib
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd

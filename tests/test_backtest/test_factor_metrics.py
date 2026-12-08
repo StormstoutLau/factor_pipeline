@@ -333,7 +333,6 @@ class TestICSeries(unittest.TestCase):
         weights /= weights.sum()
 
         # 手工加权 IC
-        valid = ~np.isnan(ic_series_equal)
         expected_weighted_ic = np.nansum(ic_series_equal * weights)
 
         # 实现 EWMA IC

@@ -20,7 +20,7 @@ _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
-from factor_pipeline.config import StepType
+from factor_pipeline.config import StepType  # noqa: E402
 
 
 # =============================================================================

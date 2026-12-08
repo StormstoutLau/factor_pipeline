@@ -4,7 +4,6 @@
 对应 ``docs/EXECUTION_V3.7.0_STAT_EVIDENCE_CHAIN.md`` §4.5 与
 ``docs/private/DESIGN_STAT_EVIDENCE_CHAIN.md`` §9 / §10。
 """
-import numpy as np
 import pytest
 
 from factor_pipeline.backtest.multiple_testing_ledger import (

@@ -27,7 +27,7 @@ log|R_factor| ≈ log|IC| + log(σ_factor) + log(σ_R)
   (注: 模式 C 的 "仅 R" 现象是通用分解现象, 非 Moreira-Muir 的直接贡献;
    Moreira-Muir 研究的是波动率择时, 而非 R vs IC 的分解)
 """
-from typing import Dict, Any, Optional, Tuple, List
+from typing import Dict, Any, Optional, Tuple
 import logging
 
 import numpy as np

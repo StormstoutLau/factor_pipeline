@@ -13,7 +13,6 @@ T3.4 设计 (经第十六轮审查修正):
 
 TDD Red 阶段.
 """
-import pytest
 import numpy as np
 import pandas as pd
 

@@ -135,7 +135,6 @@ class TestRegimeSwitchingDimensions:
 
         常数序列无方差, Markov 拟合应不收敛或退化为单状态
         """
-        rng = np.random.RandomState(42)
         T, N = 300, 30
         # 构造常数序列 (零方差)
         data = np.ones((T, N)) * 0.5

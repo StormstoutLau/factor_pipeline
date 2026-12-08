@@ -357,7 +357,7 @@ class PipelineV2ConfigUnified(BaseModel):
     """
     
     name: str = Field(default="factor_pipeline_v2", description="流水线名称")
-    version: str = Field(default="3.16.0", description="版本")
+    version: str = Field(default="3.17.0", description="版本")
     description: str = Field(default="", description="描述")
     
     # 全局设置

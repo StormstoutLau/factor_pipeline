@@ -20,7 +20,6 @@
 import pytest
 import sys
 import os
-from types import SimpleNamespace
 
 # 笔记本路径
 _NOTEBOOK_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'notebooks')
@@ -235,7 +234,7 @@ def test_cell_10_validation_report():
 
 def test_cell_11_ablation_summary():
     """Cell 11: 加载 ablation_results.json, 返回 dict 含 3 键"""
-    import json, os
+    import os
     json_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                              'notebooks', 'ablation_results.json')
     if not os.path.exists(json_path):

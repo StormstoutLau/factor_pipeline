@@ -7,7 +7,6 @@
 import pandas as pd
 import numpy as np
 from scipy import stats
-from scipy.optimize import minimize
 from typing import Dict, Any, Union, Tuple
 import warnings
 import logging
@@ -337,7 +336,6 @@ class EnhancedRankPreservingScaler(BaseTransformer):
     def _optimize_parameters(self, X: np.ndarray):
         """自动优化参数"""
         skewness = self.fitted_params['skewness']
-        kurtosis = self.fitted_params['kurtosis']
         extreme_ratio = np.mean(np.abs((X - np.mean(X)) / np.std(X)) > 3)
         
         # 根据数据特征调整参数
@@ -480,7 +478,6 @@ class EnhancedRankPreservingScaler(BaseTransformer):
         
         # 计算原始排序
         orig_ranks = stats.rankdata(orig_valid)
-        trans_ranks = stats.rankdata(trans_valid)
         
         # 按原始排序重新排列变换后的值
         sorted_indices = np.argsort(orig_ranks)
@@ -642,7 +639,7 @@ class EnhancedRankPreservingScaler(BaseTransformer):
                 
                 model_selection['success'] = True
             
-        except Exception as e:
+        except Exception:
             # 模型选择失败
             pass
         
@@ -838,7 +835,7 @@ class EnhancedRankPreservingScaler(BaseTransformer):
                 derivative = (f_eps - f_0) / epsilon
                 
                 extreme_values = threshold + f_0 + derivative * excess
-            except:
+            except Exception:
                 extreme_values = threshold + excess * 0.5  # 回退到线性
         else:
             extreme_values = threshold + excess * 0.5
@@ -874,7 +871,7 @@ class EnhancedRankPreservingScaler(BaseTransformer):
                 derivative = (f_eps - f_0) / epsilon
                 
                 extreme_values = threshold - f_0 - derivative * excess
-            except:
+            except Exception:
                 extreme_values = threshold - excess * 0.5
         else:
             extreme_values = threshold - excess * 0.5
@@ -1190,7 +1187,6 @@ class EnhancedRankPreservingScaler(BaseTransformer):
             
             # 预计算常用项
             if xi != 0:
-                inv_xi = 1.0 / xi
                 transformed = (sigma / xi) * (np.power(1 - uniform_p, -xi) - 1)
             else:
                 transformed = -sigma * np.log(1 - uniform_p)
@@ -1385,7 +1381,7 @@ class SmartAdaptiveWinsorizer(BaseTransformer):
                 'upper': upper,
                 'method': 'kde'
             }
-        except:
+        except Exception:
             # 回退到简单方法
             return self._smart_adaptive_thresholds(X, self._calculate_distribution_features(X))
     
@@ -1423,7 +1419,7 @@ class SmartAdaptiveWinsorizer(BaseTransformer):
                 'upper': upper,
                 'method': 'mixture'
             }
-        except:
+        except Exception:
             # 回退到简单方法
             return self._smart_adaptive_thresholds(X, self._calculate_distribution_features(X))
     

@@ -5,7 +5,6 @@
 容量函数只能经 ``capacity_fn`` / ``breakeven_fn`` 注入，
 本包内不得 import ``scripts``（T380-41 / T380-54）。
 """
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 

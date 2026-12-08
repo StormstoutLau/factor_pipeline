@@ -60,14 +60,9 @@ class TestTransitionWeightsRouting(unittest.TestCase):
 
     def setUp(self):
         """设置测试环境"""
-        from factor_pipeline.modules.factor_fingerprint import (
-            FactorFingerprintMonitor, FactorFingerprint, FactorType, ClassificationResult
-        )
         from factor_pipeline.pipelines_v2 import (
-            FactorProcessingPipelineV2, PipelineV2Config,
             StaticFactorPipeline, DynamicFactorPipeline, MixedFactorPipeline
         )
-        from factor_pipeline.modules.factor_fingerprint import FingerprintConfig, ClassificationConfig, MonitorConfig
 
         self.dummy_data = pd.DataFrame(
             np.random.randn(60, 10),
@@ -114,7 +109,7 @@ class TestTransitionWeightsRouting(unittest.TestCase):
         monitor = FactorFingerprintMonitor(config)
 
         # 手工设置迁移历史
-        from factor_pipeline.modules.factor_fingerprint import FactorFingerprint, ClassificationResult, AdaptiveFactorClassifier
+        from factor_pipeline.modules.factor_fingerprint import FactorFingerprint, ClassificationResult
 
         # 模拟5期分类历史
         monitor.classification_history['test_factor'] = [
@@ -215,12 +210,10 @@ class TestTransitionWeightsRouting(unittest.TestCase):
         当 monitor 检测到迁移时，transform() 使用迁移权重替代分类权重。
         手工验证：迁移权重被正确转换为管道权重字符串键。
         """
-        from factor_pipeline.modules.factor_fingerprint import FactorType, ClassificationResult
+        from factor_pipeline.modules.factor_fingerprint import FactorType
         from factor_pipeline.pipelines_v2 import (
-            FactorProcessingPipelineV2, PipelineV2Config,
             _merge_transition_weights
         )
-        from factor_pipeline.modules.factor_fingerprint import FingerprintConfig, ClassificationConfig, MonitorConfig
 
         # 手工计算
         # 分类权重: {dynamic: 0.55, mixed: 0.40} (归一化后)
@@ -259,7 +252,7 @@ class TestTransitionWeightsRouting(unittest.TestCase):
 
         enable_smooth_transition=False → 忽略迁移权重
         """
-        from factor_pipeline.modules.factor_fingerprint import FactorType, ClassificationResult
+        from factor_pipeline.modules.factor_fingerprint import FactorType
         from factor_pipeline.pipelines_v2 import (
             _merge_transition_weights
         )
@@ -478,7 +471,7 @@ class TestAdapterFallbackWarnings(unittest.TestCase):
 
         # P2.4: REQUIRED 依赖缺失时抛 AdapterImportError, 不再回退
         with self.assertRaises(AdapterImportError, msg="REQUIRED 依赖缺失应抛 AdapterImportError"):
-            adapter = ImputerAdapter(
+            ImputerAdapter(
                 strategy='auto',
                 module_path='../NonExistent/Module',
                 import_path='does.not.exist',
@@ -502,7 +495,7 @@ class TestAdapterFallbackWarnings(unittest.TestCase):
                 # P2.4: REQUIRED 依赖缺失时抛 AdapterImportError, 不再回退
                 with self.assertRaises(AdapterImportError,
                                        msg=f"{ptype} REQUIRED 依赖缺失应抛 AdapterImportError"):
-                    adapter = ProcessingAdapter(
+                    ProcessingAdapter(
                         process_type=ptype,
                         method='auto',
                         module_path='../NonExistent/Module',
@@ -524,7 +517,7 @@ class TestAdapterFallbackWarnings(unittest.TestCase):
 
         # P3.2: REQUIRED 依赖缺失时抛 AdapterImportError, 不再回退
         with self.assertRaises(AdapterImportError, msg="REQUIRED 依赖缺失应抛 AdapterImportError"):
-            adapter = NeutralizerAdapter(
+            NeutralizerAdapter(
                 module_path='../NonExistent/Module',
                 import_path='does.not.exist',
                 class_name='NonExistentClass'

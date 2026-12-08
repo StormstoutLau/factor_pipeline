@@ -7,7 +7,6 @@
 
 TDD 流程: Red (本文件) → Green (实现) → Review
 """
-import pytest
 import numpy as np
 import pandas as pd
 

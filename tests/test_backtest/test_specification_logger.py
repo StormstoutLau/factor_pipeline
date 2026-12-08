@@ -14,15 +14,12 @@ TDD Red 阶段: 测试先于实现.
 """
 import json
 import os
-import inspect
-import pytest
 import numpy as np
 
 from factor_pipeline.backtest.multiple_testing import apply_bh_fdr, apply_by_fdr
 from factor_pipeline.backtest.specification_logger import (
     SpecificationLogger,
     PreRegistration,
-    SpecificationCurve,
 )
 from factor_pipeline.pipelines_v2 import (
     FactorProcessingPipelineV2,
@@ -65,7 +62,7 @@ class TestLogRun:
             'arr': np.array([1, 2, 3]),
         }
         result = {'ic': np.float64(0.03)}
-        commit_hash = logger.log_run(config, result)
+        logger.log_run(config, result)
         log_path = os.path.join(str(tmp_path), 'specifications.jsonl')
         with open(log_path, 'r', encoding='utf-8') as f:
             rec = json.loads(f.readline())

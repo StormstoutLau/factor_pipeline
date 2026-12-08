@@ -60,7 +60,6 @@ def cell_2_fingerprint_radar(data, show_plot=False):
     if show_plot:
         import matplotlib
         matplotlib.use('Agg')
-        import matplotlib.pyplot as plt
 
         _fingerprint_radar_plot(fingerprints)
 
@@ -81,7 +80,6 @@ _FINGERPRINT_PLOT_FIELDS = [
 
 def _fingerprint_radar_plot(fingerprints):
     import matplotlib.pyplot as plt
-    from matplotlib.patches import FancyBboxPatch
 
     fig, axes = plt.subplots(1, len(fingerprints), figsize=(6*len(fingerprints), 5),
                              subplot_kw=dict(projection='polar'))
@@ -148,7 +146,6 @@ def cell_3_classification(data, show_plot=False):
 
 
 def _classification_bar(ax, name, cls_result):
-    import matplotlib.patches as mpatches
 
     primary = cls_result.primary_type.value.lower()
     colors = {'static': '#2563eb', 'dynamic': '#dc2626', 'mixed': '#ca8a04'}
@@ -167,8 +164,7 @@ def _classification_bar(ax, name, cls_result):
 
 def cell_4_step_trace(data, show_plot=False):
     from factor_pipeline.pipelines_v2 import (
-        FactorProcessingPipelineV2, PipelineV2Config,
-        StaticFactorPipeline,
+        FactorProcessingPipelineV2,
     )
 
     # 始终用一个代表性的因子 (static) 做 step trace
@@ -281,7 +277,6 @@ def cell_6_ic_trace(data, show_plot=False):
     steps = trace_result['steps']
 
     # 构造简单 fwd_returns (假设 t+1 期收益 = 下期因子均值偏移)
-    n_periods = data['n_periods']
     factor_name = trace_result['factor_name']
     df_raw = data['factor_data'][factor_name]
 
@@ -680,7 +675,6 @@ def cell_11_ablation_summary(data=None, json_path=None, show_plot=False):
 
 
 def _plot_ablation_bars(ax, modules, key, ylabel):
-    import numpy as np
     names = [m['module'] for m in modules]
     values = [m[key] for m in modules]
     colors = ['#dc2626' if v > 0 else '#2563eb' for v in values]

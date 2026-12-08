@@ -6,13 +6,10 @@ P4: health_bridge.py — TDD 测试套件
 适配器不改动外部 FactorHealthMonitor 代码。
 """
 
-import sys
 import unittest
-from pathlib import Path
 from datetime import datetime
 
 import numpy as np
-import pandas as pd
 
 # P1.2: Factor_Fingerprint 已 pip install -e ., 无需 sys.path hack
 # from factor_pipeline.modules.factor_fingerprint.core.health import FactorHealthMonitor, ...
@@ -312,7 +309,6 @@ class TestReportBuilding(unittest.TestCase):
         手工校验: ICIR 低于阈值时触发 WARNING 警报。
         """
         from factor_pipeline.backtest.health_bridge import HealthMonitorAdapter
-        from factor_pipeline.modules.factor_fingerprint.core.health import HealthConfig
 
         # 低效能因子
         poor_results = {
@@ -444,7 +440,6 @@ class TestMetricInjection(unittest.TestCase):
         手工校验: 所有得分为 50.0，级别为 WATCH。
         """
         from factor_pipeline.backtest.health_bridge import HealthMonitorAdapter
-        from factor_pipeline.modules.factor_fingerprint.core.health import HealthAlertLevel
 
         adapter = HealthMonitorAdapter()
         report = adapter.build_report_from_engine(

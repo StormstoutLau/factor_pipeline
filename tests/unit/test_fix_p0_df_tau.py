@@ -9,7 +9,6 @@ Verifies that the vectorized DF τ implementation:
 """
 
 import numpy as np
-import pytest
 from factor_pipeline.modules.statistical_classifier import StatisticalClassifier
 
 
@@ -23,7 +22,6 @@ class TestDFTau:
         Δy_t = γ·y_{t-1} + ε_t, H₀: γ=0 (ρ=1).
         τ = γ̂ / SE(γ̂).
         """
-        T = len(y)
         dy = np.diff(y)
         y_lag = y[:-1]
         valid = ~(np.isnan(dy) | np.isnan(y_lag))
@@ -34,7 +32,6 @@ class TestDFTau:
 
         # OLS: γ̂ = Σ(y_{t-1}·Δy_t) / Σ(y_{t-1}²)
         gamma = np.sum(y_lag_v * dy_v) / np.maximum(np.sum(y_lag_v**2), 1e-12)
-        rho = gamma + 1.0  # ρ̂ = γ̂ + 1
 
         # σ̂² = Σ(ε̂_t²) / (n - 1)
         residuals = dy_v - gamma * y_lag_v

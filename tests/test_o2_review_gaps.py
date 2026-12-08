@@ -22,13 +22,13 @@ _PROJECT_PARENT = Path(__file__).resolve().parent.parent.parent
 if str(_PROJECT_PARENT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_PARENT))
 
-from factor_pipeline.adapters import ProcessingAdapter
-from factor_pipeline.backtest.ablation_runner import AblationConfig
-from factor_pipeline.modules.factor_decoupler import ARDecoupler, CompositeDecoupler
-from factor_pipeline.modules.factor_decoupler.diagnostics.hidden_effect import (
+from factor_pipeline.adapters import ProcessingAdapter  # noqa: E402
+from factor_pipeline.backtest.ablation_runner import AblationConfig  # noqa: E402
+from factor_pipeline.modules.factor_decoupler import ARDecoupler, CompositeDecoupler  # noqa: E402
+from factor_pipeline.modules.factor_decoupler.diagnostics.hidden_effect import (  # noqa: E402
     DiagnosticContractError,
 )
-from factor_pipeline.pipelines_v2 import (
+from factor_pipeline.pipelines_v2 import (  # noqa: E402
     DynamicFactorPipeline,
     MixedFactorPipeline,
     StaticFactorPipeline,

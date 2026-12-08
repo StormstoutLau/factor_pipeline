@@ -12,7 +12,6 @@ PriceMatrixCache 测试 — 价格矩阵 L2 缓存
 
 from __future__ import annotations
 
-import logging
 import os
 import sys
 from datetime import date
@@ -25,7 +24,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from factor_pipeline.backtest.cache_manager import CacheManager, CacheKey
 from factor_pipeline.backtest.price_cache import PriceMatrixCache
 
 

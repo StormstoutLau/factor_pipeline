@@ -15,8 +15,8 @@
 - 冲突时保守降级：不一致时采用最保守的混合管道
 """
 
-from typing import Dict, Any, List, Optional, Tuple
-from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
+from dataclasses import dataclass
 from enum import Enum
 import numpy as np
 import logging
@@ -223,8 +223,6 @@ class BayesianFactorClassifier(AdaptiveFactorClassifier):
         
         # 冲突：数据充足时信任统计，但标记为软分类
         # 计算后验概率（简化版贝叶斯更新）
-        prior_prob = prior.prior_strength
-        likelihood_prob = statistical.primary_prob
         
         # 数据充足度影响权重
         data_weight = self._estimate_data_weight(fingerprint)

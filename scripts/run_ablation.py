@@ -15,7 +15,7 @@ _PROJECT_ROOT = os.path.dirname(_THIS_DIR)
 sys.path.insert(0, _PROJECT_ROOT)
 
 from tests.test_pipelines_v2 import TestDataGenerator
-from factor_pipeline.pipelines_v2 import PipelineV2Config, FactorProcessingPipelineV2
+from factor_pipeline.pipelines_v2 import PipelineV2Config
 from factor_pipeline.backtest.ablation_runner import AblationRunner
 
 

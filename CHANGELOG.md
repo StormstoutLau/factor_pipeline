@@ -1,5 +1,26 @@
 # 开发日志 (Changelog)
 
+## v3.17.0 — ruff 宽集扩张与存量清零（P-042d）(已实施, 2026-12-08)
+
+### 概览
+
+将 ruff 阻塞集由 6 规则扩为 10 规则（追加 `E722/F841/F401/E402`），清零 563 条存量；E402 按入口脚本/notebook 与核心模块分流处置。默认数值路径零变更，零新增运行时依赖。
+
+### 变更
+
+- **门禁（D7）**：`select` 追加 `E722,F841,F401,E402`；新增 2 条 `per-file-ignores`（`scripts/**` / `notebooks/**` 的 E402）；CI/tox 命令不变。
+- **E722（D1）**：18 处裸 `except:` → `except Exception:`，保留降级逻辑；不再吞 `KeyboardInterrupt` / `SystemExit` / `GeneratorExit`。
+- **F841（D2）**：84 处死变量清理（DEL 48 / 裸表达式 30 / `as e` 3 / `as f` 1 / 解包 2，另预清 `panels.py` 766/769）；右侧副作用调用保留为裸表达式。
+- **F401（D3）**：349 处未使用 import 清零；`adapters/__init__.py` 7 条私有再导出改 `as` 别名（`__all__` 仍 6 名）；6 条可选依赖探测（numba/optuna）保留并加 `# noqa: F401`；8 条 try 内死导入删除；普通 328 条自动修复。
+- **E402（D4）**：`scripts/**` 48 / `notebooks/**` 11 文件级豁免；`tests/**` 43 条行级 noqa（原 44，1 条随 F401 删除）；核心 8 条重排（原 9，1 条随 F401 删除）。
+- **测试**：新增 `tests/test_p042d_ruff_wide_rules.py`（T042d-1~10）；全量 **2522 passed / 36 skipped / 0 failed**。
+- **版本**：3.16.0 → **3.17.0**（minor），11 个 pin 点同步；新增 ADR-062。
+
+### 可见变化
+
+- 18 处降级路径不再捕获 `BaseException`；`Ctrl-C` 等可正常中断。
+- 删除 328 条未使用 import 与 84 个死变量；公开 API（`adapters.__all__`）不变。
+
 ## v3.16.0 — 静态门禁收紧：Python 下限 3.10 / ruff 扩张 / mypy 收敛（P-042c）(已实施, 2026-12-07)
 
 ### 概览

@@ -18,7 +18,6 @@ P1: 因子日期自适应 min_dates — 解决 Barra 41 天问题
 from __future__ import annotations
 
 import sys
-from datetime import date
 from pathlib import Path
 
 import numpy as np

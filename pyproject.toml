@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "factor-pipeline"
-version = "3.16.0"
+version = "3.17.0"
 description = "因子处理统一流水线 (Factor Processing Pipeline) — 5 个处理模块内化 (Fingerprint/Decoupler/AdaptiveWinsor/Imputer/Neutralizer) + 指纹分类 + 回测引擎"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -86,7 +86,11 @@ target-version = "py310"
 extend-exclude = ["out"]
 
 [tool.ruff.lint]
-select = ["E9", "F63", "F7", "F82", "F541", "E741"]
+select = ["E9", "F63", "F7", "F82", "F541", "E741", "E722", "F841", "F401", "E402"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/**" = ["E402"]
+"notebooks/**" = ["E402"]
 
 # P-042b: 渐进式 mypy（modules + backtest），白名单按 TD 登记
 [tool.mypy]

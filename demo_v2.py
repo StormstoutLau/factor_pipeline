@@ -19,13 +19,12 @@ sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from factor_pipeline.modules.factor_fingerprint import (
-    FactorFingerprinter, FactorFingerprint, FingerprintConfig,
+    FactorFingerprinter, FingerprintConfig,
     AdaptiveFactorClassifier, ClassificationConfig,
     MonitorConfig,
 )
 from factor_pipeline.pipelines_v2 import (
-    FactorProcessingPipelineV2, PipelineV2Config,
-    StaticFactorPipeline, DynamicFactorPipeline, MixedFactorPipeline
+    FactorProcessingPipelineV2, PipelineV2Config
 )
 
 
@@ -307,7 +306,7 @@ def main():
     factor_dict, fingerprints = demo_fingerprint_extraction()
 
     # 演示2: 分类
-    classifications = demo_classification(fingerprints)
+    demo_classification(fingerprints)
 
     # 演示3: 完整 Pipeline（纯统计）
     pipeline, results = demo_pipeline_v2(factor_dict)

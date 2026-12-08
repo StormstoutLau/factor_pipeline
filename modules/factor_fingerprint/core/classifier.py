@@ -9,9 +9,8 @@
 软分类：基于sigmoid概率加权，避免硬切换
 """
 
-from typing import Dict, Any, List, Optional, Tuple, TYPE_CHECKING
+from typing import Dict, Any, Optional, TYPE_CHECKING
 from dataclasses import dataclass
-from enum import Enum
 import numpy as np
 import pandas as pd
 import logging

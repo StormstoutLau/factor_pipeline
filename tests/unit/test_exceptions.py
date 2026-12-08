@@ -5,8 +5,6 @@
 测试自定义异常的创建、序列化和信息完整性。
 """
 
-import pytest
-import json
 from factor_pipeline.exceptions import (
     PipelineError,
     OrderValidationError,

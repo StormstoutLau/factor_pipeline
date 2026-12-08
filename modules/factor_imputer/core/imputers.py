@@ -4,8 +4,7 @@
 实现各种因子缺失插补方法
 """
 
-import warnings
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -14,7 +13,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 
-from .base import BaseImputer, ImputationResult, ImputationStrategy
+from .base import BaseImputer, ImputationResult
 
 
 class HierarchicalImputer(BaseImputer):

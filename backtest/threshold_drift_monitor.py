@@ -9,7 +9,7 @@
 - Sullivan, Timmermann & White (1999) "Data-Snooping" JF 54(5):1647-1691
 - McLean & Pontiff (2016) "Does Academic Research Destroy Stock Return Predictability?" JF 71(1):5-32
 """
-from typing import Dict, List, Optional
+from typing import Dict, List
 import logging
 import numpy as np
 

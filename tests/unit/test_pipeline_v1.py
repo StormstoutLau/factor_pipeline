@@ -7,12 +7,9 @@ FactorProcessingPipeline (v1.0) 单元测试
 
 import pytest
 import pandas as pd
-import numpy as np
-from unittest.mock import Mock
 
 from factor_pipeline.pipeline import FactorProcessingPipeline, PipelineResult
-from factor_pipeline.config import StepType, PipelineConfig, StepConfig
-from factor_pipeline.exceptions import OrderValidationError
+from factor_pipeline.config import PipelineConfig
 
 
 class TestPipelineCreation:

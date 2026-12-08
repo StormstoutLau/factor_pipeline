@@ -34,7 +34,7 @@ class SpecificationLogger:
         os.makedirs(log_dir, exist_ok=True)
         self.log_path = os.path.join(log_dir, "specifications.jsonl")
         if not os.path.exists(self.log_path):
-            with open(self.log_path, 'w', encoding='utf-8') as f:
+            with open(self.log_path, 'w', encoding='utf-8'):
                 pass
 
     def log_run(

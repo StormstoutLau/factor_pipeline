@@ -5,7 +5,7 @@ AR模型与阶数选择器
 基于信息准则（AIC/BIC/HQIC）自动选择最优AR阶数。
 """
 
-from typing import Dict, Any, Optional, Tuple, List
+from typing import Dict, Optional, List
 import numpy as np
 import pandas as pd
 from dataclasses import dataclass

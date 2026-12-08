@@ -5,9 +5,7 @@ P3: look-ahead bias 修复测试
 利用 Factor_DB 的 loaded_at 信息，确保只用发布时间 <= trade_date 的因子值
 """
 
-import numpy as np
 import pandas as pd
-import pytest
 from pandas.testing import assert_frame_equal
 from factor_pipeline.backtest.data_bridge import DataBridge
 
@@ -23,7 +21,6 @@ class TestLoadedAtLag:
         """基本情况: 财报数据滞后发布，只在发布后才能使用"""
         # 构造测试数据: 因子数据 + loaded_at
         # 2020-01 财报，loaded_at = 2020-04 发布，所以 2020-01~2020-03 不能使用该值
-        dates = pd.date_range('2020-01-01', '2020-06-01', freq='MS')
         stocks = ['AAPL', 'MSFT', 'GOOGL']
 
         # 因子数据 (n_stocks, n_dates) → 格式: 每个 (stock, date) 一个因子值
@@ -85,7 +82,6 @@ class TestLoadedAtLag:
 
     def test_02_forward_fill_correct(self):
         """前向填充正确: 缺失值用最近的可见值填充"""
-        dates = pd.date_range('2020-01-01', '2020-04-01', freq='MS')
         stocks = ['AAPL']
 
         factor_data = pd.DataFrame({
@@ -119,7 +115,6 @@ class TestLoadedAtLag:
 
     def test_03_no_lag_when_disabled(self):
         """use_loaded_at=False → 不调整，保持原始数据"""
-        dates = pd.date_range('2020-01-01', '2020-03-01', freq='MS')
         stocks = ['AAPL', 'MSFT']
 
         factor_data = pd.DataFrame({
@@ -146,7 +141,6 @@ class TestLoadedAtLag:
 
     def test_04_missing_loaded_at_keeps_original(self):
         """部分 NaN loaded_at → 保持原始值"""
-        dates = pd.date_range('2020-01-01', '2020-03-01', freq='MS')
         stocks = ['AAPL', 'MSFT']
 
         factor_data = pd.DataFrame({
@@ -172,7 +166,6 @@ class TestLoadedAtLag:
 
     def test_05_nan_loaded_at_no_crash(self):
         """全 NaN loaded_at → 不崩溃，保持原始数据"""
-        dates = pd.date_range('2020-01-01', '2020-03-01', freq='MS')
         stocks = ['AAPL', 'MSFT']
 
         factor_data = pd.DataFrame({

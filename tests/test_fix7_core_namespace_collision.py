@@ -45,7 +45,6 @@ class TestCoreNamespaceIsolation:
 
     def test_data_bridge_module_name_not_core_prefixed(self):
         """data_bridge.py 注册的模块名不应以 'core' 开头"""
-        import importlib
         # 清理可能存在的旧注册
         for key in list(sys.modules.keys()):
             if key.startswith("core.data_v3") or key == "_factor_trading_data_v3":
@@ -53,7 +52,6 @@ class TestCoreNamespaceIsolation:
                 pass
 
         # 重新触发 data_bridge 导入 (已导入则直接取)
-        from factor_pipeline.backtest import data_bridge
 
         # 检查 sys.modules 中不应有 "core.data_v3" 这个注册
         # (因为 data_bridge 应该用 _factor_trading_data_v3 注册)

@@ -9,7 +9,6 @@ Verifies that the corrected Little (1988) EM-based chi-squared test:
 """
 import numpy as np
 import pandas as pd
-import pytest
 import sys
 import os
 

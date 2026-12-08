@@ -5,7 +5,6 @@
 测试 PipelineExecutionReport 和 PerformanceProfiler 的功能。
 """
 
-import pytest
 import time
 import json
 

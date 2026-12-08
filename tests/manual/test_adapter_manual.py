@@ -13,9 +13,7 @@ r"""O2 手工数值校验脚本 — Layer 2 适配器层
     cd f:\Coding
     python -m factor_pipeline.tests.manual.test_adapter_manual
 """
-import json
 import sys
-import warnings
 
 import numpy as np
 import pandas as pd

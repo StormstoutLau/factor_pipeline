@@ -25,8 +25,6 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from .factor_metrics import (
-    compute_rank_ic,
-    compute_pearson_ic,
     compute_ic_series,
     compute_icir,
     compute_ic_decay,

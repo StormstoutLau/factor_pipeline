@@ -4,7 +4,7 @@
 注册在模块导入期完成；`run_all` 结果缓存（面板与断言均只读）。
 """
 from dataclasses import dataclass
-from typing import Callable, List, Tuple
+from typing import Callable, Tuple
 
 from tests.synthetic import SCENARIOS, SyntheticPanel, build_panel
 

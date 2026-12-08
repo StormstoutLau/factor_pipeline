@@ -14,7 +14,6 @@
 
 from __future__ import annotations
 
-import shutil
 import sys
 import time
 from datetime import date
@@ -33,8 +32,8 @@ sys.path.insert(0, str(PROJECT_ROOT.parent))
 # 未安装 Factor_Trading_v3_0 时跳过整个文件.
 pytest.importorskip("Factor_Trading_v3_0")
 
-from factor_pipeline.backtest.cached_data_loader import CachedDataLoader
-from factor_pipeline.backtest.parallel_runner import run_parallel
+from factor_pipeline.backtest.cached_data_loader import CachedDataLoader  # noqa: E402
+from factor_pipeline.backtest.parallel_runner import run_parallel  # noqa: E402
 
 DB_PATH = r"F:\Coding\Factor_DB\factor_db.duckdb"
 TEST_FACTORS = ["bps", "cfps", "ar_turn"]

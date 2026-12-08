@@ -17,7 +17,6 @@
 from __future__ import annotations
 
 import numpy as np
-import pytest
 from scipy.stats import spearmanr
 
 from factor_pipeline.modules.factor_orthogonalizer.rolling import (

@@ -20,11 +20,9 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import numpy as np
-
-logger = logging.getLogger(__name__)
 
 # ── 引入外部 FactorHealthMonitor ──────────────────────────────────
 # P1.2: Factor_Fingerprint 已 pip install -e ., 直接导入替代 importlib hack
@@ -35,6 +33,8 @@ from factor_pipeline.modules.factor_fingerprint.core.health import (
     HealthAlertLevel,
     HealthAlert,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class HealthMonitorAdapter:

@@ -981,7 +981,7 @@ class TestAblationCompare:
 
         with patch('factor_pipeline.backtest.ablation_runner.apply_bh_fdr',
                    wraps=apply_bh_fdr) as mock_bh:
-            comparisons = runner.compare_all(results, reference)
+            runner.compare_all(results, reference)
             assert mock_bh.called, "compare_all should call apply_bh_fdr"
 
 
@@ -1117,7 +1117,7 @@ class TestL1Ablation:
         fwd_returns = _make_fwd_returns()
 
         captured = _capture_pipeline_configs(monkeypatch, runner)
-        results = runner.run_l1(factor_data, fwd_returns)
+        runner.run_l1(factor_data, fwd_returns)
 
         # 找到 L1_imputer_off 的捕获
         imputer_caps = [c for c in captured if c['config'].name == 'L1_imputer_off']
@@ -1136,7 +1136,7 @@ class TestL1Ablation:
         fwd_returns = _make_fwd_returns()
 
         captured = _capture_pipeline_configs(monkeypatch, runner)
-        results = runner.run_l1(factor_data, fwd_returns)
+        runner.run_l1(factor_data, fwd_returns)
 
         neut_caps = [c for c in captured if c['config'].name == 'L1_neutralizer_off']
         assert len(neut_caps) == 1
@@ -1152,7 +1152,7 @@ class TestL1Ablation:
         fwd_returns = _make_fwd_returns()
 
         captured = _capture_pipeline_configs(monkeypatch, runner)
-        results = runner.run_l1(factor_data, fwd_returns)
+        runner.run_l1(factor_data, fwd_returns)
 
         ortho_caps = [c for c in captured if c['config'].name == 'L1_orthogonalizer_off']
         assert len(ortho_caps) == 1
@@ -1227,7 +1227,7 @@ class TestL1Ablation:
 
         with patch('factor_pipeline.backtest.ablation_runner.apply_bh_fdr',
                    wraps=apply_bh_fdr) as mock_bh:
-            comparisons = runner.compare_all(results, reference)
+            runner.compare_all(results, reference)
             assert mock_bh.called, "compare_all should call apply_bh_fdr"
             # 5 个比较 → 5 个 p 值
             called_p_values = mock_bh.call_args[0][0]
@@ -1271,7 +1271,7 @@ class TestL2Ablation:
 
         runner = AblationRunner(PipelineV2Config())
         captured = _capture_pipeline_configs(monkeypatch, runner)
-        results = runner.run_l2(_make_factor_data(), _make_fwd_returns())
+        runner.run_l2(_make_factor_data(), _make_fwd_returns())
 
         unified_caps = [c for c in captured if c['config'].name == 'L2_unified']
         assert len(unified_caps) == 1
@@ -1283,7 +1283,7 @@ class TestL2Ablation:
 
         runner = AblationRunner(PipelineV2Config())
         captured = _capture_pipeline_configs(monkeypatch, runner)
-        results = runner.run_l2(_make_factor_data(), _make_fwd_returns())
+        runner.run_l2(_make_factor_data(), _make_fwd_returns())
 
         dyn_caps = [c for c in captured if c['config'].name == 'L2_dynamic']
         assert len(dyn_caps) == 1
@@ -1361,7 +1361,7 @@ class TestL2Ablation:
 
         with patch('factor_pipeline.backtest.ablation_runner.apply_bh_fdr',
                    wraps=apply_bh_fdr) as mock_bh:
-            comparisons = runner.compare_all(results, reference)
+            runner.compare_all(results, reference)
             assert mock_bh.called
             called_p_values = mock_bh.call_args[0][0]
             assert len(called_p_values) == 2, (
@@ -1482,7 +1482,7 @@ class TestL4OAT:
 
         with patch('factor_pipeline.backtest.ablation_runner.apply_bh_fdr',
                    wraps=apply_bh_fdr) as mock_bh:
-            comparisons = runner.compare_all(results, reference)
+            runner.compare_all(results, reference)
             assert mock_bh.called
             called_p_values = mock_bh.call_args[0][0]
             assert len(called_p_values) == 4
@@ -1601,10 +1601,9 @@ class TestL3Ablation:
 
     def test_correction_bh_vs_bonferroni(self, monkeypatch):
         """correction_method 覆盖 benjamini_hochberg / bonferroni / none"""
-        from factor_pipeline.pipelines_v2 import PipelineV2Config
         # 直接验证 apply_correction 的检测力差异
         from factor_pipeline.backtest.multiple_testing import (
-            apply_bh_fdr, apply_bonferroni, apply_correction,
+            apply_correction,
         )
         p_values = [0.01, 0.02, 0.03, 0.04, 0.50]
         _, sig_bh = apply_correction(p_values, 'benjamini_hochberg', alpha=0.05)
@@ -1649,7 +1648,7 @@ class TestL3Ablation:
 
         with patch('factor_pipeline.backtest.ablation_runner.apply_bh_fdr',
                    wraps=apply_bh_fdr) as mock_bh:
-            comparisons = runner.compare_all(results, reference)
+            runner.compare_all(results, reference)
             assert mock_bh.called
             called_p_values = mock_bh.call_args[0][0]
             assert len(called_p_values) == 6
@@ -1759,7 +1758,7 @@ class TestBaselines:
 
         runner = AblationRunner(PipelineV2Config())
         captured = _capture_pipeline_configs(monkeypatch, runner)
-        results = runner.run_baselines(_make_factor_data(), _make_fwd_returns())
+        runner.run_baselines(_make_factor_data(), _make_fwd_returns())
 
         b1_caps = [c for c in captured
                    if c['config'].name == 'B1_baseline'
@@ -1780,7 +1779,7 @@ class TestBaselines:
 
         runner = AblationRunner(PipelineV2Config())
         captured = _capture_pipeline_configs(monkeypatch, runner)
-        results = runner.run_baselines(_make_factor_data(), _make_fwd_returns())
+        runner.run_baselines(_make_factor_data(), _make_fwd_returns())
 
         b2_caps = [c for c in captured if c['config'].baseline_level == 'B2']
         assert len(b2_caps) >= 1

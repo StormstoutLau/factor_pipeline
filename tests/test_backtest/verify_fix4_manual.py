@@ -51,7 +51,7 @@ for api_list in MODULE_PUBLIC_API.values():
 # ── 校验 1: __all__ 完整性 ──────────────────────────────────────
 print("\n[1] __all__ 完整性校验")
 
-import factor_pipeline.backtest as bt
+import factor_pipeline.backtest as bt  # noqa: E402
 all_exported = set(bt.__all__)
 
 missing = all_expected - all_exported

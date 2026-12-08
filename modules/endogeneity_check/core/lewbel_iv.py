@@ -15,7 +15,6 @@
 import numpy as np
 import pandas as pd
 from typing import Dict, Any, Optional
-from scipy import stats as scipy_stats
 from .base import BaseEndogeneityChecker
 
 
