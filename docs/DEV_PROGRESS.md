@@ -66,6 +66,7 @@ v3.5.x (远期)       内生性-溢价诊断交互
 > v3.15.0 模块影响 (P-042b): `adapters.py` → `adapters/` 包 (base/_imports/imputer/processing/neutralizer/garch/orthogonalizer; 6 公共类 + 7 私有名包级再导出, `factor_pipeline.adapters.X` 路径不变; ADR-060); CI 新增独立 ruff/mypy `lint` job; 模块功能面与数值路径零变化, 矩阵单元格不变。
 > v3.16.0 模块影响 (P-042c): Python 下限/工具目标统一 3.10 (ADR-061); ruff 阻塞集追加 `F541`/`E741` (303 + 12 处修复); mypy 移除 TD-TYPE-04/06 白名单 (47 条清零, 6 → 4 条); 仅注解/断言/命名与 f-string 清理, 模块功能面与数值路径零变化, 矩阵单元格不变。
 > v3.17.0 模块影响 (P-042d): ruff 阻塞集追加 `E722`/`F841`/`F401`/`E402` (563 条清零, ADR-062); E402 对 `scripts/**`/`notebooks/**` 文件级豁免、tests 行级 noqa、核心 8 条重排; 仅异常类型/死 import/死变量/import 顺序清理, 模块功能面与数值路径零变化, 矩阵单元格不变。
+> v3.17.1 模块影响 (P-037): E9 `ThreeChannelDecomposition` 默认 White 型异方差检验 (三通道 + 平方/交叉项, LM+F) + `bp_trend`/`none` + `min_observations` 接线 + `rolling_decompose` (window/expanding); 仅诊断模块, 默认数值路径零变化, 矩阵单元格不变。
 > v3.4.3 模块影响: `factor_decoupler/core/dual_neutralizer.py` `CompositeDecoupler` 新增 `enable_neutralization` / `enable_ar`; `pipelines_v2.py` `DynamicFactorPipeline` 新增 `module_enabled['decoupler']` (ADR-045); 默认路径逐位不变。
 > v3.4.4 模块影响: `backtest/ablation_runner.py` 新增 `run_l1_decoupler` (dynamic_ab 内 AR 开/关两臂); ρ_step 条件采集 + 报告条件列; `run_l1`/`run_single` 修复 `market_cap_data` 转发; 默认 `run_l1` 6 臂契约不变。
 > v3.4.5 模块影响: `backtest/ablation_runner.py` 补齐 `run_l2` / `run_baselines` 的 `market_cap_data` 转发 (仅非 None 注入); 臂集合与返回数量不变。
@@ -217,6 +218,7 @@ v3.5.x (远期)       内生性-溢价诊断交互
 
 | 版本 | 实施文档 | 设计文档 | ADR |
 |------|---------|---------|-----|
+| v3.17.1 | [IMPLEMENTATION.md](../spec/p037-e9-three-channel-caliber/IMPLEMENTATION.md) | [DESIGN.md](../spec/p037-e9-three-channel-caliber/DESIGN.md) | —（模块内口径修正，无新 ADR） |
 | v3.17.0 | [IMPLEMENTATION.md](../spec/p042d-ruff-wide-rules/IMPLEMENTATION.md) | [DESIGN.md](../spec/p042d-ruff-wide-rules/DESIGN.md) | ADR-062 |
 | v3.16.0 | [IMPLEMENTATION.md](../spec/p042c-static-gate-tightening/IMPLEMENTATION.md) | [DESIGN.md](../spec/p042c-static-gate-tightening/DESIGN.md) | ADR-061 |
 | v3.15.0 | [IMPLEMENTATION.md](../spec/p042b-engineering-baseline-ci-adapters/IMPLEMENTATION.md) | [DESIGN.md](../spec/p042b-engineering-baseline-ci-adapters/DESIGN.md) | ADR-060 |

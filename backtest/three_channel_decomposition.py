@@ -17,7 +17,7 @@ log|R_factor| ≈ log|IC| + log(σ_factor) + log(σ_R)
 五种发散模式:
 - A 一致 / B 放大 / C 仅 R (风险补偿主导) / D 仅 IC (因子误设定) / E 符号翻转 (条件可预测性反转)
 
-异方差检验: White (1980)
+异方差检验: White 型辅助回归（默认）/ BP 趋势（opt-in）
 
 文献:
 - Grinold (1989): 基本主动管理法则 IR ≈ IC × √(BR), JPM 15(3)
@@ -34,6 +34,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats as sps
 import statsmodels.api as sm
+from statsmodels.stats.diagnostic import het_white
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,8 @@ class ThreeChannelDecomposition:
     五种发散模式:
     - A 一致 / B 放大 / C 仅 R (风险补偿主导) / D 仅 IC (因子误设定) / E 符号翻转 (条件可预测性反转)
 
-    异方差检验: White (1980)
+    异方差检验: White 型辅助回归（默认）/ BP 趋势（opt-in）
+    White 型检验作用于固定系数恒等式残差, 不宣称是估计回归的 White 检验.
     """
 
     PATTERN_NAMES: Dict[str, str] = {
@@ -62,19 +64,43 @@ class ThreeChannelDecomposition:
         'E': 'sign_flip_reversal',
     }
 
+    _ROLLING_COLUMNS = (
+        'window_end', 'n_obs',
+        'R_factor_mean', 'IC_mean', 'sigma_factor_mean', 'sigma_R_mean',
+        'log_residual_mean', 'log_residual_std',
+        'r_trend', 'ic_trend', 'sf_trend', 'sr_trend',
+        'pattern', 'pattern_name', 'status',
+    )
+
     def __init__(
         self,
         enable: bool = False,
         heteroskedasticity_test: str = 'white',
         min_observations: int = 60,
+        window: Optional[int] = None,
+        expanding: bool = False,
     ):
+        if heteroskedasticity_test not in {'white', 'bp_trend', 'none'}:
+            raise ValueError(
+                f"heteroskedasticity_test 必须是 'white'/'bp_trend'/'none'，"
+                f"收到 {heteroskedasticity_test!r}"
+            )
+        if min_observations < 3:
+            raise ValueError(f"min_observations 必须 >= 3，收到 {min_observations}")
+        if window is not None and window < min_observations:
+            raise ValueError(
+                f"window({window}) 必须 >= min_observations({min_observations})"
+            )
         self.enable = enable
         self.heteroskedasticity_test = heteroskedasticity_test
         self.min_observations = min_observations
+        self.window = window
+        self.expanding = expanding
         self._factor_returns: Optional[Dict[str, pd.DataFrame]] = None
         self._fwd_returns: Optional[pd.DataFrame] = None
         self._regime_labels: Optional[np.ndarray] = None
         self._decomposition_results: Dict[str, Dict] = {}
+        self._rolling_results: Dict[str, pd.DataFrame] = {}
 
     def fit(
         self,
@@ -187,8 +213,8 @@ class ThreeChannelDecomposition:
         eps = 1e-10
         log_r = np.log(np.abs(r) + eps)
         log_ic = np.log(np.abs(ic) + eps)
-        log_sf = np.log(sf + eps)
-        log_sr = np.log(sr + eps)
+        log_sf = np.log(np.abs(sf) + eps)
+        log_sr = np.log(np.abs(sr) + eps)
 
         # 残差 (三通道无法解释的部分)
         log_residual = log_r - log_ic - log_sf - log_sr
@@ -224,6 +250,7 @@ class ThreeChannelDecomposition:
                 'factor': factor_name,
                 'pattern': 'unclassified',
                 'pattern_name': 'unclassified',
+                'status': 'skipped',
             }
 
         series = self.decompose(factor_name)
@@ -232,6 +259,7 @@ class ThreeChannelDecomposition:
                 'factor': factor_name,
                 'pattern': 'unclassified',
                 'pattern_name': 'unclassified',
+                'status': 'skipped',
             }
 
         r = series['R_factor']
@@ -239,50 +267,24 @@ class ThreeChannelDecomposition:
         sf = series['sigma_factor']
         sr = series['sigma_R']
 
-        # 计算各通道的归一化趋势 (slope / residual_std, 信号噪声比)
-        def _trend(s: pd.Series) -> float:
-            """归一化趋势: slope / detrended_residual_std
+        if len(r) < self.min_observations:
+            return {
+                'factor': factor_name,
+                'pattern': 'unclassified',
+                'pattern_name': 'unclassified',
+                'trends': {
+                    'R_factor': 0.0, 'IC': 0.0,
+                    'sigma_factor': 0.0, 'sigma_R': 0.0,
+                },
+                'interpretation': self._interpret_pattern('unclassified'),
+                'status': 'insufficient_data',
+            }
 
-            用 detrended residual std 归一化, 避免趋势本身膨胀 std.
-            """
-            x = np.arange(len(s))
-            if len(s) < 10:
-                return 0.0
-            values = s.values
-            slope, intercept = np.polyfit(x, values, 1)
-            residuals = values - (slope * x + intercept)
-            residual_std = float(np.std(residuals))
-            if residual_std < 1e-10:
-                return 0.0
-            return float(slope / residual_std)
-
-        r_norm = _trend(r)
-        ic_norm = _trend(ic)
-        sf_norm = _trend(sf)
-        sr_norm = _trend(sr)
-
-        # 阈值
-        threshold = 0.1
-
-        # 分类逻辑
-        r_up = r_norm > threshold
-        ic_up = ic_norm > threshold
-        ic_down = ic_norm < -threshold
-        sf_up = sf_norm > threshold
-        sr_up = sr_norm > threshold
-
-        if r_up and ic_up and sf_up and sr_up:
-            pattern = 'A'  # 一致
-        elif r_up and not ic_up and sf_up:
-            pattern = 'B'  # 放大
-        elif r_up and not ic_up and sr_up and not sf_up:
-            pattern = 'C'  # 仅 R (Moreira-Muir)
-        elif not r_up and ic_up:
-            pattern = 'D'  # 仅 IC (Lewellen-Nagel-Shanken)
-        elif r_up and ic_down:
-            pattern = 'E'  # 符号翻转 (Lewellen-Nagel)
-        else:
-            pattern = 'unclassified'
+        r_norm = self._trend(r)
+        ic_norm = self._trend(ic)
+        sf_norm = self._trend(sf)
+        sr_norm = self._trend(sr)
+        pattern = self._classify_trends(r_norm, ic_norm, sf_norm, sr_norm)
 
         return {
             'factor': factor_name,
@@ -295,7 +297,43 @@ class ThreeChannelDecomposition:
                 'sigma_R': sr_norm,
             },
             'interpretation': self._interpret_pattern(pattern),
+            'status': 'ok',
         }
+
+    def _trend(self, s: pd.Series) -> float:
+        """归一化趋势: slope / detrended_residual_std（低于 min_observations 返回 0）。"""
+        if len(s) < self.min_observations:
+            return 0.0
+        x = np.arange(len(s))
+        values = s.values
+        slope, intercept = np.polyfit(x, values, 1)
+        residuals = values - (slope * x + intercept)
+        residual_std = float(np.std(residuals))
+        if residual_std < 1e-10:
+            return 0.0
+        return float(slope / residual_std)
+
+    def _classify_trends(
+        self, r_norm: float, ic_norm: float, sf_norm: float, sr_norm: float,
+    ) -> str:
+        threshold = 0.1
+        r_up = r_norm > threshold
+        ic_up = ic_norm > threshold
+        ic_down = ic_norm < -threshold
+        sf_up = sf_norm > threshold
+        sr_up = sr_norm > threshold
+
+        if r_up and ic_up and sf_up and sr_up:
+            return 'A'
+        if r_up and not ic_up and sf_up:
+            return 'B'
+        if r_up and not ic_up and sr_up and not sf_up:
+            return 'C'
+        if not r_up and ic_up:
+            return 'D'
+        if r_up and ic_down:
+            return 'E'
+        return 'unclassified'
 
     def _interpret_pattern(self, pattern: str) -> str:
         """发散模式解释"""
@@ -309,75 +347,209 @@ class ThreeChannelDecomposition:
         }
         return interpretations.get(pattern, '未知模式')
 
+    def _empty_test_result(
+        self, factor_name: str, status: str, n_obs: int = 0,
+    ) -> Dict[str, Any]:
+        nan = float('nan')
+        return {
+            'factor': factor_name,
+            'test': self.heteroskedasticity_test,
+            'status': status,
+            'statistic': nan,
+            'pvalue': nan,
+            'f_statistic': nan,
+            'f_pvalue': nan,
+            'df': 0,
+            'n_obs': int(n_obs),
+            'is_heteroskedastic': False,
+            'white_statistic': nan,
+            'white_pvalue': nan,
+        }
+
     def test_heteroskedasticity(
         self, factor_name: str,
     ) -> Dict[str, Any]:
-        """异方差检验 (White 1980)
+        """异方差检验（White 型 / BP 趋势 / none）
 
-        对 log|R| - log|IC| - log(σ_factor) - log(σ_R) 残差做 White 检验.
+        默认 White 型辅助回归：ê² 对三通道（log_IC / log_sigma_factor /
+        log_sigma_R）、平方与交叉项回归（statsmodels het_white）。
+        可选 'bp_trend'：ê² 对时间趋势 (t, t²) 回归（原实现）。
+        'none' 关闭检验。结果含 status: ok/insufficient_data/skipped/error。
 
-        Args:
-            factor_name: 因子名
-
-        Returns:
-            Dict 含 factor/white_statistic/white_pvalue/is_heteroskedastic/test
+        注：White 型检验作用于固定系数恒等式残差，不宣称是估计回归的
+        White 检验；H₀ 为残差方差与三通道水平值（二次型）无关。
         """
+        method = self.heteroskedasticity_test
         if not self.enable or self._factor_returns is None:
-            return {
-                'factor': factor_name,
-                'white_pvalue': 1.0,
-                'is_heteroskedastic': False,
-                'test': 'white',
-            }
+            return self._empty_test_result(factor_name, 'skipped')
+        if factor_name not in self._factor_returns:
+            return self._empty_test_result(factor_name, 'skipped')
 
         series = self.decompose(factor_name)
         if not series:
-            return {
-                'factor': factor_name,
-                'white_pvalue': 1.0,
-                'is_heteroskedastic': False,
-                'test': 'white',
-            }
+            return self._empty_test_result(factor_name, 'skipped')
 
-        residual = series['log_residual']
+        resid = series['log_residual'].to_numpy()
+        n = len(resid)
+        if method == 'none':
+            return self._empty_test_result(factor_name, 'skipped', n_obs=n)
+        if n < self.min_observations:
+            return self._empty_test_result(factor_name, 'insufficient_data', n_obs=n)
 
-        # White (1980) 检验: 残差平方对原始回归量及其平方回归
-        # H₀: 同方差, H₁: 异方差
-        residual_sq = residual.values ** 2
-        x = np.arange(len(residual))
-        X = sm.add_constant(np.column_stack([x, x ** 2]))
-        white_stat = 0.0
-        white_pvalue = 1.0
+        statistic = float('nan')
+        pvalue = float('nan')
+        f_stat = float('nan')
+        f_p = float('nan')
+        df = 0
         try:
-            model = sm.OLS(residual_sq, X).fit()
-            n = len(residual)
-            r_squared = model.rsquared
-            white_stat = n * r_squared
-            white_pvalue = float(sps.chi2.sf(white_stat, df=2))
+            if method == 'white':
+                channels = np.column_stack([
+                    series['log_IC'].to_numpy(),
+                    series['log_sigma_factor'].to_numpy(),
+                    series['log_sigma_R'].to_numpy(),
+                ])
+                x_aux = sm.add_constant(channels)
+                statistic, pvalue, f_stat, f_p = het_white(resid, x_aux)
+                i0, i1 = np.triu_indices(x_aux.shape[1])
+                aux = x_aux[:, i0] * x_aux[:, i1]
+                df = int(sm.OLS(resid ** 2, aux).fit().df_model)
+            else:  # bp_trend
+                x = np.arange(n)
+                X = sm.add_constant(np.column_stack([x, x ** 2]))
+                model = sm.OLS(resid ** 2, X).fit()
+                statistic = float(n * model.rsquared)
+                pvalue = float(sps.chi2.sf(statistic, df=2))
+                f_stat = float(model.fvalue)
+                f_p = float(model.f_pvalue)
+                df = 2
         except Exception as e:
-            logger.warning(f"White 检验失败: {e}")
-            white_pvalue = 1.0
+            logger.warning("异方差检验失败: %s", e)
+            return self._empty_test_result(factor_name, 'error', n_obs=n)
 
         return {
             'factor': factor_name,
-            'white_statistic': float(white_stat),
-            'white_pvalue': white_pvalue,
-            'is_heteroskedastic': bool(white_pvalue < 0.05),
-            'test': 'white',
+            'test': method,
+            'status': 'ok',
+            'statistic': float(statistic),
+            'pvalue': float(pvalue),
+            'f_statistic': float(f_stat),
+            'f_pvalue': float(f_p),
+            'df': int(df),
+            'n_obs': int(n),
+            'is_heteroskedastic': bool(pvalue < 0.05),
+            'white_statistic': float(statistic),
+            'white_pvalue': float(pvalue),
+        }
+
+    def _empty_rolling_result(self, factor_name: str) -> Dict[str, Any]:
+        return {
+            'factor': factor_name,
+            'window': self.window,
+            'expanding': self.expanding,
+            'min_observations': self.min_observations,
+            'records': pd.DataFrame(columns=list(self._ROLLING_COLUMNS)),
+            'summary': {
+                'n_windows': 0,
+                'pattern_counts': {**{k: 0 for k in self.PATTERN_NAMES}, 'unclassified': 0},
+                'mean_trends': {
+                    'R_factor': float('nan'), 'IC': float('nan'),
+                    'sigma_factor': float('nan'), 'sigma_R': float('nan'),
+                },
+                'status': 'insufficient_data',
+            },
+        }
+
+    def rolling_decompose(self, factor_name: str) -> Dict[str, Any]:
+        """滚动/扩展窗口分解（描述性诊断，不做逐窗显著性检验）"""
+        if self.window is None:
+            raise ValueError("rolling_decompose 需要 window 配置")
+        if not self.enable or self._factor_returns is None:
+            return self._empty_rolling_result(factor_name)
+        if factor_name not in self._factor_returns:
+            return self._empty_rolling_result(factor_name)
+
+        r, ic, sf, sr = self._compute_channel_series(factor_name)
+        total = len(r)
+        if total < self.min_observations:
+            return self._empty_rolling_result(factor_name)
+
+        eps = 1e-10
+        first_end = self.min_observations - 1 if self.expanding else self.window - 1
+        records = []
+        for end in range(first_end, total):
+            start = 0 if (self.expanding and end < self.window - 1) else end - self.window + 1
+            n_obs = end - start + 1
+            if n_obs < self.min_observations:
+                continue
+            rr = r.iloc[start:end + 1]
+            ii = ic.iloc[start:end + 1]
+            ss = sf.iloc[start:end + 1]
+            sr_ = sr.iloc[start:end + 1]
+            log_r = np.log(np.abs(rr) + eps)
+            log_ic = np.log(np.abs(ii) + eps)
+            log_sf = np.log(np.abs(ss) + eps)
+            log_sr = np.log(np.abs(sr_) + eps)
+            residual = log_r - log_ic - log_sf - log_sr
+            r_norm = self._trend(rr)
+            ic_norm = self._trend(ii)
+            sf_norm = self._trend(ss)
+            sr_norm = self._trend(sr_)
+            pattern = self._classify_trends(r_norm, ic_norm, sf_norm, sr_norm)
+            records.append({
+                'window_end': r.index[end],
+                'n_obs': int(n_obs),
+                'R_factor_mean': float(rr.mean()),
+                'IC_mean': float(ii.mean()),
+                'sigma_factor_mean': float(ss.mean()),
+                'sigma_R_mean': float(sr_.mean()),
+                'log_residual_mean': float(residual.mean()),
+                'log_residual_std': float(residual.std(ddof=1)),
+                'r_trend': r_norm,
+                'ic_trend': ic_norm,
+                'sf_trend': sf_norm,
+                'sr_trend': sr_norm,
+                'pattern': pattern,
+                'pattern_name': self.PATTERN_NAMES.get(pattern, 'unclassified'),
+                'status': 'ok',
+            })
+        if not records:
+            return self._empty_rolling_result(factor_name)
+
+        frame = pd.DataFrame(records, columns=list(self._ROLLING_COLUMNS))
+        pattern_counts = {**{k: 0 for k in self.PATTERN_NAMES}, 'unclassified': 0}
+        for pattern in frame['pattern']:
+            pattern_counts[pattern] = pattern_counts.get(pattern, 0) + 1
+        summary = {
+            'n_windows': int(len(frame)),
+            'pattern_counts': pattern_counts,
+            'mean_trends': {
+                'R_factor': float(frame['r_trend'].mean()),
+                'IC': float(frame['ic_trend'].mean()),
+                'sigma_factor': float(frame['sf_trend'].mean()),
+                'sigma_R': float(frame['sr_trend'].mean()),
+            },
+            'status': 'ok',
+        }
+        self._rolling_results[factor_name] = frame
+        return {
+            'factor': factor_name,
+            'window': self.window,
+            'expanding': self.expanding,
+            'min_observations': self.min_observations,
+            'records': frame,
+            'summary': summary,
         }
 
     def get_diagnostics(self) -> Dict[str, Any]:
-        """返回诊断信息
-
-        Returns:
-            Dict 含 enabled/fitted/n_factors/n_decompositions/
-            min_observations/heteroskedasticity_test
-        """
+        """返回诊断信息"""
         if self._factor_returns is None:
             return {
                 'enabled': self.enable,
                 'fitted': False,
                 'heteroskedasticity_test': self.heteroskedasticity_test,
+                'window': self.window,
+                'expanding': self.expanding,
+                'n_rolling_decompositions': len(self._rolling_results),
             }
         return {
             'enabled': self.enable,
@@ -386,4 +558,7 @@ class ThreeChannelDecomposition:
             'n_decompositions': len(self._decomposition_results),
             'min_observations': self.min_observations,
             'heteroskedasticity_test': self.heteroskedasticity_test,
+            'window': self.window,
+            'expanding': self.expanding,
+            'n_rolling_decompositions': len(self._rolling_results),
         }

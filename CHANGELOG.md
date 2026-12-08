@@ -1,5 +1,27 @@
 # 开发日志 (Changelog)
 
+## v3.17.1 — E9 三通道检验口径与滚动窗口（P-037）(已实施, 2026-12-08)
+
+### 概览
+
+`ThreeChannelDecomposition` 的默认异方差检验由「残差平方对时间趋势」的 BP 型检验改为 White 型辅助回归（三通道 + 平方/交叉项，LM+F）；保留显式 `bp_trend` 与 `none`；接通 `min_observations`；新增 `rolling_decompose`。E9 不入生产编排，默认数值路径零变更。
+
+### 变更
+
+- **默认检验（D1/D2）**：`heteroskedasticity_test='white'` 使用 `statsmodels.stats.diagnostic.het_white`（三通道 + 常数，满秩 df=9）；`'bp_trend'` 保留原趋势检验（df=2）；`'none'` 关闭；非法值构造即 `ValueError`。
+- **结果契约（D2/D6）**：保留 `white_statistic/white_pvalue/is_heteroskedastic/test`；新增 `statistic/pvalue/f_statistic/f_pvalue/df/n_obs/status`；异常返回 `status='error'`，不再静默 `p=1.0`。
+- **min_observations（D3）**：接入 `_trend`/`classify`/`test`/rolling；低于门槛返回 `insufficient_data`（p=NaN）。
+- **滚动窗口（D4）**：新增 `rolling_decompose`（`window`/`expanding`；逐窗 records + summary）；`decompose` 9 键契约不变。
+- **健壮性（D5）**：`log_sigma_factor/log_sigma_R` 取 abs，负 σ 输入不再全 NaN。
+- **测试**：新增 `tests/test_backtest/test_p037_e9_three_channel_caliber.py`（T037-1~16；红 15F/1P → 绿 16P）；E9 既有 12 例保持绿。
+- **版本**：3.17.0 → **3.17.1**（patch），11 pin + P-042d 守卫同步。
+
+### 可见变化
+
+- E9 默认异方差检验读数变化（demo 不调用该检验，输出不变；`test_10` 的 `is_heteroskedastic` 可能翻转）。
+- 低于 `min_observations` 的短序列分类趋势归 0；负 σ 日志读数由 NaN 变为有限值。
+- E9 不在生产编排；默认数值路径、SHA 与缓存键不变。
+
 ## v3.17.0 — ruff 宽集扩张与存量清零（P-042d）(已实施, 2026-12-08)
 
 ### 概览

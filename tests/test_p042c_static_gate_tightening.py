@@ -172,20 +172,20 @@ class TestRuntimeGuards(unittest.TestCase):
 class TestReleaseLedger(unittest.TestCase):
     def test_09_version_anchors(self):
         anchors = [
-            ("pyproject.toml", 'version = "3.17.0"'),
-            ("__init__.py", '__version__ = "3.17.0"'),
-            ("config_v2.py", 'default="3.17.0"'),
-            ("reporting.py", 'pipeline_version: str = "3.17.0"'),
-            ("tests/test_fix3_version_unification.py", 'EXPECTED_VERSION = "3.17.0"'),
-            ("tests/test_backtest/verify_fix3_manual.py", 'EXPECTED_VERSION = "3.17.0"'),
-            ("README.md", "### v3.17.0"),
-            ("CHANGELOG.md", "## v3.17.0"),
-            ("tests/test_p042b_ci_adapters.py", "3.17.0"),
-            ("tests/test_p042a_types_config_cleanup.py", r"3\.17\.0"),
+            ("pyproject.toml", 'version = "3.17.1"'),
+            ("__init__.py", '__version__ = "3.17.1"'),
+            ("config_v2.py", 'default="3.17.1"'),
+            ("reporting.py", 'pipeline_version: str = "3.17.1"'),
+            ("tests/test_fix3_version_unification.py", 'EXPECTED_VERSION = "3.17.1"'),
+            ("tests/test_backtest/verify_fix3_manual.py", 'EXPECTED_VERSION = "3.17.1"'),
+            ("README.md", "### v3.17.1"),
+            ("CHANGELOG.md", "## v3.17.1"),
+            ("tests/test_p042b_ci_adapters.py", "3.17.1"),
+            ("tests/test_p042a_types_config_cleanup.py", r"3\.17\.1"),
         ]
         for rel, needle in anchors:
             self.assertIn(needle, _read(rel), rel)
-        self.assertIn(r"3\\.17\\.0", _read("tests/test_p042b_ci_adapters.py"))
+        self.assertIn(r"3\\.17\\.1", _read("tests/test_p042b_ci_adapters.py"))
 
     def test_10_adr_061(self):
         text = _read("DECISIONS.md")

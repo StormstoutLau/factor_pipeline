@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.17.1 E9 三通道检验口径与滚动窗口 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T037-1~16（红 15F/1P → 绿 16P）；E9 默认异方差检验改为 White 型（三通道 + 平方/交叉项，LM+F），保留 `bp_trend`/`none`；接通 `min_observations`；新增 `rolling_decompose`（window/expanding）；详见 [CHANGELOG](CHANGELOG.md) v3.17.1
+> **文档**: [调研](spec/p037-e9-three-channel-caliber/RESEARCH.md) / [设计](spec/p037-e9-three-channel-caliber/DESIGN.md) / [实施](spec/p037-e9-three-channel-caliber/IMPLEMENTATION.md) / [验收](spec/p037-e9-three-channel-caliber/CHECKLIST.md)
+> **版本 / 缓存**: 3.17.1 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: E9 默认检验由「趋势 BP」改为 White 型辅助回归（`het_white`，满秩 df=9；`bp_trend` 保留，df=2）；`heteroskedasticity_test`/`min_observations` 从死参数变为生效；新增 `rolling_decompose`（逐窗 records + summary）；负 σ 日志取 abs；E9 不入生产，默认数值路径/SHA 零变更；全量 2538 passed / 36 skipped。
+
 ### v3.17.0 ruff 宽集扩张：E722/F841/F401/E402 清零 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T042d-1~10（红 7F → 绿 10P）；ruff 阻塞集 6 → 10 规则，563 条存量清零（E722 18 / F841 84 / F401 349 / E402 112）；详见 [CHANGELOG](CHANGELOG.md) v3.17.0

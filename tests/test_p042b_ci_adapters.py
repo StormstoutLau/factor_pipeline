@@ -153,20 +153,20 @@ class TestP042bAdaptersSplit(unittest.TestCase):
 
     def test_16_version_3150_eight_anchors(self):
         anchors = [
-            ("pyproject.toml", 'version = "3.17.0"'),
-            ("__init__.py", '__version__ = "3.17.0"'),
-            ("config_v2.py", 'default="3.17.0"'),
-            ("reporting.py", 'pipeline_version: str = "3.17.0"'),
-            ("tests/test_fix3_version_unification.py", 'EXPECTED_VERSION = "3.17.0"'),
-            ("tests/test_backtest/verify_fix3_manual.py", 'EXPECTED_VERSION = "3.17.0"'),
-            ("README.md", "### v3.17.0"),
-            ("CHANGELOG.md", "## v3.17.0"),
+            ("pyproject.toml", 'version = "3.17.1"'),
+            ("__init__.py", '__version__ = "3.17.1"'),
+            ("config_v2.py", 'default="3.17.1"'),
+            ("reporting.py", 'pipeline_version: str = "3.17.1"'),
+            ("tests/test_fix3_version_unification.py", 'EXPECTED_VERSION = "3.17.1"'),
+            ("tests/test_backtest/verify_fix3_manual.py", 'EXPECTED_VERSION = "3.17.1"'),
+            ("README.md", "### v3.17.1"),
+            ("CHANGELOG.md", "## v3.17.1"),
         ]
         for rel, needle in anchors:
             self.assertIn(needle, _read(rel), rel)
         # P-042a 自带的版本统一守卫同样 pin 字面量, 版本 bump 须一并同步（S9-2）
         self.assertIn(
-            '3\\.17\\.0', _read("tests/test_p042a_types_config_cleanup.py"),
+            '3\\.17\\.1', _read("tests/test_p042a_types_config_cleanup.py"),
             "test_p042a_types_config_cleanup.py 未同步版本字面量",
         )
 
