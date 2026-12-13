@@ -1,6 +1,6 @@
 # Project Status — 项目状态与待办追踪
 
-> **更新日期**: 2026-12-04
+> **更新日期**: 2026-12-13
 > **用途**: 跨会话的单一真相源 (Single Source of Truth)，所有待办写在这里，其他文档只引用不重复。
 > **更新规则**: 每次发版后划掉已完成项 + 新增下一版本待办。
 
@@ -85,7 +85,15 @@ v3.12.0 (2026-12-04) 信号-收益对齐（P-044：execution_timing 三口径 + 
 v3.12.1 (2026-12-04) 结论可复现性基线（P-039：requirements.lock + CI hash/外部 SHA pin + 全量缓存指纹/sidecar + log_run environment） [x]
 v3.13.0 (2026-12-04) 回测假设披露链（P-040：5 键 assumptions 注入 + backtest/report.py 门禁 + markdown 渲染） [x]
 v3.13.1 (2026-12-04) 生产分类决策统计证据接入（P-041：仲裁区 τ_μ×VR 投票 + ClassificationResult 6 加法字段 + before/after 快照） [x]
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ← 当前在 v3.13.1
+v3.14.0 (2026-12-06) execution 容量/成本口径一致性（P-046：execution_days + σ 同源 + p95 成本 + 分项残差恒等） [x]
+v3.14.1 (2026-12-06) 运行时/内存/真实数据冒烟基线（P-047：IC 摘要守卫 + worker_args 修复 + 内存基准 + 真实 probe） [x]
+v3.14.2 (2026-12-07) 工程基线收口 A（P-042a：types → domain_types + 三死配置/过时 manual 清理） [x]
+v3.15.0 (2026-12-07) 工程基线收口 B（P-042b：CI ruff/mypy + adapters 包化；ADR-060） [x]
+v3.16.0 (2026-12-08) 静态门禁收紧（P-042c：Python 下限 3.10 + ruff 扩张 + mypy 收敛；ADR-061） [x]
+v3.17.0 (2026-12-08) ruff 宽集扩张（P-042d：E722/F841/F401/E402 共 563 条清零；ADR-062） [x]
+v3.17.1 (2026-12-08) E9 三通道检验口径与滚动窗口（P-037：White 型 + min_observations + rolling_decompose） [x]
+v3.17.2 (2026-12-13) PIT 数据侧修复（P-048：上市前记录掩码 opt-in + provenance 六态披露；`as_of` 不实施） [x]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ← 当前在 v3.17.2；P-029 诊断批次（2026-12-08，5877094）与 P-030/P-049（2026-12-09，776114c）按不升版本处理
 v3.4.x (候选)     非生产路径解耦器数值修复 — ❌ 不修复 (ADR-043 已弃用)          [—]
 v3.5.x (远期)     内生性-溢价诊断交互 — ❌ 不实现 (P-027 Stage 1 G1/G2/G3 全失败)   [—]
 ```
@@ -139,10 +147,11 @@ v3.5.x (远期)     内生性-溢价诊断交互 — ❌ 不实现 (P-027 Stage 
 
 ---
 
-## §2. 当前待办 (v3.13.1 完成后)
+## §2. 当前待办 (v3.17.2 完成后)
 
-> **待办真值源已迁移**：P 级待办统一登记在 [PROGRESS.md](PROGRESS.md)（P-001 ~ P-032），本文件不再重复维护。
-> 当前优先级视图：P0 =（无）；P1 =（无）—— **P-032 已 done**（Premium health 3.1+3.2 口径校准 v3.11.4；Step 1-10 完成，CHECKLIST v1.2 done 53/53，全量 2316/36/0；U-1 符号门稳健化已登记 **P-033**）；**P-027 已 done**（Stage 0b 披露字段 v3.11.2 落盘并全量回归通过）；P-026 已由用户 2026-11-24 裁决暂时 suspend，保留 blocked；P2 = P-031 已 done（Claude 评审 4.3/4.4/4.5 遗留收口；全量回归 2286/36/0）+ **P-029**（pending：反向因果诊断，Wave 1 低风险可选模块）+ **P-033**（pending：U-1 符号门噪声稳健化裁决，需独立 spec 批次）+ **P-035 已 done**（评审 3.6 E8 状态变量 as-of z + FH 1991 署名；v3.11.5，全量 2327/36/0，CHECKLIST v1.2 done 58/58，E-TODO 12/12 闭环）+ **P-036**（评审 3.3+2.1+2.4 DF τ / VR H₀ / Little MCAR 口径）（**P-028 EIV 审计已 done**；P-023 已于 v3.11.0 完成；**P-044 Step 1-10 完成**（v3.12.0，信号-收益对齐；CHECKLIST v1.3 64/64 验收通过）；**P-039 Step 1-10 完成**（v3.12.1，复现性基线；CHECKLIST v1.3 61/61 验收通过；P-2 预算修订裁决 A-2-1））；P3 = **P-030**（pending：IPCA/DML/贝叶斯收缩研究分支，需独立立项）+ P-018 + **P-034**（pending：P-031 遗留——内部化副本 `volume_data` 死参数清理）+ **P-037**（评审 3.4+3.5 E9 White + 滚动窗口）+ **P-038**（评审 4.6 学术归属 + tox 配置对齐，T3）（P-009 已关闭——Stage 1 未通过）。
+> **待办真值源**：P 级待办统一登记在 [PROGRESS.md](PROGRESS.md)（P-001 ~ P-049），本文件不再重复维护。
+> **当前优先级视图**：P0 =（无）；P1 =（无——P-026 blocked：外部数据未交付，用户 2026-11-24 裁决 suspend，触发条件见 PROGRESS 行内注释）；P2 =（无——P-048 已于 2026-12-13 完成：Stage B v3.17.2，T048-1~11 绿 11P，全量 **2595/36/0**，CHECKLIST 53/53 accepted，ADD 4.0/5 档 B；§6③ `as_of` 偏离已批准）；P3 = **P-018**（pending：因子处理管线流式化，v3.0.0 T2；尚无 spec，需先 T3 调研）——其余 P-029 / P-030 / P-031 / P-033 / P-035 / P-036 / P-042 / P-043~P-049 全部 done。
+> **说明**：P-029 反向因果诊断（2026-12-08，commit `5877094`）按 D11 不升版本，四文档见 [spec/p029-reverse-causality-diagnostics/](../spec/p029-reverse-causality-diagnostics/)；P-042 父行四子项（a/b/c/d）均十步闭环（6024d27 / 9aac982 / f20b432 / fa42c4f）。
 > 治理批 P-001（`spec/` 骨架 + 四模板 + v3.9.2 四件套迁移 + front-matter + PROGRESS + ADOPTION）已完成。
 
 ### ✅ 最近完成 — 因子路由统一化治理 + 非生产路径弃用 + 断点调度 + 组件可分离 + decoupler 消融臂 + 市值口径全层对齐 + L3/L4 旋钮接线审计 + trivial 口径修正 + L1/L2 口径清扫 + HAC NaN 过滤 + 技术债小包 + 面板 HAC 标准误 + 短样本断点退化 + 多断点支持 + 多断点接入 diagnose + NaN 间隙守卫 + 自相关稳健断点 + 治理底座 + 统计证据链 + 执行/容量证据层 + 模拟数据验证骨架 + 真实分钟面板编排接线 (v3.4.0 – v3.9.1)
@@ -191,9 +200,9 @@ v3.5.x (远期)     内生性-溢价诊断交互 — ❌ 不实现 (P-027 Stage 
 | 1 | 冻结模型实证回测 (真实因子 IC/Sharpe 与旧实现对比) | ✅ **完成** (v3.4.0 A/B: 2 因子/2023; v3.4.12: 4 因子/2020-2026; 2026-11-16: 12 因子 × 三分段 + Barra 中性化 40 月, 5/12 BH / 3/12 Bonferroni; **组合层: 4 因子 + 复合 × 2 池 × 4 费率 — 全市场多空 SR 0.77-1.05 / NW t 2.4-3.0, 复合 SR 0.94 / t 3.04; 但多头超额 ≈0 (t≤0.48) → 收益来自空头端; 沪深300 内失效**; **多头端落地研究 (2026-11-17, v1.1 含异构复审): Q5 毛 16.89% 但净超额 +1.34% (t 0.48), 属低风险画像溢价 (低波动 z+0.98/无暴涨 z+0.96/低换手 z+0.67; 波动+流动性双中性后超额归零) — 非选股 alpha; 负面剔除 exQ1 净超额 +3.08% (t 4.08), TE 2.44%, 30bp 后 +2.39%, 跨基准停牌口径稳健, S1/S2 均正 (S2 边际) — 落地形态是「宽基底仓 + 排除最差 20%」, 沪深300 内仍无解; 复审 8 探针 0 推翻, PASS_WITH_FIXES (归因修正 H7 + 代码修正 H3)**; **容量/冲击成本压力测试 (2026-11-17, 已异构复审 PASS_WITH_FIXES): exQ1 现实容量约 90-100 亿 (低流动性层 10% ADV), 上限 200 亿, 盈亏平衡 200-300 亿 (c=1.0); Q5 容量 5-11 亿且 10 亿冲击后净 -0.70% → 不可产品化; exQ1 S2 在 100 亿冲击后 t 1.11 (可交易 0.65) 不显著 — alpha 集中于 S1**) | [v3.4.0 实证](analysis/V3.4.0_UNIFIED_ROUTING_EMPIRICAL_AB.md) + [Layer 3 HAC 验证](analysis/LAYER3_HAC_REAL_DATA_VERIFICATION.md) + [多因子×多年验证](analysis/MULTIFACTOR_MULTIYEAR_VERIFICATION.md) + [组合层回测](analysis/PORTFOLIO_BACKTEST_VERIFICATION.md) + [多头端落地研究](analysis/LONG_SIDE_PORTFOLIO_RESEARCH.md) + [容量压力测试](analysis/PORTFOLIO_CAPACITY_IMPACT_STRESS.md) |
 | 2 | v3.4.0 遗留选项: MAD 缩尾 (O1) | ✅ 实验完成 — 结论**不切换默认**, MAD 保留为可选项 | [实验报告](analysis/MAD_WINSORIZE_O1_EXPERIMENT.md) (ADR-042 已知遗留; O2 已由 v3.4.3 关闭, O6 已由 v3.4.2 关闭) |
 | 3 | `BreakpointDetector.detect` T<30 → `_no_breakpoint_result` 缺失 (AttributeError) | ✅ v3.4.13 修复 (退化 6 键结果 + E1-E5 边界测试; 正常路径零改动) | [EXECUTION](EXECUTION_V3.4.13_BREAKPOINT_SHORT_SAMPLE.md) + [审计](audit/2026-11-16-v3.4.13-breakpoint-short-sample-audit.md) |
-| 4 | **多日执行模型** (拆 2-3 日成交 + 延迟成本): 量化参与率下降带来的容量提升 vs 延迟 1-2 日的 alpha 衰减, 修正 exQ1「90-100 亿」口径; 前置为 P2 数据新鲜度守卫 | 🟡 **v3.8.0 框架已成** (14 模块 + `net(h)`/`execution_days`/衰减核 + runner) — exQ1 真实口径复算待 v3.8.1 分钟面板接线 | [容量报告 §7.2-2 / §8](analysis/PORTFOLIO_CAPACITY_IMPACT_STRESS.md); [数据缺口诊断 §5](analysis/DATA_GAPS_DIAGNOSIS.md) (日频足够, 不依赖 mv/barra) |
-| 5 | **流动性 regime 容量压力测试**: 按全市场成交额 regime / 极端月 (2024-02) 重算 p95 参与率与容量, 给压力情景 | 🟡 **v3.8.0 机制已成** (`regime_capacity` + κ 三情景 + AveW 多窗) — 真实 regime 复算待 v3.8.1 (`out/capacity_calibration.md` 现 `min_regime=None`) | [容量报告 §8](analysis/PORTFOLIO_CAPACITY_IMPACT_STRESS.md) (ADV 未预测 / 容量对 regime 敏感) |
-| 6 | **exQ1 覆盖层工程化**: 规模/流动性下限参数 + 单测 + 与研究报告逐位对账 (不新增多头选股 API) | [ ] 待 v3.8.1 真实面板复算容量口径 | [多头端研究 §10-6](analysis/LONG_SIDE_PORTFOLIO_RESEARCH.md) |
+| 4 | **多日执行模型** (拆 2-3 日成交 + 延迟成本): 量化参与率下降带来的容量提升 vs 延迟 1-2 日的 alpha 衰减, 修正 exQ1「90-100 亿」口径; 前置为 P2 数据新鲜度守卫 | 🟡 **v3.8.0 框架已成** (14 模块 + `net(h)`/`execution_days`/衰减核 + runner)；v3.8.1 分钟面板接线已完成，**exQ1 真实口径复算尚未立项（待重新裁决）** | [容量报告 §7.2-2 / §8](analysis/PORTFOLIO_CAPACITY_IMPACT_STRESS.md); [数据缺口诊断 §5](analysis/DATA_GAPS_DIAGNOSIS.md) (日频足够, 不依赖 mv/barra) |
+| 5 | **流动性 regime 容量压力测试**: 按全市场成交额 regime / 极端月 (2024-02) 重算 p95 参与率与容量, 给压力情景 | 🟡 **v3.8.0 机制已成** (`regime_capacity` + κ 三情景 + AveW 多窗)；v3.8.1 分钟面板接线已完成，**真实 regime 复算尚未立项（待重新裁决）** | [容量报告 §8](analysis/PORTFOLIO_CAPACITY_IMPACT_STRESS.md) (ADV 未预测 / 容量对 regime 敏感) |
+| 6 | **exQ1 覆盖层工程化**: 规模/流动性下限参数 + 单测 + 与研究报告逐位对账 (不新增多头选股 API) | [ ] v3.8.1 已完成真实面板接线；**覆盖层工程化未立项，待容量口径复算后裁决** | [多头端研究 §10-6](analysis/LONG_SIDE_PORTFOLIO_RESEARCH.md) |
 | 7 | **低风险倾斜表达研究** (Q5 替代形态): 因子倾斜/权重调整 vs 持有 Q5, 评估降波动与 TE 权衡 | [ ] 可选新方向 | [容量报告 §7.2-4](analysis/PORTFOLIO_CAPACITY_IMPACT_STRESS.md) / [多头端研究 §10-2](analysis/LONG_SIDE_PORTFOLIO_RESEARCH.md) |
 | 8 | **S2 样本外跟踪**: 2026-02 起刷新 exQ1 冲击后净超额, t<2 前对外标注「S1 证据」 | ⏸ 待数据更新 (当前止于 2026-01-30) | [容量报告 §7.2-5](analysis/PORTFOLIO_CAPACITY_IMPACT_STRESS.md) / [多头端研究 §7](analysis/LONG_SIDE_PORTFOLIO_RESEARCH.md) |
 
