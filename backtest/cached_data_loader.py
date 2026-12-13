@@ -32,8 +32,10 @@ Usage (测试环境):
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import date
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 import pandas as pd
@@ -183,15 +185,71 @@ class CachedDataLoader:
     # ── 统一管理 API ──────────────────────────────
 
     def status(self) -> dict:
-        """返回两个缓存的合并状态。
+        """返回两个缓存的合并状态（P-048 加法键 ``provenance``）。
 
         Returns:
-            {"factor_cache": {...}, "price_cache": {...}}
+            {"factor_cache": {...}, "price_cache": {...}, "provenance": {...}}
+            既有两键的返回值逐位不变。
         """
         return {
             "factor_cache": self.factor_cache.status(),
             "price_cache": self.price_cache.status(),
+            "provenance": self._provenance(),
         }
+
+    def _provenance(self) -> dict:
+        """读取 ``*.meta.json`` 披露因子 / 价格两侧 provenance（六态）。
+
+        对齐 P-029 ``_audit_provenance`` 的取值集合：``value`` / ``unknown``
+        / ``no_cache_meta`` / ``no_cache_dir`` / ``unreadable`` / ``mixed``。
+        """
+        return {
+            "factor": self._probe_provenance(
+                pattern="*factor_matrix*.meta.json",
+                source=self.factor_adapter,
+            ),
+            "price": self._probe_provenance(
+                pattern="*price_matrix*.meta.json",
+                source=self.price_query,
+            ),
+            "source": "meta_json",
+        }
+
+    def _probe_provenance(self, *, pattern: str, source: Any) -> dict:
+        """单侧 provenance：缓存目录 → meta 文件 → 签名取值。"""
+        directory = Path(self.cache_dir)
+        if not directory.is_dir():
+            return {"status": "no_cache_dir", "loaded_at_max": None}
+
+        meta_files = sorted(directory.glob(pattern))
+        if not meta_files:
+            # 无 meta 时区分「adapter 不支持探测」与「尚未写缓存」
+            if not hasattr(source, "get_loaded_at_max"):
+                return {"status": "unknown", "loaded_at_max": None}
+            return {"status": "no_cache_meta", "loaded_at_max": None}
+
+        values = []
+        for meta_path in meta_files:
+            try:
+                payload = json.loads(meta_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                values.append("unreadable")
+                continue
+            if not isinstance(payload, dict):
+                values.append("unreadable")
+                continue
+            signature = payload.get("source_signature") or {}
+            raw = signature.get("db_loaded_at_max")
+            values.append("unknown" if raw in (None, "") else str(raw))
+
+        unique = set(values)
+        if len(unique) != 1:
+            return {"status": "mixed", "loaded_at_max": None}
+
+        value = values[0]
+        if value in ("unreadable", "unknown"):
+            return {"status": value, "loaded_at_max": None}
+        return {"status": "value", "loaded_at_max": value}
 
     def clear_all(self) -> None:
         """清空所有缓存（因子 + 价格）。

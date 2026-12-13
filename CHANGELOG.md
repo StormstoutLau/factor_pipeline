@@ -1,5 +1,25 @@
 # 开发日志 (Changelog)
 
+## v3.17.2 — PIT 数据侧修复：上市前掩码与 provenance 披露（P-048 Stage B）(已实施, 2026-12-13)
+
+### 概览
+
+新增 opt-in 的上市前记录掩码纯函数、因子 `MAX(loaded_at)` 探测与缓存 provenance 六态披露。默认路径零变更、缓存键不变、不修源数据、不伪造公告日；`as_of` / 公告日契约按 D2 不实施（用户已批准偏离）。
+
+### 变更
+
+- **掩码（D1）**：新增 `backtest/pit_mask.py` —— `apply_pre_listing_mask(frames, list_date, *, enabled=False)`；口径固定 `date < list_date`；方向强制 `index=dates, columns=stocks`（不符显式 `ValueError`）；缺失策略预注册唯一（`None`/空 → `ValueError`；不在 index → 不掩码 + 计数 + warning；`NaT` → 不掩码 + 计数 + warning）；输出每因子 before/after/masked_cells + `mask_rule="date_lt_list_date"`。
+- **provenance（D3）**：`FactorPivotAdapter.get_loaded_at_max(factor_name=None)` 探测 `factor_wide` / `factor_data` 的 `MAX(loaded_at)`，缺失或异常回退 `"unknown"`；`CachedDataLoader.status()` 增加 `provenance` 加法键，六态对齐 P-029（`value` / `unknown` / `no_cache_meta` / `no_cache_dir` / `unreadable` / `mixed`），既有 `factor_cache` / `price_cache` 键逐位不变。代价：仅在缓存未命中写路径触发 2 次 `MAX(loaded_at)` 扫描；默认命中路径无额外查询。
+- **披露（D6）**：`pit_status` 三态（`not_supported` / `masked_pre_listing` / `unknown`）文案分列，禁止「PIT 已支持 / 已修复 PIT」。
+- **不实施（§6 ③）**：因子 `as_of` 截断与公告日契约不进入（宽表 `FIRST(val)` 非确定性 + 长表无生产消费者 + 换键成本）；验收记「偏离已批准」。
+- **测试**：新增 `tests/test_backtest/test_p048_pit_repair.py`（T048-1~11；红 1 error（收集期）→ 绿 11P）。
+- **版本**：3.17.1 → **3.17.2**（patch），11 pin + P-042a~d 守卫同步。
+
+### 可见变化
+
+- 默认加载、缓存键、生产编排零变更；掩码仅在调用方显式 `enabled=True` 时作用于内存副本。
+- 研究脚本读取 `status()["provenance"]` 可区分「无缓存 / 无 meta / 不可读 / 多值不一致 / 未知 / 有值」，不得把 `unknown` 视为已知。
+
 ## v3.17.1 — E9 三通道检验口径与滚动窗口（P-037）(已实施, 2026-12-08)
 
 ### 概览

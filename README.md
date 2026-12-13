@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.17.2 PIT 数据侧修复：上市前掩码与 provenance 披露 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T048-1~11（红 1 error（收集期）→ 绿 11P）；新增 `backtest/pit_mask.py`（opt-in，口径 `date < list_date`）、`FactorPivotAdapter.get_loaded_at_max`、`CachedDataLoader.status()["provenance"]`（六态）；`as_of` 契约不实施（偏离已批准）；默认路径/缓存键零变更；详见 [CHANGELOG](CHANGELOG.md) v3.17.2
+> **文档**: [调研](spec/p048-pit-data-repair/RESEARCH.md) / [设计](spec/p048-pit-data-repair/DESIGN.md) / [实施](spec/p048-pit-data-repair/IMPLEMENTATION.md) / [验收](spec/p048-pit-data-repair/CHECKLIST.md)
+> **版本 / 缓存**: 3.17.2 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: 新增 post-load 纯函数 `apply_pre_listing_mask`（opt-in 默认关，方向强制 `index=dates / columns=stocks`，缺失 `list_date` 预注册唯一策略）；`FactorPivotAdapter` 加法探测 `MAX(loaded_at)`；`status()` 加法键 `provenance`（`value/unknown/no_cache_meta/no_cache_dir/unreadable/mixed`）；三态披露文案分列；不修源数据、不伪造公告日、不改外部包。
+
 ### v3.17.1 E9 三通道检验口径与滚动窗口 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T037-1~16（红 15F/1P → 绿 16P）；E9 默认异方差检验改为 White 型（三通道 + 平方/交叉项，LM+F），保留 `bp_trend`/`none`；接通 `min_observations`；新增 `rolling_decompose`（window/expanding）；详见 [CHANGELOG](CHANGELOG.md) v3.17.1

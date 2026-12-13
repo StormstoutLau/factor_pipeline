@@ -75,6 +75,46 @@ class FactorPivotAdapter:
         logger.info(f"FactorPivotAdapter: {len(result)} 个因子 pivoted")
         return result
 
+    def get_loaded_at_max(self, factor_name: Optional[str] = None) -> str:
+        """探测宽表 / 长表的 ``MAX(loaded_at)``。
+
+        P-048 D3：为 provenance 提供数据侧可追溯值。表或列缺失、查询异常、
+        取值为空时返回 ``"unknown"``，不抛异常。``factor_name`` 仅用于过滤
+        长表；保留该位置参数以兼容 ``FactorMatrixCache._get_loaded_at_max``
+        的位置调用约定（当前唯一调用点传 ``None``）。
+        """
+        candidates = []
+        for table, filter_factor in (
+            ("factor_wide", None),
+            ("factor_data", factor_name),
+        ):
+            try:
+                if filter_factor is None:
+                    row = self.conn.execute(
+                        f"SELECT MAX(loaded_at) FROM {table}"
+                    ).fetchone()
+                else:
+                    row = self.conn.execute(
+                        f"SELECT MAX(loaded_at) FROM {table} "
+                        "WHERE factor_name = ?",
+                        [filter_factor],
+                    ).fetchone()
+            except Exception as exc:  # noqa: BLE001 - 探测失败降级为 unknown
+                logger.debug(f"get_loaded_at_max 探测 {table} 失败: {exc}")
+                continue
+            if row and row[0] is not None:
+                candidates.append(row[0])
+
+        parsed = []
+        for value in candidates:
+            try:
+                parsed.append(pd.Timestamp(value))
+            except (TypeError, ValueError):
+                continue
+        if not parsed:
+            return "unknown"
+        return str(max(parsed))
+
     def close(self):
         """关闭数据库连接。"""
         if self._conn is not None:
