@@ -276,7 +276,7 @@ class TestDecouplerRhoStep:
         mock_pipeline = MagicMock()
         mock_pipeline.factor_pipelines = {'factor_0': {'dynamic': mock_pipe}}
 
-        rho = runner._collect_rho_steps(
+        rho, _ = runner._collect_rho_steps(
             mock_pipeline, {'factor_0': before}, {'factor_0': after})
 
         assert 'decoupler' in rho
@@ -302,7 +302,7 @@ class TestDecouplerRhoStep:
         mock_pipeline = MagicMock()
         mock_pipeline.factor_pipelines = {'factor_0': {'static': mock_pipe}}
 
-        rho = runner._collect_rho_steps(
+        rho, _ = runner._collect_rho_steps(
             mock_pipeline, {'factor_0': df}, {'factor_0': df})
 
         assert 'decoupler' not in rho

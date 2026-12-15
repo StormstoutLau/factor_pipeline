@@ -720,7 +720,7 @@ class TestAblationRunnerSingle:
         mock_pipeline.factor_pipelines = {'factor_0': {'static': mock_pipe}}
         mock_pipeline.post_transform_hooks = [object()]  # 有 hook → 反事实数据生效
 
-        rho_step = runner._collect_rho_steps(
+        rho_step, _ = runner._collect_rho_steps(
             mock_pipeline,
             {'factor_0': df_before.copy()},
             {'factor_0': df_after},
@@ -747,7 +747,7 @@ class TestAblationRunnerSingle:
         mock_pipeline.factor_pipelines = {'factor_0': {'static': mock_pipe}}
         mock_pipeline.post_transform_hooks = []
 
-        rho_step = runner._collect_rho_steps(
+        rho_step, _ = runner._collect_rho_steps(
             mock_pipeline, {'factor_0': df.copy()}, {'factor_0': df.copy()},
         )
         assert rho_step['orthogonalizer'] == pytest.approx(1.0, abs=1e-12)
@@ -1054,7 +1054,7 @@ def _capture_pipeline_configs(monkeypatch, runner):
         processed = {name: df.copy() for name, df in factor_data.items()}
         rho_step = {step: 1.0 for step in AblationRunner.L1_MODULES}
         ortho_diag = {'condition_number': float('nan'), 'vrr_mean': float('nan')}
-        return processed, rho_step, ortho_diag
+        return processed, rho_step, None, ortho_diag
 
     monkeypatch.setattr(runner, '_run_pipeline', mock_run_pipeline)
     return captured

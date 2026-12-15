@@ -1,5 +1,27 @@
 # 开发日志 (Changelog)
 
+## v3.18.2 — 消融诊断 ρ_step 多因子口径与落盘（P-052）(已实施, 2026-12-15)
+
+### 概览
+
+修复 v3.18.1 遗留的两项诊断缺陷（P-051 登记 L-1 / L-3）：**多因子被首因子代表**（`_collect_rho_steps` 只取 `next(iter(intermediate.items()))`，同一结果对象内 IC/Sharpe 为因子等权而 ρ_step 仅首因子）、**ρ_step 不落盘**（两个消融脚本均未写出，且 `json.dump` 默认会写出非法 `NaN`）。生产 `fit/transform` 数值路径与缓存键零变更，本批仅诊断层。
+
+### 变更
+
+- **逐因子计算**：`_collect_rho_steps` 对 `intermediate` 中每个因子按自身 `(pipe_type, data)` 解析 before/after（`before=None` → `original[name]`；`__final__` → `pre_hook[name]` 优先、否则 `processed[name]`），步骤键集合仍按「任一因子为 dynamic 即含 `decoupler`」取并集。
+- **聚合口径（U-1=A）**：每步在各因子的有限值上取 `float(np.mean(...))`，无有限值 → `NaN`；与 `_compute_metrics` 的「跳过不足 3 日/股因子 + `np.nanmean`」口径一致。异构管型（static+dynamic 混装）仅 mock/手工可达，生产 `fit` 单次调用只用同一 `pipe_type`。
+- **逐因子明细（U-2=A）**：新增 `AblationResult.rho_step_by_factor: Optional[Dict[str, Dict[str, float]]]`；未知 `pipe_type` 的因子记为 `{}`（整因子不可测），类型已知但中间数据为空则保留键、逐 step 为 `NaN`；B0 原始因子臂按因子填 `1.0`。
+- **落盘（U-3=A）**：新增 `build_rho_step_payload(results)`（`{config: {step: rho}}`）与 `to_json_safe(obj)`（递归 `NaN/±Inf → None`）；`scripts/run_ablation.py`、`scripts/run_ablation_real.py` 的 summary 增 `rho_step_by_config`，`json.dump(..., allow_nan=False)` 守门。合成工件 `notebooks/ablation_results.json` 已重跑并写入新键（该工件原为 2026-07 v3.1.0 旧产物，重跑同时刷新了 `b3_baseline`/`l1_contributions` 指标，非本批代码引起）；真实工件 `notebooks/ablation_real_results.json` 因 `UTR_turnover.pkl` 与当前 pandas 不兼容**未能重跑**，其既有 6 处 `"p_value_hac": NaN` 原样保留，待兼容环境重跑后转 `null`（登记遗留 L-6）。
+- **报告**：多因子结果在 §6 追加注记（因子近似等权均值 / 有效因子数见逐因子明细 / 最坏链可由明细取 `min`）；列集合与单因子文案不变。
+- **测试**：新增 `tests/test_p052_rho_step_multifactor.py`（T052-1~14）；既有 `test_ablation_runner.py` / `test_ablation_decoupler_arm.py` / `test_p051_rho_step_integrity.py` 迁移到 4 元组 `_capture_pipeline_configs` 与 `(rho_step, detail)` 双返回值。
+- **版本**：3.18.1 → **3.18.2**（patch），11 pin + P-042a~d 守卫同步。
+
+### 可见变化
+
+- 多因子 `rho_step` 读数由「首因子」变为「各因子均值」，与同一结果对象内的 IC/Sharpe 口径对齐；单因子结果逐位不变。
+- 消融 JSON 新增 `rho_step_by_config`，可直接用于跨配置的模块破坏度对比。
+- 指标与回测结论不变：`rho_step` 不进生产、不参与 BH-FDR。
+
 ## v3.18.1 — 消融诊断 ρ_step 数据完整性（U-14，P-051）(已实施, 2026-12-15)
 
 ### 概览

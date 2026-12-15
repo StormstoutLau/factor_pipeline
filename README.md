@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.18.2 消融诊断 ρ_step 多因子口径与落盘 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T052-1~14 全绿；`ρ_step` 由「仅首因子代表」改为逐因子计算后取等权均值、新增逐因子明细、两个消融脚本落盘 JSON（递归 NaN→null）；生产 `fit/transform` 数值路径与缓存键零变更；详见 [CHANGELOG](CHANGELOG.md) v3.18.2
+> **文档**: [调研](spec/p052-rho-step-multifactor/RESEARCH.md) / [设计](spec/p052-rho-step-multifactor/DESIGN.md) / [实施](spec/p052-rho-step-multifactor/IMPLEMENTATION.md) / [验收](spec/p052-rho-step-multifactor/CHECKLIST.md)
+> **版本 / 缓存**: 3.18.2 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: `_collect_rho_steps` 逐因子按自身 `(pipe_type, data)` 解析 before/after，每步取各因子有限值的 `mean`（无有限值 → NaN），与 IC/Sharpe 的 `nanmean` 等权口径对齐；新增 `AblationResult.rho_step_by_factor` 逐因子明细（B0 亦按因子填 `1.0`）；`build_rho_step_payload` + `to_json_safe` 使 `run_ablation.py` / `run_ablation_real.py` 落盘 `rho_step_by_config`，`json.dump(..., allow_nan=False)` 守门（NaN/Inf → `null`）。步骤键集合（unified 5 / dynamic 6）与报告列集合不变。
+
 ### v3.18.1 消融诊断 ρ_step 数据完整性 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T051-1~15 全绿；`ρ_step` 键映射按三型管线对齐、轴向改逐日截面、不可测统一 NaN（报告显示 `N/A`）、正交化改反事实重跑；生产 `fit/transform` 与缓存键零变更；详见 [CHANGELOG](CHANGELOG.md) v3.18.1

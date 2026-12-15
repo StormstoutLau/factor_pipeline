@@ -27,7 +27,9 @@ _PROJECT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _PROJECT)
 
 from factor_pipeline.pipelines_v2 import PipelineV2Config
-from factor_pipeline.backtest.ablation_runner import AblationRunner
+from factor_pipeline.backtest.ablation_runner import (
+    AblationRunner, build_rho_step_payload, to_json_safe,
+)
 
 
 DATA_ROOT = r"E:\Ashare_data"
@@ -258,10 +260,14 @@ def analyze_and_save(results, factor_data, fwd_returns, industry_data):
         'l1_contributions': contributions,
         'l1_n_significant': sum(1 for c in contributions if c['is_significant']),
         'l2_n_comparisons': len(results['l2_comparisons']),
+        # P-052: ρ_step 落盘（NaN → null；RFC 8259）
+        'rho_step_by_config': build_rho_step_payload(
+            list(results['baselines']) + list(results['l1_results'])),
     }
 
     with open(os.path.join(out_dir, 'ablation_real_results.json'), 'w') as f:
-        json.dump(summary, f, indent=2, ensure_ascii=False)
+        json.dump(to_json_safe(summary), f, indent=2, ensure_ascii=False,
+                  allow_nan=False)
 
     # Markdown 报告 (catch NaN in string formatting)
     try:
@@ -292,6 +298,9 @@ def analyze_and_save(results, factor_data, fwd_returns, industry_data):
             s = syn_map.get(c['module'], {})
             syn_di = s.get('delta_ic', 0)
             syn_p = s.get('p_hac', 1)
+            # P-052: JSON null → None 守卫（NaN 已清洗为 null）
+            syn_di = 0.0 if syn_di is None else syn_di
+            syn_p = 1.0 if syn_p is None else syn_p
             print(f"  {c['module']:<24} {syn_di:>8.4f} {c['delta_ic']:>8.4f} "
                   f"{syn_p:>7.4f} {c['p_value_hac']:>7.4f}")
 

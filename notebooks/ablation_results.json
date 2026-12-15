@@ -1,7 +1,7 @@
 {
   "b3_baseline": {
-    "ic_mean": -0.007604644098535773,
-    "sharpe_ls": -0.04047321784067386
+    "ic_mean": -0.004239275542149634,
+    "sharpe_ls": -0.006646656261763424
   },
   "l1_contributions": [
     {
@@ -30,34 +30,34 @@
       "layer": "L1",
       "config": "L1_winsorizer_off",
       "reference": "B3_baseline",
-      "delta_ic": 0.0003976044199192298,
-      "delta_sharpe": 0.007531484795555078,
-      "ic_impact_pct": 5.2,
-      "sharpe_impact_pct": 18.6,
+      "delta_ic": 0.00015306963121382994,
+      "delta_sharpe": 0.004480747709196981,
+      "ic_impact_pct": 3.6,
+      "sharpe_impact_pct": 67.4,
       "significant": false,
-      "p_hac": 0.7651
+      "p_hac": 0.6305
     },
     {
       "layer": "L1",
       "config": "L1_scaler_off",
       "reference": "B3_baseline",
-      "delta_ic": 0.0021380316832615397,
-      "delta_sharpe": 0.07068476939435124,
-      "ic_impact_pct": 28.1,
-      "sharpe_impact_pct": 174.6,
+      "delta_ic": 0.0,
+      "delta_sharpe": 0.0,
+      "ic_impact_pct": 0.0,
+      "sharpe_impact_pct": 0.0,
       "significant": false,
-      "p_hac": 0.3515
+      "p_hac": 1.0
     },
     {
       "layer": "L1",
       "config": "L1_neutralizer_off",
       "reference": "B3_baseline",
-      "delta_ic": 0.0036209329670243455,
-      "delta_sharpe": -0.03386916069453582,
-      "ic_impact_pct": 47.6,
-      "sharpe_impact_pct": -83.7,
+      "delta_ic": -0.0011489637871955477,
+      "delta_sharpe": -0.06684470595978428,
+      "ic_impact_pct": -27.1,
+      "sharpe_impact_pct": -1005.7,
       "significant": false,
-      "p_hac": 0.5461
+      "p_hac": 0.093
     },
     {
       "layer": "L1",
@@ -70,5 +70,295 @@
       "significant": false,
       "p_hac": 1.0
     }
-  ]
+  ],
+  "rho_step_by_config": {
+    "B0_baseline": {
+      "rho_step": {
+        "imputer": 1.0,
+        "winsorizer": 1.0,
+        "scaler": 1.0,
+        "neutralizer": 1.0,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "static_factor": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        },
+        "dynamic_factor": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        },
+        "mixed_factor": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "B1_baseline": {
+      "rho_step": {
+        "imputer": 0.9999999999999999,
+        "winsorizer": 0.9999999999999999,
+        "scaler": 0.9999999999999999,
+        "neutralizer": 0.9999999999999999,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "static_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9999999999999999,
+          "orthogonalizer": 1.0
+        },
+        "dynamic_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9999999999999999,
+          "orthogonalizer": 1.0
+        },
+        "mixed_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9999999999999999,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "B2_baseline": {
+      "rho_step": {
+        "imputer": 0.9999999999999999,
+        "winsorizer": 0.9999999999999999,
+        "scaler": 0.9999999999999999,
+        "neutralizer": 0.9999999999999999,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "static_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9999999999999999,
+          "orthogonalizer": 1.0
+        },
+        "dynamic_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9999999999999999,
+          "orthogonalizer": 1.0
+        },
+        "mixed_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9999999999999999,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "B3_baseline": {
+      "rho_step": {
+        "imputer": 0.9999999999999999,
+        "winsorizer": 0.9999999999999999,
+        "scaler": 0.9999999999999999,
+        "neutralizer": 0.9537332266239829,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "static_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9603849539815925,
+          "orthogonalizer": 1.0
+        },
+        "dynamic_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9459903961584631,
+          "orthogonalizer": 1.0
+        },
+        "mixed_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9548243297318927,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "L1_imputer_off": {
+      "rho_step": {
+        "imputer": 0.9999999999999999,
+        "winsorizer": 0.9999999999999999,
+        "scaler": 0.9999999999999999,
+        "neutralizer": 0.9537332266239829,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "static_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9603849539815925,
+          "orthogonalizer": 1.0
+        },
+        "dynamic_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9459903961584631,
+          "orthogonalizer": 1.0
+        },
+        "mixed_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9548243297318927,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "L1_winsorizer_off": {
+      "rho_step": {
+        "imputer": 0.9999999999999999,
+        "winsorizer": 0.9999999999999999,
+        "scaler": 0.9999999999999999,
+        "neutralizer": 0.9517385620915032,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "static_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9575094037615045,
+          "orthogonalizer": 1.0
+        },
+        "dynamic_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9443809523809523,
+          "orthogonalizer": 1.0
+        },
+        "mixed_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9533253301320528,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "L1_scaler_off": {
+      "rho_step": {
+        "imputer": 0.9999999999999999,
+        "winsorizer": 0.9999999999999999,
+        "scaler": 0.9999999999999999,
+        "neutralizer": 0.9537332266239829,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "static_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9603849539815925,
+          "orthogonalizer": 1.0
+        },
+        "dynamic_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9459903961584631,
+          "orthogonalizer": 1.0
+        },
+        "mixed_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9548243297318927,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "L1_neutralizer_off": {
+      "rho_step": {
+        "imputer": 0.9999999999999999,
+        "winsorizer": 0.9999999999999999,
+        "scaler": 0.9999999999999999,
+        "neutralizer": 0.9999999999999999,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "static_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9999999999999999,
+          "orthogonalizer": 1.0
+        },
+        "dynamic_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9999999999999999,
+          "orthogonalizer": 1.0
+        },
+        "mixed_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9999999999999999,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "L1_orthogonalizer_off": {
+      "rho_step": {
+        "imputer": 0.9999999999999999,
+        "winsorizer": 0.9999999999999999,
+        "scaler": 0.9999999999999999,
+        "neutralizer": 0.9537332266239829,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "static_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9603849539815925,
+          "orthogonalizer": 1.0
+        },
+        "dynamic_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9459903961584631,
+          "orthogonalizer": 1.0
+        },
+        "mixed_factor": {
+          "imputer": 0.9999999999999999,
+          "winsorizer": 0.9999999999999999,
+          "scaler": 0.9999999999999999,
+          "neutralizer": 0.9548243297318927,
+          "orthogonalizer": 1.0
+        }
+      }
+    }
+  }
 }

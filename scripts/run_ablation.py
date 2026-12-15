@@ -16,7 +16,9 @@ sys.path.insert(0, _PROJECT_ROOT)
 
 from tests.test_pipelines_v2 import TestDataGenerator
 from factor_pipeline.pipelines_v2 import PipelineV2Config
-from factor_pipeline.backtest.ablation_runner import AblationRunner
+from factor_pipeline.backtest.ablation_runner import (
+    AblationRunner, build_rho_step_payload, to_json_safe,
+)
 
 
 def generate_factor_data(n_periods=120, n_stocks=50, seed=42):
@@ -129,9 +131,13 @@ def main():
              for k, v in row.items()}
             for _, row in df_contrib.iterrows()
         ],
+        # P-052: ρ_step 落盘（NaN → null；RFC 8259）
+        'rho_step_by_config': build_rho_step_payload(
+            list(results['baselines']) + list(results['l1_results'])),
     }
     with open(os.path.join(out_dir, 'ablation_results.json'), 'w') as f:
-        json.dump(ablation_summary, f, indent=2, ensure_ascii=False)
+        json.dump(to_json_safe(ablation_summary), f, indent=2,
+                  ensure_ascii=False, allow_nan=False)
     print(f"Contributions DataFrame: {len(df_contrib)} rows")
     print("ALL DONE")
     return df_contrib, ablation_summary

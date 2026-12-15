@@ -73,7 +73,7 @@ def _collect(intermediate, pipe_type='static', original=None,
         {'factor_0': original},
         {'factor_0': processed},
         pre_hook_data=None if pre_hook is None else {'factor_0': pre_hook},
-    )
+    )[0]
 
 
 # =============================================================================
@@ -387,28 +387,29 @@ class TestEndToEndStatic:
 # =============================================================================
 
 class TestVersionAnchor:
-    """3.18.1 与 11 pin + 4 守卫一致（本文件守护核心 7 处）"""
+    """当前版本（3.18.2）与 11 pin + 4 守卫一致（本文件守护核心 7 处）"""
 
     ROOT = Path(__file__).resolve().parents[1]
 
     def _read(self, rel):
         return (self.ROOT / rel).read_text(encoding='utf-8')
 
-    def test_version_3_18_1_everywhere(self):
-        assert 'version = "3.18.1"' in self._read('pyproject.toml')
-        assert '__version__ = "3.18.1"' in self._read('__init__.py')
-        assert 'default="3.18.1"' in self._read('config_v2.py')
-        assert 'pipeline_version: str = "3.18.1"' in self._read('reporting.py')
-        assert '### v3.18.1' in self._read('README.md')
-        assert '## v3.18.1' in self._read('CHANGELOG.md')
+    def test_version_3_18_2_everywhere(self):
+        assert 'version = "3.18.2"' in self._read('pyproject.toml')
+        assert '__version__ = "3.18.2"' in self._read('__init__.py')
+        assert 'default="3.18.2"' in self._read('config_v2.py')
+        assert 'pipeline_version: str = "3.18.2"' in self._read('reporting.py')
+        assert '### v3.18.2' in self._read('README.md')
+        assert '## v3.18.2' in self._read('CHANGELOG.md')
 
     def test_changelog_order(self):
         changelog = self._read('CHANGELOG.md')
+        assert changelog.index('## v3.18.2') < changelog.index('## v3.18.1')
         assert changelog.index('## v3.18.1') < changelog.index('## v3.18.0')
 
     def test_runtime_version_matches(self):
         import factor_pipeline
-        assert factor_pipeline.__version__ == '3.18.1'
+        assert factor_pipeline.__version__ == '3.18.2'
 
 
 # =============================================================================
@@ -433,7 +434,7 @@ class TestUnmeasurable:
         """T051-14: 管线无 factor_pipelines（mock/旧调用）→ 五键全 NaN"""
         runner = AblationRunner(base_config=object())
         pipeline = type('_NoPipelines', (), {})()
-        rho = runner._collect_rho_steps(
+        rho, _ = runner._collect_rho_steps(
             pipeline, {'factor_0': _panel()}, {'factor_0': _panel()})
 
         assert set(rho) == L1_MODULES

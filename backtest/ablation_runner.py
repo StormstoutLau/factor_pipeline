@@ -406,6 +406,8 @@ class AblationResult:
     n_factors: int
     n_periods: int
     runtime_sec: float
+    # P-052: 逐因子 ρ_step 明细 (factor → step → ρ); B0 为全因子恒等 1.0
+    rho_step_by_factor: Optional[Dict[str, Dict[str, float]]] = None
 
 
 @dataclass
@@ -426,6 +428,46 @@ class AblationComparison:
     p_value_bootstrap_sharpe: float = float('nan')
     # M5 修正: trivial 标记从 experiment config 传播而来, 不参与 BH-FDR
     _is_trivial: bool = False
+
+
+# =============================================================================
+# P-052: JSON 安全导出（NaN/Inf → null，RFC 8259）
+# =============================================================================
+
+def to_json_safe(obj: Any) -> Any:
+    """递归把 NaN/±Inf/np 标量转为 JSON 安全值（非有限浮点 → None）。"""
+    if isinstance(obj, dict):
+        return {str(k): to_json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [to_json_safe(v) for v in obj]
+    if obj is None or isinstance(obj, str):
+        return obj
+    if isinstance(obj, (bool, np.bool_)):
+        return bool(obj)
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, (float, np.floating)):
+        val = float(obj)
+        return val if np.isfinite(val) else None
+    if isinstance(obj, int):
+        return obj
+    if isinstance(obj, np.ndarray):
+        return [to_json_safe(v) for v in obj.tolist()]
+    logger.debug("to_json_safe 未识别类型 %r → str 兜底", type(obj))
+    return str(obj)
+
+
+def build_rho_step_payload(
+    results: List[AblationResult],
+) -> Dict[str, Dict[str, Any]]:
+    """config_name → {rho_step, rho_step_by_factor}（已 JSON 安全化）。"""
+    return {
+        r.config.name: {
+            'rho_step': to_json_safe(r.rho_step),
+            'rho_step_by_factor': to_json_safe(r.rho_step_by_factor),
+        }
+        for r in results
+    }
 
 
 # =============================================================================
@@ -543,10 +585,15 @@ class AblationRunner:
             # B0: 原始因子 + dropna (最小处理, 无管线)
             processed_data = {name: df.dropna() for name, df in factor_data.items()}
             rho_step = {step: 1.0 for step in self.L1_MODULES}
+            # P-052: B0 无管线, 全因子按恒等语义填 1.0 明细
+            rho_step_by_factor = {
+                name: {step: 1.0 for step in self.L1_MODULES}
+                for name in factor_data
+            }
             ortho_diagnostics = {'condition_number': float('nan'), 'vrr_mean': float('nan')}
         elif baseline_level == 'B1':
             # B1: 仅 imputer
-            processed_data, rho_step, ortho_diagnostics = self._run_pipeline(
+            processed_data, rho_step, rho_step_by_factor, ortho_diagnostics = self._run_pipeline(
                 config, factor_data, fwd_returns, industry_data,
                 module_override={'imputer': True, 'winsorizer': False,
                                  'scaler': False, 'neutralizer': False},
@@ -554,7 +601,7 @@ class AblationRunner:
             )
         elif baseline_level == 'B2':
             # B2: imputer + Z-score (scaler)
-            processed_data, rho_step, ortho_diagnostics = self._run_pipeline(
+            processed_data, rho_step, rho_step_by_factor, ortho_diagnostics = self._run_pipeline(
                 config, factor_data, fwd_returns, industry_data,
                 module_override={'imputer': True, 'winsorizer': False,
                                  'scaler': True, 'neutralizer': False},
@@ -567,7 +614,7 @@ class AblationRunner:
             pipeline_kwargs = {}
             if market_cap_data is not None:
                 pipeline_kwargs['market_cap_data'] = market_cap_data
-            processed_data, rho_step, ortho_diagnostics = self._run_pipeline(
+            processed_data, rho_step, rho_step_by_factor, ortho_diagnostics = self._run_pipeline(
                 config, factor_data, fwd_returns, industry_data,
                 **pipeline_kwargs,
             )
@@ -591,6 +638,7 @@ class AblationRunner:
             ic_series=ic_series,
             ls_return_series=ls_returns,
             rho_step=rho_step,
+            rho_step_by_factor=rho_step_by_factor,
             ortho_diagnostics=ortho_diagnostics,
             n_factors=len(processed_data),
             n_periods=n_periods,
@@ -608,11 +656,12 @@ class AblationRunner:
         market_cap_data: Optional[pd.DataFrame] = None,
         module_override: Optional[Dict[str, bool]] = None,
         ortho_enabled: Optional[bool] = None,
-    ) -> Tuple[Dict[str, pd.DataFrame], Dict[str, float], Dict[str, float]]:
+    ) -> Tuple[Dict[str, pd.DataFrame], Dict[str, float],
+               Dict[str, Dict[str, float]], Dict[str, float]]:
         """运行 FactorProcessingPipelineV2 并收集诊断
 
         Returns:
-            (processed_data, rho_step, ortho_diagnostics)
+            (processed_data, rho_step, rho_step_by_factor, ortho_diagnostics)
         """
         from factor_pipeline.pipelines_v2 import (
             FactorProcessingPipelineV2,
@@ -671,15 +720,15 @@ class AblationRunner:
             finally:
                 pipeline.post_transform_hooks = hooks
 
-        # 收集 ρ_step
-        rho_step = self._collect_rho_steps(
+        # 收集 ρ_step（逐因子 + 聚合）
+        rho_step, rho_step_by_factor = self._collect_rho_steps(
             pipeline, factor_data, processed_data, pre_hook_data=pre_hook_data,
         )
 
         # 收集正交化诊断
         ortho_diagnostics = self._collect_ortho_diagnostics(pipeline)
 
-        return processed_data, rho_step, ortho_diagnostics
+        return processed_data, rho_step, rho_step_by_factor, ortho_diagnostics
 
     # -------------------------------------------------------------------------
     # P0-2/P0-3/P0-4: 参数注入方法 (audit 修复)
@@ -772,45 +821,41 @@ class AblationRunner:
         original_data: Dict[str, pd.DataFrame],
         processed_data: Dict[str, pd.DataFrame],
         pre_hook_data: Optional[Dict[str, pd.DataFrame]] = None,
-    ) -> Dict[str, float]:
-        """收集 ρ_step（P-051：键映射 + 逐日截面 + 不可测显式 NaN）。
+    ) -> Tuple[Dict[str, float], Dict[str, Dict[str, float]]]:
+        """收集 ρ_step（P-052：逐因子计算 + 因子近似等权均值 + 明细）。
 
-        - 键映射按 ``pipe_type`` 选 ``RHO_INTERMEDIATE_KEYS``；
+        - 每个因子使用自身 ``(pipe_type, data)`` 解析 before/after；
         - 缺键 / 计算异常 / 无有效截面 → ``NaN``（不再伪造 1.0）；
         - ``orthogonalizer``：无 hook → 1.0；有 hook → ``pre_hook_data`` 反事实比较；
-        - ``decoupler`` 键按 ``pipe_type == 'dynamic'`` 追加（缺数据时为 NaN）。
+        - ``decoupler`` 键在任一因子为 dynamic 时追加（非 dynamic 因子记 NaN）；
+        - 返回 ``(聚合 rho_step, factor → step → ρ 明细)``。
         """
         nan = float('nan')
-        intermediate: Dict[str, Any] = {}
+        intermediate: Dict[str, Tuple[str, Dict[str, pd.DataFrame]]] = {}
         if hasattr(pipeline, 'factor_pipelines'):
             for name, pipes in pipeline.factor_pipelines.items():
                 for pipe_type, pipe in pipes.items():
                     if hasattr(pipe, 'get_intermediate_data'):
                         try:
-                            intermediate[name] = (pipe_type, pipe.get_intermediate_data())
+                            data = pipe.get_intermediate_data()
                         except Exception as e:  # P-051: 采集失败不再静默
                             logger.warning("rho_step 中间数据采集失败 %s: %s", name, e)
-                            intermediate[name] = (pipe_type, {})
+                            data = {}
+                        intermediate[name] = (pipe_type, data)
                         break
 
         steps = list(self.L1_MODULES)
-        if not intermediate:
-            return {step: nan for step in steps}
-
-        first_name, (pipe_type, data) = next(iter(intermediate.items()))
-        key_map = self.RHO_INTERMEDIATE_KEYS.get(pipe_type)
-        if pipe_type == 'dynamic':
+        if any(pipe_type == 'dynamic' for pipe_type, _ in intermediate.values()):
             steps += list(self.DYNAMIC_L1_MODULES)
-        if key_map is None:
-            # 未知管线类型：不猜测映射
-            return {step: nan for step in steps}
 
-        def _resolve(key: Any) -> Optional[pd.DataFrame]:
+        def _resolve(
+            key: Any, name: str, data: Dict[str, pd.DataFrame],
+        ) -> Optional[pd.DataFrame]:
             if key is None:
-                return original_data.get(first_name)
+                return original_data.get(name)
             if key == '__final__':
                 src = pre_hook_data if pre_hook_data is not None else processed_data
-                return src.get(first_name)
+                return src.get(name)
             if isinstance(key, tuple):
                 for candidate in key:
                     if candidate in data:
@@ -818,40 +863,54 @@ class AblationRunner:
                 return None
             return data.get(key)
 
-        rho_step: Dict[str, float] = {}
-        for step in steps:
-            if step == 'orthogonalizer':
-                hooks = getattr(pipeline, 'post_transform_hooks', None) or []
-                if not hooks:
-                    rho_step[step] = 1.0
-                    continue
-                before = None if pre_hook_data is None else pre_hook_data.get(first_name)
-                after = processed_data.get(first_name)
-                if before is None or after is None:
-                    rho_step[step] = nan
-                    continue
-                try:
-                    rho_step[step] = compute_rho_step(before, after)
-                except Exception as e:
-                    logger.warning("rho_step orthogonalizer 计算失败: %s", e)
-                    rho_step[step] = nan
-                continue
+        hooks = getattr(pipeline, 'post_transform_hooks', None) or []
+        detail: Dict[str, Dict[str, float]] = {}
+        per_step: Dict[str, List[float]] = {step: [] for step in steps}
 
-            spec = key_map.get(step)
-            if spec is None:
-                rho_step[step] = nan
+        for name, (pipe_type, data) in intermediate.items():
+            key_map = self.RHO_INTERMEDIATE_KEYS.get(pipe_type)
+            if key_map is None:
+                # 未知管线类型：不猜测映射，该因子不参与聚合
+                detail[name] = {}
                 continue
-            before, after = _resolve(spec[0]), _resolve(spec[1])
-            if before is None or after is None:
-                rho_step[step] = nan
-                continue
-            try:
-                rho_step[step] = compute_rho_step(before, after)
-            except Exception as e:
-                logger.warning("rho_step %s 计算失败: %s", step, e)
-                rho_step[step] = nan
+            factor_rho: Dict[str, float] = {}
+            for step in steps:
+                rho = nan
+                if step == 'orthogonalizer':
+                    if not hooks:
+                        rho = 1.0
+                    else:
+                        before = (None if pre_hook_data is None
+                                  else pre_hook_data.get(name))
+                        after = processed_data.get(name)
+                        if before is not None and after is not None:
+                            try:
+                                rho = compute_rho_step(before, after)
+                            except Exception as e:
+                                logger.warning(
+                                    "rho_step orthogonalizer/%s 计算失败: %s",
+                                    name, e)
+                else:
+                    spec = key_map.get(step)
+                    if spec is not None:
+                        before = _resolve(spec[0], name, data)
+                        after = _resolve(spec[1], name, data)
+                        if before is not None and after is not None:
+                            try:
+                                rho = compute_rho_step(before, after)
+                            except Exception as e:
+                                logger.warning(
+                                    "rho_step %s/%s 计算失败: %s", name, step, e)
+                factor_rho[step] = rho
+                if np.isfinite(rho):
+                    per_step[step].append(rho)
+            detail[name] = factor_rho
 
-        return rho_step
+        rho_step = {
+            step: (float(np.mean(vals)) if vals else nan)
+            for step, vals in per_step.items()
+        }
+        return rho_step, detail
 
     def _collect_ortho_diagnostics(self, pipeline: Any) -> Dict[str, float]:
         """收集正交化诊断: condition_number + VRR
@@ -1706,6 +1765,14 @@ class AblationRunner:
                 "> 注: `decoupler` 列为 Dynamic 管道「插补后 → 解耦后」的合并排序"
                 "变化 (含截面中性化 + AR); AR 的独立贡献以 `L1_decoupler_off` vs "
                 "`L1_dynamic_ref` 的 ΔIC/ΔSharpe 为准。"
+            )
+            lines.append("")
+        if any(r.n_factors > 1 for r in results):
+            # P-052: 多因子聚合口径注记 (不改表头/列)
+            lines.append(
+                "> 注: 多因子 ρ_step 为因子近似等权均值（跳过不可测因子；"
+                "有效因子数见逐因子明细）；明细见 `rho_step_by_factor` / JSON 工件，"
+                "最坏链可由明细取 min。"
             )
             lines.append("")
 
