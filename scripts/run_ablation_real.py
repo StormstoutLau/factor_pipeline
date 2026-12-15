@@ -23,8 +23,12 @@ warnings.filterwarnings('ignore')
 import numpy as np
 import pandas as pd
 
-_PROJECT = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, _PROJECT)
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_PROJECT_ROOT = os.path.dirname(_HERE)          # 仓库根（也是包目录）
+_REPO_PARENT = os.path.dirname(_PROJECT_ROOT)   # 包父目录，供 import factor_pipeline
+for _path in (_PROJECT_ROOT, _REPO_PARENT):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 from factor_pipeline.pipelines_v2 import PipelineV2Config
 from factor_pipeline.backtest.ablation_runner import (
@@ -36,6 +40,26 @@ DATA_ROOT = r"E:\Ashare_data"
 N_PERIODS = 252  # ~1 year daily
 TOP_N = 100       # Top 100 stocks
 SEED = 42
+_OUT_DIR = os.path.join(_PROJECT_ROOT, 'notebooks')
+
+
+def _load_pickle_checked(path: str, label: str):
+    """读取 pickle；缺失/不可读时给出可操作指引并以 exit 2 终止，不静默降级。"""
+    if not os.path.exists(path):
+        print(f"[ERROR] {label} 不存在: {path}")
+        print("        处理: 请确认数据目录与文件名；本脚本不会跳过该因子。")
+        sys.exit(2)
+    try:
+        return pd.read_pickle(path)
+    except Exception as exc:
+        print(f"[ERROR] {label} 读取失败: {path}")
+        print(f"        异常: {type(exc).__name__}: {exc}")
+        print(f"        诊断: 若该 pickle 由更高版本 pandas 写出（疑似 pandas>=3），当前 pandas {pd.__version__} "
+              "仅保证读取当前或上一主版本写出的 pickle。")
+        print("        处理: 可先运行 python scripts/convert_legacy_pickles.py（默认输出 parquet 到 _converted/，"
+              "--format pickle 可生成兼容 pickle），或用 pandas>=3 重新导出 / 提供等价 CSV/pickle 后重跑；"
+              "本脚本不会静默跳过 turnover 因子。")
+        sys.exit(2)
 
 
 def load_real_data():
@@ -83,7 +107,10 @@ def load_real_data():
     vol = returns.rolling(21).std().iloc[21:] * np.sqrt(252)
 
     # turnover: 加载月频换手率, 前向填充到日频
-    turnover_raw = pd.read_pickle(os.path.join(DATA_ROOT, 'price_volume_factors', 'UTR_turnover.pkl'))
+    turnover_raw = _load_pickle_checked(
+        os.path.join(DATA_ROOT, 'price_volume_factors', 'UTR_turnover.pkl'),
+        "换手率数据",
+    )
     if isinstance(turnover_raw.index, pd.DatetimeIndex):
         turnover_raw = turnover_raw.sort_index()
     # reindex 到日频并前向填充
@@ -245,7 +272,7 @@ def analyze_and_save(results, factor_data, fwd_returns, industry_data):
                   f"{'**' if c.is_significant else '  ':>4}")
 
     # 保存结果
-    out_dir = os.path.join(_PROJECT, 'notebooks')
+    out_dir = _OUT_DIR
     os.makedirs(out_dir, exist_ok=True)
 
     summary = {

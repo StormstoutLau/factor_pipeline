@@ -10,9 +10,12 @@ warnings.filterwarnings('ignore')
 import numpy as np
 import pandas as pd
 
-_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_PROJECT_ROOT = os.path.dirname(_THIS_DIR)
-sys.path.insert(0, _PROJECT_ROOT)
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_PROJECT_ROOT = os.path.dirname(_HERE)          # 仓库根（供 import tests.* 与输出）
+_REPO_PARENT = os.path.dirname(_PROJECT_ROOT)   # 包父目录，供 import factor_pipeline
+for _path in (_PROJECT_ROOT, _REPO_PARENT):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 from tests.test_pipelines_v2 import TestDataGenerator
 from factor_pipeline.pipelines_v2 import PipelineV2Config

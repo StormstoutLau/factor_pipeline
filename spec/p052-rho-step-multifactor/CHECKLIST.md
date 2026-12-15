@@ -121,10 +121,10 @@ depends: [p052-rho-step-multifactor-IMPLEMENTATION]
 |---|---|---|
 | L-1 | 异构管型（static+dynamic）生产不可达（`fit` 单管型） | 规则保留（防御性并集），T052-4 手工验证 |
 | L-2 | `intermediate` 为空时无法判 `pipe_type`（空中间数据 → 5 键 NaN、明细 `{}`） | 维持 P-051 T051-14 语义，本批不修 |
-| L-3 | 既有 JSON 键的 NaN 由 `NaN` 字面量变 `null`，潜在消费方（`notebooks/demo_v3_1_0.py`）未审 | 本批不改；CHANGELOG 披露，必要时另立批次 |
+| L-3 | 既有 JSON 键的 NaN 由 `NaN` 字面量变 `null`，潜在消费方（`notebooks/demo_v3_1_0.py`） | **已关闭**（P-053）：demo Cell 11 未读取 `p_value_hac`（唯一 NaN→null 键），只消费 `b3_baseline` / `l1_contributions`；全量回归覆盖（P-052 2654 / P-053 2664） |
 | L-4 | mixed 管型仅手工可达 | 映射保留（P-051 L-2） |
 | L-5 | `build_rho_step_payload` 以 `config.name` 为键，同名后者覆盖 | 同批配置名唯一（B0~B3 / L1_* / L2_*），已知识别边界 |
-| L-6 | 真实工件 `ablation_real_results.json` 未重跑：`UTR_turnover.pkl` 的 `StringDtype` pickle 与当前 pandas 不兼容 | 6 处既有 `p_value_hac=NaN` 原样保留；INV-6 限定为「脚本输出 + 可重跑工件」；待兼容环境重跑 |
+| L-6 | 真实工件 `ablation_real_results.json` 未重跑：`UTR_turnover.pkl` 的 `StringDtype` pickle 与当前 pandas 不兼容 | **blocked**（P-053）：`<!-- todo: trigger=数据侧给可读 UTR_turnover.pkl（pandas>=3 重导出，或 scripts/convert_legacy_pickles.py 生成兼容副本，或后续批次切换 _converted/price_volume_factors/UTR_turnover.parquet） -->`；6 处既有 `p_value_hac=NaN` 原样保留；INV-6 限定为「脚本输出 + 可重跑工件」 |
 | L-7 | 合成工件重跑刷新旧指标（旧产物为 2026-07 v3.1.0） | 非 P-052 引起；CHANGELOG 与 §5 已披露 |
 | 偏离-1 | IMPLEMENTATION §3 的「读数登记」原计划独立类，实际并入 `TestEndToEnd`（1 例） | 断言为 INV-3 逐键 `approx`，覆盖目标不变 |
 
