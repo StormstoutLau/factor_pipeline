@@ -506,12 +506,12 @@ class TestRhoStep:
     """E2-T3: 排序保持性 ρ_step (Spearman 秩相关)"""
 
     def _make_cross_sectional_df(self, n_stocks=10, n_periods=5, seed=42):
-        """生成截面因子 DataFrame (stocks × periods)"""
+        """生成因子面板 (dates × stocks)，与真实管线轴向一致"""
         np.random.seed(seed)
+        dates = pd.date_range('2022-01-31', periods=n_periods, freq='ME')
         stocks = [f'S{i:03d}' for i in range(n_stocks)]
-        periods = [f'T{j}' for j in range(n_periods)]
-        data = np.random.randn(n_stocks, n_periods)
-        return pd.DataFrame(data, index=stocks, columns=periods)
+        data = np.random.randn(n_periods, n_stocks)
+        return pd.DataFrame(data, index=dates, columns=stocks)
 
     def test_identity_transform_rho_one(self):
         """恒等变换 → ρ_step = 1.0"""
@@ -522,8 +522,8 @@ class TestRhoStep:
     def test_monotonic_transform_rho_one(self):
         """单调变换 (z-score) → ρ_step ≈ 1.0"""
         df = self._make_cross_sectional_df()
-        # z-score 标准化是线性单调变换, Spearman = 1.0
-        df_transformed = (df - df.mean(axis=0)) / df.std(axis=0)
+        # z-score 标准化是线性单调变换（按行/截面）, Spearman = 1.0
+        df_transformed = df.sub(df.mean(axis=1), axis=0).div(df.std(axis=1), axis=0)
         rho = compute_rho_step(df, df_transformed)
         assert rho == pytest.approx(1.0, abs=1e-6), f"monotonic ρ should be ≈1.0, got {rho}"
 
@@ -531,10 +531,10 @@ class TestRhoStep:
         """打乱顺序 → ρ_step ≈ 0"""
         np.random.seed(42)
         df = self._make_cross_sectional_df(n_stocks=20, n_periods=10)
-        # 打乱每列的顺序
+        # 打乱每一行（截面）的顺序
         df_shuffled = df.copy()
-        for col in df_shuffled.columns:
-            df_shuffled[col] = np.random.permutation(df_shuffled[col].values)
+        for idx in df_shuffled.index:
+            df_shuffled.loc[idx] = np.random.permutation(df_shuffled.loc[idx].values)
 
         rho = compute_rho_step(df, df_shuffled)
         assert abs(rho) < 0.3, f"shuffled ρ should be ≈0, got {rho}"
@@ -543,13 +543,12 @@ class TestRhoStep:
         """部分重排 → ρ_step ∈ (0, 1)"""
         np.random.seed(42)
         df = self._make_cross_sectional_df(n_stocks=20, n_periods=10)
-        # 交换少量元素位置 (部分重排)
+        # 在每一行（截面）内交换少量元素位置 (部分重排)
         df_partial = df.copy()
-        for col in df_partial.columns:
-            vals = df_partial[col].values.copy()
-            # 交换前 3 个和后 3 个
+        for idx in df_partial.index:
+            vals = df_partial.loc[idx].values.copy()
             vals[:3], vals[-3:] = vals[-3:].copy(), vals[:3].copy()
-            df_partial[col] = vals
+            df_partial.loc[idx] = vals
 
         rho = compute_rho_step(df, df_partial)
         assert 0.0 < rho < 1.0, f"partial reorder ρ should be in (0,1), got {rho}"
@@ -559,7 +558,7 @@ class TestRhoStep:
         df = self._make_cross_sectional_df()
         df_with_nan = df.copy()
         df_with_nan.iloc[0, 0] = np.nan
-        df_with_nan.iloc[5, 2] = np.nan
+        df_with_nan.iloc[2, 5] = np.nan
 
         # 不应抛出异常
         rho = compute_rho_step(df, df_with_nan)
@@ -704,60 +703,54 @@ class TestAblationRunnerSingle:
         assert 'vrr_mean' in result.ortho_diagnostics
 
     def test_rho_step_orthogonalizer_not_always_one(self):
-        """P1-8: orthogonalizer ρ_step 不应恒为 1.0 (before != after)
-
-        Bug: _collect_rho_steps 中 orthogonalizer 步骤 before==after
-        (都用 processed_data), 导致 Spearman=1.0.
-        Fix: before = intermediate['neutralization'] (正交化前),
-             after = processed_data (正交化后).
-
-        Spec §2.3.3: ρ_step 度量每个步骤前后的排序变化.
-        """
+        """P1-8 / P-051: 有 hook 时 orthogonalizer 与前值比较，不恒为 1.0"""
         from factor_pipeline.pipelines_v2 import PipelineV2Config
 
         runner = AblationRunner(PipelineV2Config())
 
-        # 构造正交化前 (neutralization 输出) 和正交化后 (processed_data) 的数据
-        # 两者排序不同 → Spearman != 1.0
         np.random.seed(42)
+        dates = pd.date_range('2022-01-31', periods=5, freq='ME')
         stocks = [f'S{i:03d}' for i in range(10)]
-        periods = [f'T{j}' for j in range(5)]
-        # before: 随机数据
-        df_before = pd.DataFrame(
-            np.random.randn(10, 5), index=stocks, columns=periods,
-        )
-        # after: 取负值 (rank-reversing, 同 index 不同值 → Spearman ≈ -1.0)
-        # 注意: 不能用 iloc[::-1] 因为 compute_rho_step 按 index 对齐会还原顺序
-        df_after = (-df_before).copy()
+        df_before = pd.DataFrame(np.random.randn(5, 10), index=dates, columns=stocks)
+        df_after = (-df_before).copy()  # 逐行秩反转
 
-        original_data = {'factor_0': df_before.copy()}
-        processed_data = {'factor_0': df_after}
-
-        # 构造 mock pipeline, get_intermediate_data 返回 neutralization 步骤的输出
         mock_pipe = MagicMock()
-        mock_pipe.get_intermediate_data.return_value = {
-            'neutralization': df_before,
-        }
+        mock_pipe.get_intermediate_data.return_value = {'imputer': df_before}
         mock_pipeline = MagicMock()
-        mock_pipeline.factor_pipelines = {
-            'factor_0': {'static': mock_pipe},
-        }
+        mock_pipeline.factor_pipelines = {'factor_0': {'static': mock_pipe}}
+        mock_pipeline.post_transform_hooks = [object()]  # 有 hook → 反事实数据生效
 
         rho_step = runner._collect_rho_steps(
-            mock_pipeline, original_data, processed_data,
+            mock_pipeline,
+            {'factor_0': df_before.copy()},
+            {'factor_0': df_after},
+            pre_hook_data={'factor_0': df_before},
         )
 
-        # orthogonalizer ρ_step 不应恒为 1.0
-        assert 'orthogonalizer' in rho_step
-        assert rho_step['orthogonalizer'] != 1.0, (
-            f"orthogonalizer ρ_step should not be 1.0 when before != after, "
-            f"got {rho_step['orthogonalizer']}"
-        )
-        # 期望 ≈ -1.0 (rank 反转)
         assert rho_step['orthogonalizer'] < 0.5, (
             f"orthogonalizer ρ_step should be low (rank-reversing), "
             f"got {rho_step['orthogonalizer']}"
         )
+
+    def test_rho_step_orthogonalizer_identity_without_hooks(self):
+        """P-051: 无 hook → orthogonalizer 恒等（1.0）"""
+        from factor_pipeline.pipelines_v2 import PipelineV2Config
+
+        runner = AblationRunner(PipelineV2Config())
+        dates = pd.date_range('2022-01-31', periods=5, freq='ME')
+        stocks = [f'S{i:03d}' for i in range(10)]
+        df = pd.DataFrame(np.random.randn(5, 10), index=dates, columns=stocks)
+
+        mock_pipe = MagicMock()
+        mock_pipe.get_intermediate_data.return_value = {'imputer': df}
+        mock_pipeline = MagicMock()
+        mock_pipeline.factor_pipelines = {'factor_0': {'static': mock_pipe}}
+        mock_pipeline.post_transform_hooks = []
+
+        rho_step = runner._collect_rho_steps(
+            mock_pipeline, {'factor_0': df.copy()}, {'factor_0': df.copy()},
+        )
+        assert rho_step['orthogonalizer'] == pytest.approx(1.0, abs=1e-12)
 
 
 # =============================================================================

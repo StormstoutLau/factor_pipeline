@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.18.1 消融诊断 ρ_step 数据完整性 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T051-1~15 全绿；`ρ_step` 键映射按三型管线对齐、轴向改逐日截面、不可测统一 NaN（报告显示 `N/A`）、正交化改反事实重跑；生产 `fit/transform` 与缓存键零变更；详见 [CHANGELOG](CHANGELOG.md) v3.18.1
+> **文档**: [调研](spec/p051-rho-step-integrity/RESEARCH.md) / [设计](spec/p051-rho-step-integrity/DESIGN.md) / [实施](spec/p051-rho-step-integrity/IMPLEMENTATION.md)
+> **版本 / 缓存**: 3.18.1 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: `RHO_INTERMEDIATE_KEYS` 三型映射（static/dynamic/mixed）；`compute_rho_step` 逐日截面 Spearman；缺键/异常/未知 `pipe_type` → NaN（不再伪 1.0）；`post_transform_hooks` 非空时反事实重跑取正交化前值。读数变化仅限消融诊断：`neutralizer` 由 1.0 → 实测约 0.92，`imputer/winsorizer/scaler` 的 1.0 为真实读数（截面单调算子）。
+
 ### v3.18.0 因子处理管线流式通道 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T018-1~13 全绿（含五步逐位、`W≥2` 窗口逐位、三类缺失面板、不支持即失败）；新增 `streaming.py`（opt-in 逐期通道）+ `scripts/verify_pipeline_streaming.py`（内存/等价性证据）；`pipelines_v2.py` 两处 `keep_intermediate` 默认参数（缺省行为逐位不变）；详见 [CHANGELOG](CHANGELOG.md) v3.18.0

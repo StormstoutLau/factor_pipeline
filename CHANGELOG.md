@@ -1,5 +1,25 @@
 # 开发日志 (Changelog)
 
+## v3.18.1 — 消融诊断 ρ_step 数据完整性（U-14，P-051）(已实施, 2026-12-15)
+
+### 概览
+
+修复消融诊断 `ρ_step` 的三类完整性缺陷：**键映射错位**（static 中间键为 `imputer/outlier/neutralize/transform/standardize`，旧查询键 `imputation/outlier/standardization/neutralization` 大量落空）、**轴向错位**（真实面板为 `dates × stocks`，旧实现按股票算时序相关）、**不可测伪造 `1.0`**（缺键/异常一律回落 1.0）。生产 `fit/transform` 数值路径与缓存键零变更，本批仅诊断层。
+
+### 变更
+
+- **键映射**：新增 `AblationRunner.RHO_INTERMEDIATE_KEYS`（static / dynamic / mixed 三型「逻辑模块 → (before_key, after_key)」）；`_collect_rho_steps` 按 `pipe_type` 选表，不再靠键名猜测；`decoupler` 按 `pipe_type=='dynamic'` 追加（空中间数据时仍保留键、值为 NaN）。
+- **轴向**：`compute_rho_step` 改为逐日（行）截面 Spearman 再对有效日期取均值；无有效日期 → NaN。
+- **NaN 契约**：删除全部「缺键 / None / 计算异常 → 1.0」静默回落，统一 `NaN` + `logger.warning`；报告 `_fmt` 按既有口径显示 `N/A`，列集合不变。
+- **正交化**：`_run_pipeline` 在 `post_transform_hooks` 非空时临时清空 hooks 重跑一次 `transform` 取反事实前值；无 hook → 1.0（恒等），重跑失败 → NaN。
+- **测试**：新增 `tests/test_p051_rho_step_integrity.py`（T051-1~15）；`TestRhoStep` 迁移为 `dates × stocks` 轴向，P1-8 拆为「有 hook 实测」与「无 hook 恒等」两支。
+- **版本**：3.18.0 → **3.18.1**（patch），11 pin + P-042a~d 守卫同步。
+
+### 可见变化
+
+- `unified/static` 臂读数变化：`neutralizer` 由伪造 1.0 → 实测约 0.92（合成面板 24×20）；`imputer/winsorizer/scaler` 仍读 1.0，但属真实测量（插补只改缺失单元、缩尾与 z-score 为截面单调算子），非回落。
+- 指标与回测结论不变：`rho_step` 不进生产、不参与 BH-FDR，本批不改变任何对外结论。
+
 ## v3.18.0 — 因子处理管线流式通道（P-018）(已实施, 2026-12-15)
 
 ### 概览

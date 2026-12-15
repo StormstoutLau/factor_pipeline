@@ -307,16 +307,16 @@ def compute_rho_step(
     factor_before: pd.DataFrame,
     factor_after: pd.DataFrame,
 ) -> float:
-    """计算单步骤的排序保持性 ρ_step
+    """计算单步骤的排序保持性 ρ_step（P-051：逐日截面口径）
 
-    对每列 (截面), 计算 Spearman(before, after), 然后时间平均.
+    对每个日期（index 的一行）计算股票间的 Spearman 秩相关，再对有效日期取均值。
 
     Args:
-        factor_before: 步骤前的因子值 (n_entities, n_periods)
-        factor_after: 步骤后的因子值 (n_entities, n_periods)
+        factor_before: 步骤前的因子面板 (dates × stocks)
+        factor_after: 步骤后的因子面板 (dates × stocks)
 
     Returns:
-        ρ_step: 时间平均的 Spearman 秩相关系数 [-1, 1]
+        ρ_step: 逐日截面 Spearman 的时间平均 [-1, 1]；无有效日期 → NaN
     """
     # 对齐
     common = factor_before.index.intersection(factor_after.index)
@@ -325,13 +325,16 @@ def compute_rho_step(
     fa = factor_after.loc[common, cols]
 
     rhos = []
-    for col in cols:
-        b = fb[col].dropna()
-        a = fa.loc[b.index, col].dropna()
-        common_idx = a.index.intersection(b.index)
+    for dt in fb.index:
+        b = fb.loc[dt].dropna()
+        if b.empty:
+            continue
+        a = fa.loc[dt].reindex(b.index).dropna()
+        common_idx = b.index.intersection(a.index)
         if len(common_idx) < 3:
             continue
-        rho, _ = spearmanr(b.loc[common_idx], a.loc[common_idx])
+        rho, _ = spearmanr(b.loc[common_idx].to_numpy(),
+                           a.loc[common_idx].to_numpy())
         if not np.isnan(rho):
             rhos.append(rho)
 
@@ -462,6 +465,32 @@ class AblationRunner:
     # v3.4.4: 仅在 dynamic_ab 下可测的 L1 步骤; 不并入 L1_MODULES,
     # 以保持 unified/B0 的 rho_step 键集合不变 (ADR-042 / ADR-045).
     DYNAMIC_L1_MODULES = ['decoupler']
+
+    # P-051: 逻辑模块 → 管线中间数据键 (before_key, after_key)
+    #   - None 值 = 该模块在该管线类型下不可测（ρ_step 记 NaN）
+    #   - before_key 为元组时按序取首个存在的键（如 static 的 garch_whiten/transform）
+    #   - '__final__' = hooks 前的最终输出（有 hooks 用 pre_hook_data，否则 processed_data）
+    RHO_INTERMEDIATE_KEYS = {
+        'static': {
+            'imputer': (None, 'imputer'),
+            'winsorizer': ('imputer', 'outlier'),
+            'neutralizer': ('outlier', 'neutralize'),
+            'scaler': (('garch_whiten', 'transform'), 'standardize'),
+        },
+        'dynamic': {
+            'imputer': (None, 'imputation'),
+            'winsorizer': None,
+            'neutralizer': None,
+            'scaler': ('decoupling', '__final__'),
+            'decoupler': ('imputation', 'decoupling'),
+        },
+        'mixed': {
+            'imputer': (None, 'imputation'),
+            'winsorizer': ('imputation', 'outlier'),
+            'neutralizer': ('outlier', 'neutralize'),
+            'scaler': ('transform', '__final__'),
+        },
+    }
 
     # ρ_step 参照值
     RHO_REF = {
@@ -628,8 +657,24 @@ class AblationRunner:
 
         processed_data = pipeline.transform(factor_data)
 
+        # P-051: 正交化反事实 — hooks 非空时关闭 hooks 重跑一次取前值
+        pre_hook_data: Optional[Dict[str, pd.DataFrame]] = None
+        hooks = getattr(pipeline, 'post_transform_hooks', None) or []
+        if hooks:
+            pipeline.post_transform_hooks = []
+            try:
+                pre_hook_data = pipeline.transform(factor_data)
+            except Exception as e:
+                logger.warning(
+                    "正交化反事实重跑失败, orthogonalizer ρ_step 记 NaN: %s", e,
+                )
+            finally:
+                pipeline.post_transform_hooks = hooks
+
         # 收集 ρ_step
-        rho_step = self._collect_rho_steps(pipeline, factor_data, processed_data)
+        rho_step = self._collect_rho_steps(
+            pipeline, factor_data, processed_data, pre_hook_data=pre_hook_data,
+        )
 
         # 收集正交化诊断
         ortho_diagnostics = self._collect_ortho_diagnostics(pipeline)
@@ -726,80 +771,87 @@ class AblationRunner:
         pipeline: Any,
         original_data: Dict[str, pd.DataFrame],
         processed_data: Dict[str, pd.DataFrame],
+        pre_hook_data: Optional[Dict[str, pd.DataFrame]] = None,
     ) -> Dict[str, float]:
-        """收集 5 个步骤的 ρ_step 排序保持性"""
-        rho_step = {}
+        """收集 ρ_step（P-051：键映射 + 逐日截面 + 不可测显式 NaN）。
 
-        # 尝试从管线的中间数据获取
-        intermediate = {}
+        - 键映射按 ``pipe_type`` 选 ``RHO_INTERMEDIATE_KEYS``；
+        - 缺键 / 计算异常 / 无有效截面 → ``NaN``（不再伪造 1.0）；
+        - ``orthogonalizer``：无 hook → 1.0；有 hook → ``pre_hook_data`` 反事实比较；
+        - ``decoupler`` 键按 ``pipe_type == 'dynamic'`` 追加（缺数据时为 NaN）。
+        """
+        nan = float('nan')
+        intermediate: Dict[str, Any] = {}
         if hasattr(pipeline, 'factor_pipelines'):
             for name, pipes in pipeline.factor_pipelines.items():
                 for pipe_type, pipe in pipes.items():
                     if hasattr(pipe, 'get_intermediate_data'):
                         try:
-                            intermediate[name] = pipe.get_intermediate_data()
-                            break
-                        except Exception:
-                            pass
+                            intermediate[name] = (pipe_type, pipe.get_intermediate_data())
+                        except Exception as e:  # P-051: 采集失败不再静默
+                            logger.warning("rho_step 中间数据采集失败 %s: %s", name, e)
+                            intermediate[name] = (pipe_type, {})
+                        break
 
-        # v3.4.4: decoupler 仅在 dynamic 中间数据存在时可测;
-        # unified/B0 不输出该键, 避免伪造 1.0.
         steps = list(self.L1_MODULES)
-        if any('decoupling' in data for data in intermediate.values()):
-            steps.append('decoupler')
+        if not intermediate:
+            return {step: nan for step in steps}
 
-        # 5 个步骤 (+ dynamic 时的 decoupler)
+        first_name, (pipe_type, data) = next(iter(intermediate.items()))
+        key_map = self.RHO_INTERMEDIATE_KEYS.get(pipe_type)
+        if pipe_type == 'dynamic':
+            steps += list(self.DYNAMIC_L1_MODULES)
+        if key_map is None:
+            # 未知管线类型：不猜测映射
+            return {step: nan for step in steps}
+
+        def _resolve(key: Any) -> Optional[pd.DataFrame]:
+            if key is None:
+                return original_data.get(first_name)
+            if key == '__final__':
+                src = pre_hook_data if pre_hook_data is not None else processed_data
+                return src.get(first_name)
+            if isinstance(key, tuple):
+                for candidate in key:
+                    if candidate in data:
+                        return data[candidate]
+                return None
+            return data.get(key)
+
+        rho_step: Dict[str, float] = {}
         for step in steps:
-            try:
-                if step == 'imputer':
-                    # imputer 前 = original, 后 = intermediate['imputation'] or processed
-                    before = next(iter(original_data.values()))
-                    after = self._get_intermediate(intermediate, 'imputation', before)
-                elif step == 'winsorizer':
-                    before = self._get_intermediate(intermediate, 'imputation', None)
-                    after = self._get_intermediate(intermediate, 'outlier', before)
-                elif step == 'scaler':
-                    before = self._get_intermediate(intermediate, 'outlier', None)
-                    after = self._get_intermediate(intermediate, 'standardization', before)
-                elif step == 'neutralizer':
-                    before = self._get_intermediate(intermediate, 'standardization', None)
-                    after = self._get_intermediate(intermediate, 'neutralization', before)
-                elif step == 'orthogonalizer':
-                    # P1-8 修复: before = 正交化前 (neutralization 输出),
-                    # after = 正交化后 (processed_data). 原 bug: before==after
-                    # 都用 processed_data, 导致 Spearman 恒为 1.0.
-                    before = self._get_intermediate(intermediate, 'neutralization', None)
-                    after = next(iter(processed_data.values()))
-                elif step == 'decoupler':
-                    # v3.4.4: Dynamic 管道的解耦前/后中间数据
-                    # (pipelines_v2.py:813 'imputation' → :837 'decoupling')
-                    before = self._get_intermediate(intermediate, 'imputation', None)
-                    after = self._get_intermediate(intermediate, 'decoupling', None)
-                else:
+            if step == 'orthogonalizer':
+                hooks = getattr(pipeline, 'post_transform_hooks', None) or []
+                if not hooks:
                     rho_step[step] = 1.0
                     continue
+                before = None if pre_hook_data is None else pre_hook_data.get(first_name)
+                after = processed_data.get(first_name)
+                if before is None or after is None:
+                    rho_step[step] = nan
+                    continue
+                try:
+                    rho_step[step] = compute_rho_step(before, after)
+                except Exception as e:
+                    logger.warning("rho_step orthogonalizer 计算失败: %s", e)
+                    rho_step[step] = nan
+                continue
 
-                if before is not None and after is not None:
-                    rho = compute_rho_step(before, after)
-                    rho_step[step] = rho if not np.isnan(rho) else 1.0
-                else:
-                    rho_step[step] = 1.0
-            except Exception:
-                rho_step[step] = 1.0
+            spec = key_map.get(step)
+            if spec is None:
+                rho_step[step] = nan
+                continue
+            before, after = _resolve(spec[0]), _resolve(spec[1])
+            if before is None or after is None:
+                rho_step[step] = nan
+                continue
+            try:
+                rho_step[step] = compute_rho_step(before, after)
+            except Exception as e:
+                logger.warning("rho_step %s 计算失败: %s", step, e)
+                rho_step[step] = nan
 
         return rho_step
-
-    def _get_intermediate(
-        self,
-        intermediate: Dict[str, Dict],
-        key: str,
-        fallback: Any,
-    ) -> Any:
-        """从中间数据中获取指定步骤的数据"""
-        for name, data in intermediate.items():
-            if key in data:
-                return data[key]
-        return fallback
 
     def _collect_ortho_diagnostics(self, pipeline: Any) -> Dict[str, float]:
         """收集正交化诊断: condition_number + VRR
