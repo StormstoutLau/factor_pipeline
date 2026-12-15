@@ -766,13 +766,15 @@ class StaticFactorPipeline(_BaseFactorPipeline):
                                               enabled=me.get('scaler', True))),
         )
 
-    def fit(self, X: pd.DataFrame, **kwargs) -> 'StaticFactorPipeline':
+    def fit(self, X: pd.DataFrame, keep_intermediate: bool = True, **kwargs) -> 'StaticFactorPipeline':
         self._intermediate_data = {}
         for name, step in self.steps:
             logger.info(f"[StaticPipeline] Fitting {name}...")
             step.fit(X, **kwargs)
             X = step.transform(X, **kwargs)
-            self._intermediate_data[name] = X.copy()
+            # P-018: keep_intermediate=False → 不驻留全量副本（流式通道专用；默认 True 行为不变）
+            if keep_intermediate:
+                self._intermediate_data[name] = X.copy()
         self.is_fitted = True
         return self
 
@@ -1195,6 +1197,7 @@ class FactorProcessingPipelineV2:
             industry_data: Optional[pd.Series] = None,
             market_cap_data: Optional[pd.DataFrame] = None,
             descriptions: Optional[Dict[str, str]] = None,
+            keep_intermediate: bool = True,
             **kwargs) -> 'FactorProcessingPipelineV2':
         """
         拟合整个流水线
@@ -1264,7 +1267,8 @@ class FactorProcessingPipelineV2:
             pipe = self._create_pipeline(
                 pipe_type, neutralizer_params, self.config.module_enabled)
             logger.info(f"Fitting {name} → {pipe_type} pipeline")
-            pipe.fit(df, **kwargs)
+            # P-018: keep_intermediate 显式转发（默认 True）；**kwargs 必须保留（既有透传）
+            pipe.fit(df, keep_intermediate=keep_intermediate, **kwargs)
             self.factor_pipelines[name] = {pipe_type: pipe}
 
             # v3.4.0 ADR: 诊断标签 (开关关闭时为 unknown) + 路由记录

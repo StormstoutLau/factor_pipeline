@@ -1,5 +1,27 @@
 # 开发日志 (Changelog)
 
+## v3.18.0 — 因子处理管线流式通道（P-018）(已实施, 2026-12-15)
+
+### 概览
+
+为 static 五步（`ffill_ts` / `percentile` / 中性化 / `rank` / `z_score`）新增 **opt-in** 逐期执行通道：中间副本常驻由 10 份面板降为 0 份；默认批量路径、缓存键与生产默认开关未改动（默认工件三跑一致 `597979DC…`，HEAD A/B 证明本批零影响；历史锚点 `82728CE1…` 为 2026-11-23 旧工件、早于 v3.14.0 成本口径切换）。
+
+### 变更
+
+- **新增 `streaming.py`**：`iter_periods`（逐期/分批切片，校验唯一且单调递增的日期索引）、`FfillCarry`（每股**原始**末值状态，`O(N)`）、`transform_static_streaming`（逐期驱动五步、输出预分配、可选 `sink`）、`transform_pipeline_streaming`（多因子编排）；`StreamingUnsupportedError` 显式拒绝 GARCH / 正交化 / dynamic / `robust|min_max|quantile` / 非 `ffill_ts` 插补。
+- **`pipelines_v2.py` 两处签名扩展**：`StaticFactorPipeline.fit(..., keep_intermediate=True)`、`FactorProcessingPipelineV2.fit(..., keep_intermediate=True)`（显式参数，不透传进 adapter `kwargs`）；默认 `True` 时行为与 v3.17.2 逐位一致。
+- **新增证据脚本**：`scripts/verify_pipeline_streaming.py`（`--mode baseline|streaming|equivalence`，`tracemalloc` 主判据 + 可选 `psutil` RSS，`--max-ratio` 相对门禁）。
+- **新增测试**：`tests/test_p018_streaming.py`（T018-1~13：五步逐位、`W≥2` 窗口逐位 + `W=1` ULP 级、三类缺失面板、`keep_intermediate` 开关、不支持即失败、轴向前置、多因子、`sink`、非 `float64` 输入、默认路径、版本锚点、边界常量、carry 只存原始值）。
+- **诊断边界**：流式通道**不写** `_intermediate_data`，不供 `_collect_rho_steps` / CUSUM；`_collect_rho_steps` 现存静默回落缺陷登记为 **U-14**（独立批次，不阻断本批）。
+- **收益读数（T2.5）**：正式口径（单因子 1475×5688、repeat 3）tracemalloc 1412.17 → 963.60 MB（−31.8%，ratio **0.6824**），**未达** INV-9 的 ≤60% 门禁；归因 fit 侧 987.4 MB 为下界、transform 侧 96.8 MB 已近理论下界。经用户 2026-12-15 批准**保留 opt-in 并登记偏离**，任何对外结论不得声称收益达标。
+- **版本**：3.17.2 → **3.18.0**（minor，新能力），11 pin + P-042a~d 守卫同步。
+
+### 可见变化
+
+- 默认路径零变更：不传 `keep_intermediate` 时 `_intermediate_data` 键集（`imputer/outlier/neutralize/transform/standardize`）与内容不变。
+- 显式走流式时才生效：`fit(..., keep_intermediate=False)` + `transform_pipeline_streaming(...)`；不支持项一律抛错，不静默降级。
+- 已知限制：`window=1` 与 `window≥2` 的差异为 pandas 单行归约的 ULP 级抖动（≤1e-15），非逻辑差异（见 [IMPLEMENTATION §9 D-5](spec/p018-factor-pipeline-streaming/IMPLEMENTATION.md)）。
+
 ## v3.17.2 — PIT 数据侧修复：上市前掩码与 provenance 披露（P-048 Stage B）(已实施, 2026-12-13)
 
 ### 概览

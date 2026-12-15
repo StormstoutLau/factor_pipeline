@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.18.0 因子处理管线流式通道 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T018-1~13 全绿（含五步逐位、`W≥2` 窗口逐位、三类缺失面板、不支持即失败）；新增 `streaming.py`（opt-in 逐期通道）+ `scripts/verify_pipeline_streaming.py`（内存/等价性证据）；`pipelines_v2.py` 两处 `keep_intermediate` 默认参数（缺省行为逐位不变）；详见 [CHANGELOG](CHANGELOG.md) v3.18.0
+> **文档**: [调研](spec/p018-factor-pipeline-streaming/RESEARCH.md) / [设计](spec/p018-factor-pipeline-streaming/DESIGN.md) / [实施](spec/p018-factor-pipeline-streaming/IMPLEMENTATION.md) / [验收](spec/p018-factor-pipeline-streaming/CHECKLIST.md)
+> **版本 / 缓存**: 3.18.0 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: 新增 opt-in 流式通道（`iter_periods` / `FfillCarry` / `transform_static_streaming` / `transform_pipeline_streaming`），transform 侧副本常驻 10 份 → 0 份；仅支持 static 五步，GARCH / 正交化 / dynamic / `robust|min_max|quantile` 显式拒绝；流式通道不写 `_intermediate_data`（诊断仍走批量入口）；默认路径未改动（G4：三跑一致 `597979DC…`、HEAD A/B 零影响；历史锚点 `82728CE1…` 为旧工件）。**收益读数**：正式口径 tracemalloc 1412.17 → 963.60 MB（−31.8%），未达 INV-9 的 ≤60% 门禁（fit 侧 987.4 MB 为下界），经批准保留 opt-in 并登记偏离，不宣称收益达标（见 [CHECKLIST](spec/p018-factor-pipeline-streaming/CHECKLIST.md) §5.3）。
+
 ### v3.17.2 PIT 数据侧修复：上市前掩码与 provenance 披露 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T048-1~11（红 1 error（收集期）→ 绿 11P）；新增 `backtest/pit_mask.py`（opt-in，口径 `date < list_date`）、`FactorPivotAdapter.get_loaded_at_max`、`CachedDataLoader.status()["provenance"]`（六态）；`as_of` 契约不实施（偏离已批准）；默认路径/缓存键零变更；详见 [CHANGELOG](CHANGELOG.md) v3.17.2
