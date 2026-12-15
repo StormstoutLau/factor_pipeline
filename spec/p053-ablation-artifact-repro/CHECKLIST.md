@@ -3,7 +3,7 @@
 ---
 id: p053-ablation-artifact-repro-CHECKLIST
 type: checklist
-version: 1.3
+version: 1.5
 status: accepted
 date: 2026-12-15
 depends: [p053-ablation-artifact-repro-IMPLEMENTATION]
@@ -27,7 +27,7 @@ depends: [p053-ablation-artifact-repro-IMPLEMENTATION]
 | T053-6 | 缺失 → exit 2 + 指引 | `TestPickleGuard::test_missing_pickle_exits_2` | ✅ |
 | T053-7 | 输出目录常量与实际接线 | `test_output_dir_constant` | ✅ |
 | T053-8 | 误生成工件已删（工作区 + 索引） | `test_stray_artifact_removed` | ✅ |
-| T053-9 | P-052 L-3/L-6 状态 | `test_p052_legacy_states` | ✅ |
+| T053-9 | P-052 L-3/L-6 状态（L-6 已由 P-054 关闭；真实工件已重跑刷新） | `test_p052_legacy_states` | ✅（P-054 后断言更新为 L-6 已关闭） |
 | T053-10 | 版本/缓存零变更（守护） | `test_version_and_cache_untouched` | ✅ |
 
 **计数**：`tests/test_p053_ablation_artifact_repro.py` **10 passed**（23.99 s；复审后复跑 27.06 s）。
@@ -43,7 +43,7 @@ depends: [p053-ablation-artifact-repro-IMPLEMENTATION]
 | INV-3 | turnover 缺失/不可读 → exit 2；源码无降级分支 | T053-5/6；T053-5 源码断言 `turnover_raw = _load_pickle_checked(` | ✅ |
 | INV-4 | 正常 pickle 读取与旧实现逐位一致 | T053-4（同一 `pd.read_pickle`，零变换） | ✅ |
 | INV-5 | `backtest/`、`factor_pipeline/`、缓存键、版本锚点零变更；零新增依赖 | T053-10 + `git diff --stat`（Step 10 取证） | ✅ |
-| INV-6 | P-052 L-3 已关闭、L-6 blocked + trigger；真实工件 6 处 NaN 未改写 | T053-9 + `git diff -- notebooks/ablation_real_results.json` 为空 | ✅ |
+| INV-6 | P-052 L-3 已关闭；L-6 当时为 blocked + trigger（P-053 时点）；真实工件 6 处 NaN 未改写（P-053 时点） | T053-9 + `git diff -- notebooks/ablation_real_results.json` 为空；**后续**：L-6 已由 P-054 关闭；真实工件已重跑刷新（见 P-054 CHECKLIST） | ✅（历史口径保留） |
 
 ---
 
@@ -55,7 +55,7 @@ depends: [p053-ablation-artifact-repro-IMPLEMENTATION]
 | 定向组合（P-053 + P-052 + P-051 + ablation runner + decoupler + 版本守卫 5 文件） | **219 passed**（44.74 s；复审后复跑 58.85 s） |
 | `python -m pytest tests/test_p042a_types_config_cleanup.py tests/test_p042b_ci_adapters.py tests/test_p042c_static_gate_tightening.py tests/test_p042d_ruff_wide_rules.py tests/test_fix3_version_unification.py -q`（版本守卫） | 含于上述 219（59 passed） |
 | `python scripts/run_ablation.py`（冒烟） | exit 0；`git diff -- notebooks/ablation_results.json` 为空（逐字节复现） |
-| `python scripts/run_ablation_real.py`（负例） | exit 2；输出「读取失败 / 若由更高版本 pandas 写出（疑似 pandas>=3）/ convert_legacy_pickles.py / 不会静默跳过」 |
+| `python scripts/run_ablation_real.py`（负例） | exit 2；输出「读取失败 / 若由更高版本 pandas 写出（疑似 pandas>=3）/ convert_legacy_pickles.py / 不会静默跳过」（**P-053 时点**；P-054 后默认路径读取 `_converted` parquet，真实脚本改 exit 0；负例分支由 T053-5/6 与 P-054 T054-3/10 覆盖） |
 | 全量复跑说明 | 全量 2664/36/0 运行于报错文案调整前；文案仅在异常分支（由 T053-5 与负例覆盖），复审后已复跑 P-053 10 例 + 定向 219 例全绿 |
 | `ruff check .` | **未执行**：本机 `No module named ruff`；由 CI（P-042b~d 门禁）承载 |
 | `python -m pytest tests -q`（全量） | **2664 passed / 36 skipped / 0 failed**（1107.72 s） |
@@ -90,11 +90,11 @@ depends: [p053-ablation-artifact-repro-IMPLEMENTATION]
 
 | # | 项 | 处置 |
 |---|---|---|
-| L-1 | 真实工件本批不重跑（数据侧 pickle 不兼容；既有 `convert_legacy_pickles.py` 产物未切换读取） | P-052 L-6 转 blocked + trigger（pandas>=3 重导出 / `scripts/convert_legacy_pickles.py` 兼容副本 / 后续切换 `_converted` parquet） |
-| L-2 | 其余 3 个 UTR 读取入口（`verify_layer3_real.py` / `test_more_factors.py` / `p030_ipca_bayes_research.py`）未改 | 本批不处理；风险相同，后续可复用 helper 模式 |
-| L-3 | 真实脚本 docstring 参数（504/Top300）与常量（252/100）不一致 | 仅登记，不改口径 |
-| L-4 | `scripts/` 非包，无法 `python -m` | 已否决 `-m`；用例走 importlib |
-| L-5 | 脚本收尾打印硬编码 `notebooks/ablation_real_results.json`，与 `_OUT_DIR` 无绑定（审计 P3-6） | 当前值一致，不改；若 `_OUT_DIR` 变更须同步该打印 |
+| L-1 | 真实工件本批不重跑（数据侧 pickle 不兼容；既有 `convert_legacy_pickles.py` 产物未切换读取） | **已关闭**（P-054）：`run_ablation_real.py` 优先读取 `_converted/price_volume_factors/UTR_turnover.parquet` 并重跑真实工件；P-052 L-6 同步关闭 |
+| L-2 | 其余 3 个 UTR 读取入口（`verify_layer3_real.py` / `test_more_factors.py` / `p030_ipca_bayes_research.py`）未改 | **已关闭**（P-054）：`verify_layer3_real.py` / `test_more_factors.py` 同构接入 `_converted` parquet 优先 + pkl 回退；`p030_ipca_bayes_research.py` 已 `_converted` 默认 + parquet 优先，零改动 |
+| L-3 | 真实脚本 docstring 参数（504/Top300）与常量（252/100）不一致 | **已关闭**（P-054）：docstring 订正为 252 个交易日 (~1年) / Top100 市值股票，与常量一致 |
+| L-4 | `scripts/` 非包，无法 `python -m` | 已否决 `-m`；用例走 importlib（保留） |
+| L-5 | 脚本收尾打印硬编码 `notebooks/ablation_real_results.json`，与 `_OUT_DIR` 无绑定（审计 P3-6） | **已关闭**（P-054）：收尾 `Saved:` 打印改用 `os.path.join(out_dir, ...)`，与 `_OUT_DIR` 绑定 |
 | 偏离-1 | 本批不升版本（T1 但脚本-only） | 依据 U-3=A 与 P-049 先例；不影响包行为 |
 | R-6 | D2 使「合成 vs 真实」对比分支由死代码转活，会读取根 `notebooks/ablation_results.json`（只读、不落盘） | 由 `PYTHONIOENCODING`/schema 由 P-052 保证；冒烟行核对输出；不改分支逻辑 |
 
@@ -128,3 +128,5 @@ depends: [p053-ablation-artifact-repro-IMPLEMENTATION]
 | 1.1 | 2026-12-15 | **Step 8 独立复核 PASS_WITH_FIXES（0×P1/3×P2/8×P3）处置**：补版本守卫/冒烟/ruff 三行；INV-3/5/6 标取证方式；T053-3 红因拆出；版本锚点改文件清单；空目录与根 JSON 回退说明；新增 R-6 披露 |
 | 1.2 | 2026-12-15 | **Step 10 独立审计 PASS_WITH_FIXES（0×P1/2×P2/6×P3）回填**：§7 审计表填实；P2-1 上游版本引用改 IMPLEMENTATION v1.3 / DESIGN v1.4；P2-2 断言归属统一为 T053-5；新增 L-5（收尾打印与 `_OUT_DIR` 未绑定）；status → accepted |
 | 1.3 | 2026-12-15 | **独立复审 PASS_WITH_FIXES（0×P1/2×P2/5×P3）处置**：新增 §7.1；P2-1 补 F-11 与 convert 脚本指引（RESEARCH v1.3 / DESIGN v1.5 / IMPLEMENTATION v1.4）；P2-2 PROGRESS P-052 指针落实；L-1 文案更新；复跑 P-053 10 passed + 定向 219 passed |
+| 1.4 | 2026-12-15 | **P-054 收口遗留**：L-1/L-2/L-3/L-5 标已关闭（P-054），L-4 保留；L30/L46 加注「L-6 已由 P-054 关闭；真实工件已重跑刷新」；T053-9 同步断言 L-6 已关闭 |
+| 1.5 | 2026-12-15 | **Step 10 审计 P3-1 处置**：§3 `run_ablation_real.py` 负例行补充「P-053 时点」注记与新默认行为/覆盖说明，避免与时点后 exit 0 冲突 |

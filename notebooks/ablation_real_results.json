@@ -11,12 +11,12 @@
     "has_industry": true
   },
   "b3_baseline": {
-    "ic_mean": -0.007363012930264975,
-    "ic_std": 0.0752067865648141,
-    "icir": -0.09790357049651953,
-    "sharpe_ls": 0.0007091347459815179,
-    "max_drawdown": -5.839459259259259,
-    "hit_rate": 0.4847161572052402
+    "ic_mean": -0.00032939065675895727,
+    "ic_std": 0.08277466659490865,
+    "icir": -0.003979365551189277,
+    "sharpe_ls": 0.11057484530370897,
+    "max_drawdown": -6.218368518518519,
+    "hit_rate": 0.5021834061135371
   },
   "l1_contributions": [
     {
@@ -25,61 +25,341 @@
       "delta_sharpe": 0.0,
       "ic_impact_pct": 0.0,
       "sharpe_impact_pct": 0.0,
-      "p_value_hac": NaN,
+      "p_value_hac": 1.0,
       "p_value_bootstrap": 1.0,
       "is_significant": false
     },
     {
       "module": "imputer",
-      "delta_ic": -0.0008214830401718654,
-      "delta_sharpe": -0.05066779198581156,
-      "ic_impact_pct": -11.2,
-      "sharpe_impact_pct": -7145.0,
-      "p_value_hac": NaN,
-      "p_value_bootstrap": 0.664,
+      "delta_ic": 0.0002506128606547996,
+      "delta_sharpe": -0.0013081712629761516,
+      "ic_impact_pct": 76.1,
+      "sharpe_impact_pct": -1.2,
+      "p_value_hac": 0.6626750967080068,
+      "p_value_bootstrap": 0.272,
       "is_significant": false
     },
     {
       "module": "winsorizer",
-      "delta_ic": -0.003246792381685324,
-      "delta_sharpe": -0.06202456013812158,
-      "ic_impact_pct": -44.1,
-      "sharpe_impact_pct": -8746.5,
-      "p_value_hac": NaN,
-      "p_value_bootstrap": 0.026,
+      "delta_ic": 3.336318631053201e-05,
+      "delta_sharpe": -6.24844799211044e-05,
+      "ic_impact_pct": 10.1,
+      "sharpe_impact_pct": -0.1,
+      "p_value_hac": 0.9901558445006038,
+      "p_value_bootstrap": 0.846,
       "is_significant": false
     },
     {
       "module": "scaler",
-      "delta_ic": 0.008982068317415052,
-      "delta_sharpe": 0.12713899748208884,
-      "ic_impact_pct": 122.0,
-      "sharpe_impact_pct": 17928.7,
-      "p_value_hac": NaN,
-      "p_value_bootstrap": 0.018,
-      "is_significant": false
-    },
-    {
-      "module": "neutralizer",
-      "delta_ic": -0.0006291337042445937,
-      "delta_sharpe": -0.012498594713118911,
-      "ic_impact_pct": -8.5,
-      "sharpe_impact_pct": -1762.5,
-      "p_value_hac": NaN,
-      "p_value_bootstrap": 0.916,
-      "is_significant": false
-    },
-    {
-      "module": "orthogonalizer",
       "delta_ic": 0.0,
       "delta_sharpe": 0.0,
       "ic_impact_pct": 0.0,
       "sharpe_impact_pct": 0.0,
-      "p_value_hac": NaN,
+      "p_value_hac": 1.0,
       "p_value_bootstrap": 1.0,
+      "is_significant": false
+    },
+    {
+      "module": "neutralizer",
+      "delta_ic": 0.003427687342582017,
+      "delta_sharpe": 0.002428733389212817,
+      "ic_impact_pct": 1040.6,
+      "sharpe_impact_pct": 2.2,
+      "p_value_hac": 0.957688746655736,
+      "p_value_bootstrap": 0.56,
       "is_significant": false
     }
   ],
   "l1_n_significant": 0,
-  "l2_n_comparisons": 0
+  "l2_n_comparisons": 0,
+  "rho_step_by_config": {
+    "B0_baseline": {
+      "rho_step": {
+        "imputer": 1.0,
+        "winsorizer": 1.0,
+        "scaler": 1.0,
+        "neutralizer": 1.0,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "momentum_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        },
+        "volatility_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        },
+        "turnover": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "B1_baseline": {
+      "rho_step": {
+        "imputer": 1.0,
+        "winsorizer": 1.0,
+        "scaler": 1.0,
+        "neutralizer": 1.0,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "momentum_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        },
+        "volatility_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        },
+        "turnover": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "B2_baseline": {
+      "rho_step": {
+        "imputer": 1.0,
+        "winsorizer": 1.0,
+        "scaler": 1.0,
+        "neutralizer": 1.0,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "momentum_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        },
+        "volatility_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        },
+        "turnover": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "B3_baseline": {
+      "rho_step": {
+        "imputer": 1.0,
+        "winsorizer": 1.0,
+        "scaler": 1.0,
+        "neutralizer": 0.6790887034594887,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "momentum_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.7333938603791121,
+          "orthogonalizer": 1.0
+        },
+        "volatility_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.5377888339752125,
+          "orthogonalizer": 1.0
+        },
+        "turnover": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.7660834160241414,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "L1_imputer_off": {
+      "rho_step": {
+        "imputer": 1.0,
+        "winsorizer": 1.0,
+        "scaler": 1.0,
+        "neutralizer": 0.6787543582635021,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "momentum_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.7333938603791121,
+          "orthogonalizer": 1.0
+        },
+        "volatility_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.5367857983872524,
+          "orthogonalizer": 1.0
+        },
+        "turnover": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.7660834160241414,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "L1_winsorizer_off": {
+      "rho_step": {
+        "imputer": 1.0,
+        "winsorizer": 1.0,
+        "scaler": 1.0,
+        "neutralizer": 0.6752756063125261,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "momentum_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.7284058100060687,
+          "orthogonalizer": 1.0
+        },
+        "volatility_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.5312419155597193,
+          "orthogonalizer": 1.0
+        },
+        "turnover": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.7661790933717902,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "L1_scaler_off": {
+      "rho_step": {
+        "imputer": 1.0,
+        "winsorizer": 1.0,
+        "scaler": 1.0,
+        "neutralizer": 0.6790887034594887,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "momentum_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.7333938603791121,
+          "orthogonalizer": 1.0
+        },
+        "volatility_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.5377888339752125,
+          "orthogonalizer": 1.0
+        },
+        "turnover": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.7660834160241414,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "L1_neutralizer_off": {
+      "rho_step": {
+        "imputer": 1.0,
+        "winsorizer": 1.0,
+        "scaler": 1.0,
+        "neutralizer": 1.0,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "momentum_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        },
+        "volatility_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        },
+        "turnover": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 1.0,
+          "orthogonalizer": 1.0
+        }
+      }
+    },
+    "L1_orthogonalizer_off": {
+      "rho_step": {
+        "imputer": 1.0,
+        "winsorizer": 1.0,
+        "scaler": 1.0,
+        "neutralizer": 0.6790887034594887,
+        "orthogonalizer": 1.0
+      },
+      "rho_step_by_factor": {
+        "momentum_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.7333938603791121,
+          "orthogonalizer": 1.0
+        },
+        "volatility_1m": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.5377888339752125,
+          "orthogonalizer": 1.0
+        },
+        "turnover": {
+          "imputer": 1.0,
+          "winsorizer": 1.0,
+          "scaler": 1.0,
+          "neutralizer": 0.7660834160241414,
+          "orthogonalizer": 1.0
+        }
+      }
+    }
+  }
 }

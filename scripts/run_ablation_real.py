@@ -6,7 +6,8 @@
 - E:/Ashare_data/market_data/stock_return.pkl — 日频收益 (fwd_returns)
 - E:/Ashare_data/market_data/market_value.csv — 市值 (股票筛选)
 - E:/Ashare_data/market_data/stock_ind.pkl — 行业分类
-- E:/Ashare_data/price_volume_factors/UTR_turnover.pkl — 月频换手率
+- E:/Ashare_data/_converted/price_volume_factors/UTR_turnover.parquet — 月频换手率（优先；由 convert_legacy_pickles.py 转出）
+- E:/Ashare_data/price_volume_factors/UTR_turnover.pkl — 月频换手率（原 pickle，parquet 不存在时回退）
 
 因子构造 (从 stock_return 自建, 避免财务数据季度频率对齐问题):
 - momentum_1m: 21日累计收益 (时序动量)
@@ -14,7 +15,7 @@
 - turnover_factor: 月频换手率 (前向填充到日频)
 
 消融参数:
-- 504 个交易日 (~2年), Top300 市值股票
+- 252 个交易日 (~1年), Top100 市值股票
 - B0-B3 基线 + L1 5模块消融
 - Ledoit-Wolf HAC + Circular Block Bootstrap (500次)
 """
@@ -37,6 +38,7 @@ from factor_pipeline.backtest.ablation_runner import (
 
 
 DATA_ROOT = r"E:\Ashare_data"
+CONVERTED_ROOT = os.path.join(DATA_ROOT, '_converted')
 N_PERIODS = 252  # ~1 year daily
 TOP_N = 100       # Top 100 stocks
 SEED = 42
@@ -60,6 +62,37 @@ def _load_pickle_checked(path: str, label: str):
               "--format pickle 可生成兼容 pickle），或用 pandas>=3 重新导出 / 提供等价 CSV/pickle 后重跑；"
               "本脚本不会静默跳过 turnover 因子。")
         sys.exit(2)
+
+
+def _load_parquet_checked(path: str, label: str):
+    """读取 parquet；缺失/不可读时给出可操作指引并以 exit 2 终止，不静默降级。"""
+    if not os.path.exists(path):
+        print(f"[ERROR] {label} 不存在: {path}")
+        print("        处理: 可先运行 python scripts/convert_legacy_pickles.py 生成 _converted 副本；"
+              "本脚本不会跳过该因子。")
+        sys.exit(2)
+    try:
+        return pd.read_parquet(path)
+    except Exception as exc:
+        print(f"[ERROR] {label} 读取失败: {path}")
+        print(f"        异常: {type(exc).__name__}: {exc}")
+        print("        处理: 可运行 python scripts/convert_legacy_pickles.py --force 重新生成 _converted parquet；"
+              "本脚本不会静默跳过 turnover 因子。")
+        sys.exit(2)
+
+
+def _load_turnover_source(converted_root: str = CONVERTED_ROOT,
+                          data_root: str = DATA_ROOT):
+    """优先读取 _converted parquet；不存在时回退 P-053 的 pkl 检查读取。"""
+    parquet_path = os.path.join(converted_root, 'price_volume_factors',
+                               'UTR_turnover.parquet')
+    if os.path.exists(parquet_path):
+        return _load_parquet_checked(parquet_path, "换手率数据")
+    turnover_raw = _load_pickle_checked(
+        os.path.join(data_root, 'price_volume_factors', 'UTR_turnover.pkl'),
+        "换手率数据",
+    )
+    return turnover_raw
 
 
 def load_real_data():
@@ -107,10 +140,7 @@ def load_real_data():
     vol = returns.rolling(21).std().iloc[21:] * np.sqrt(252)
 
     # turnover: 加载月频换手率, 前向填充到日频
-    turnover_raw = _load_pickle_checked(
-        os.path.join(DATA_ROOT, 'price_volume_factors', 'UTR_turnover.pkl'),
-        "换手率数据",
-    )
+    turnover_raw = _load_turnover_source()
     if isinstance(turnover_raw.index, pd.DatetimeIndex):
         turnover_raw = turnover_raw.sort_index()
     # reindex 到日频并前向填充
@@ -307,7 +337,7 @@ def analyze_and_save(results, factor_data, fwd_returns, industry_data):
     except Exception as e:
         print(f"   Report generation skipped (formatting issue): {e}")
 
-    print("\nSaved: notebooks/ablation_real_results.json + notebooks/ablation_real_report.md")
+    print(f"\nSaved: {os.path.join(out_dir, 'ablation_real_results.json')} + {os.path.join(out_dir, 'ablation_real_report.md')}")
 
     # 与合成数据对比
     syn_path = os.path.join(out_dir, 'ablation_results.json')

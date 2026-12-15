@@ -3,7 +3,7 @@
 ---
 id: p052-rho-step-multifactor-CHECKLIST
 type: checklist
-version: 1.1
+version: 1.2
 status: done
 date: 2026-12-15
 depends: [p052-rho-step-multifactor-IMPLEMENTATION]
@@ -48,7 +48,7 @@ depends: [p052-rho-step-multifactor-IMPLEMENTATION]
 | INV-3 | 每 step 聚合 = 明细有限值 `np.mean`；无有限值 → NaN；不伪 1.0/0.0 | T052-1/2/3/13 + `TestEndToEnd`（真实 B3 逐键 `approx(abs=1e-12)`） | ✅ |
 | INV-4 | 明细键集合 = 中间数据可采集的因子；未知类型 `{}`；`transform` 跳过因子仍收录 | T052-2/5/14 | ✅ |
 | INV-5 | 表头/列集合不变；单因子无注记；多因子仅加一行注记 | T052-8（表头逐字断言 + 注记存在/缺失两支） | ✅ |
-| INV-6 | JSON 无 NaN/Infinity 字面量；`allow_nan=False` 落盘；NaN → null | T052-9/10；两脚本 `json.dump(to_json_safe(...), allow_nan=False)`；合成工件重跑后无 NaN/Infinity 且含 `rho_step_by_config`；真实工件 6 处既有 NaN 未重跑（L-5） | ✅（脚本输出 + 可重跑工件） |
+| INV-6 | JSON 无 NaN/Infinity 字面量；`allow_nan=False` 落盘；NaN → null | T052-9/10；两脚本 `json.dump(to_json_safe(...), allow_nan=False)`；合成工件重跑后无 NaN/Infinity 且含 `rho_step_by_config`；真实工件 6 处既有 NaN 曾未重跑（历史误标 L-5，实为 L-6；已关闭（P-054）：由 `_converted/price_volume_factors/UTR_turnover.parquet` 重跑刷新，现无 NaN 字面量） | ✅（脚本输出 + 可重跑工件） |
 | INV-7 | 生产 `fit/transform` 数值路径与缓存键零影响；`rho_step` 不进生产 | 改动仅 `backtest/ablation_runner.py` + 两脚本 + 测试；`pipelines_v2.py` / 缓存键 / `CODE_VERSION` 未改 | ✅ |
 | INV-8 | 版本 3.18.2：11 pin + 4 守卫 + P-051 `TestVersionAnchor` 一致 | `TestVersionAnchor`（P-052 3 例 + P-051 3 例）+ `test_p042a~d` + `test_fix3_version_unification` + `verify_fix3_manual` | ✅ |
 
@@ -63,7 +63,7 @@ depends: [p052-rho-step-multifactor-IMPLEMENTATION]
 | `python -m pytest tests/test_backtest/test_ablation_runner.py tests/test_backtest/test_ablation_decoupler_arm.py tests/unit/test_task1_l2_routing_fix.py -q` | **108 passed**（9.78 s） |
 | 定向组合（P-052 + P-051 + 上述 + 版本守卫 5 文件） | **212 passed**（21.26 s；见 §3.1） |
 | `python scripts/run_ablation.py`（重跑合成工件） | exit 0；`ablation_results.json` 新增 `rho_step_by_config`（+308/−18） |
-| `python scripts/run_ablation_real.py`（重跑真实工件） | **失败**：`UTR_turnover.pkl` 的 `StringDtype` pickle 与当前 pandas 不兼容 → 登记 L-5 |
+| `python scripts/run_ablation_real.py`（重跑真实工件） | **失败**：`UTR_turnover.pkl` 的 `StringDtype` pickle 与当前 pandas 不兼容 → 历史登记 L-6（已关闭（P-054）：转换 parquet 重跑真实工件完成） |
 | `python -m pytest tests -q`（全量） | **2654 passed / 36 skipped / 0 failed**（978.11 s） |
 
 ### 3.1 定向回归口径
@@ -97,8 +97,8 @@ depends: [p052-rho-step-multifactor-IMPLEMENTATION]
 | 单因子 B0 | 5×1.0 | **5×1.0** | T052-6 同一分支 |
 | 多因子 B3 | 仅首因子（其余因子丢弃） | 各因子有限值的等权均值 + 逐因子明细 | T052-1/3/13/读数；`IC/Sharpe` 早已是因子 `nanmean`，口径对齐 |
 | JSON 工件 | 无 ρ_step 键 | `rho_step_by_config`（含明细） | T052-9/10；NaN → `null` |
-| 合成工件 | 2026-07 v3.1.0 旧产物（`ic_mean` −0.00760，无 ρ_step） | `ic_mean` −0.00424 + `rho_step_by_config` | 重跑刷新旧指标，非本批代码引起（L-6） |
-| 真实工件 | 6 处 `p_value_hac: NaN`，无 ρ_step | **未重跑**（数据 pickle 与 pandas 不兼容） | 登记 L-5；重跑后将转 `null` 并补 `rho_step_by_config` |
+| 合成工件 | 2026-07 v3.1.0 旧产物（`ic_mean` −0.00760，无 ρ_step） | `ic_mean` −0.00424 + `rho_step_by_config` | 重跑刷新旧指标，非本批代码引起（L-7） |
+| 真实工件 | 6 处 `p_value_hac: NaN`，无 ρ_step | **已重跑刷新**（P-054）：无 `NaN` 字面量，`p_value_hac` 5 处均为数值（空值 0 处），含 `rho_step_by_config`（9 配置） | 历史误标 L-5，实为 L-6；**已关闭（P-054）**（`_converted` parquet 优先读取）；详见 P-054 CHECKLIST §3.2 |
 
 **结论**：唯一可见变化为「多因子聚合由首因子 → 等权均值」，以及消融 JSON 新增键；任何对外结论不得声称单因子读数发生变化。合成工件的指标刷新属旧工件过期，不得归因于本批代码。
 
@@ -124,7 +124,7 @@ depends: [p052-rho-step-multifactor-IMPLEMENTATION]
 | L-3 | 既有 JSON 键的 NaN 由 `NaN` 字面量变 `null`，潜在消费方（`notebooks/demo_v3_1_0.py`） | **已关闭**（P-053）：demo Cell 11 未读取 `p_value_hac`（唯一 NaN→null 键），只消费 `b3_baseline` / `l1_contributions`；全量回归覆盖（P-052 2654 / P-053 2664） |
 | L-4 | mixed 管型仅手工可达 | 映射保留（P-051 L-2） |
 | L-5 | `build_rho_step_payload` 以 `config.name` 为键，同名后者覆盖 | 同批配置名唯一（B0~B3 / L1_* / L2_*），已知识别边界 |
-| L-6 | 真实工件 `ablation_real_results.json` 未重跑：`UTR_turnover.pkl` 的 `StringDtype` pickle 与当前 pandas 不兼容 | **blocked**（P-053）：`<!-- todo: trigger=数据侧给可读 UTR_turnover.pkl（pandas>=3 重导出，或 scripts/convert_legacy_pickles.py 生成兼容副本，或后续批次切换 _converted/price_volume_factors/UTR_turnover.parquet） -->`；6 处既有 `p_value_hac=NaN` 原样保留；INV-6 限定为「脚本输出 + 可重跑工件」 |
+| L-6 | 真实工件 `ablation_real_results.json` 未重跑：`UTR_turnover.pkl` 的 `StringDtype` pickle 与当前 pandas 不兼容 | **已关闭**（P-054）：`_converted/price_volume_factors/UTR_turnover.parquet` 重跑完成（exit 0，50.83 s）；artifact 严格 JSON、无 `NaN` 字面量，`p_value_hac` 空值 0 处（5 处均为数值），`rho_step_by_config` 9 配置；`l1_contributions` 5 条（`B3_baseline` + `imputer`/`winsorizer`/`scaler`/`neutralizer`，`orthogonalizer` 为 trivial 被过滤）；`data_info` 231×94×3；与旧 v3.1.0 工件指标差异属代码演进，详见 P-054 CHECKLIST §3.2 |
 | L-7 | 合成工件重跑刷新旧指标（旧产物为 2026-07 v3.1.0） | 非 P-052 引起；CHANGELOG 与 §5 已披露 |
 | 偏离-1 | IMPLEMENTATION §3 的「读数登记」原计划独立类，实际并入 `TestEndToEnd`（1 例） | 断言为 INV-3 逐键 `approx`，覆盖目标不变 |
 
@@ -153,3 +153,4 @@ depends: [p052-rho-step-multifactor-IMPLEMENTATION]
 |---|---|---|
 | 1.0 | 2026-12-15 | 初稿：T052-1~14 + 端到端读数验收、INV-1~8 核验、回归矩阵、版本锚点、读数对照、回退、遗留、Step 10 审计位 |
 | 1.1 | 2026-12-15 | **Step 10 审计 PASS_WITH_FIXES（0×P1/1×P2/5×P3）处置回填**：补 dynamic `__final__` 分支用例（19 passed）、合成工件重跑读数、真实工件 L-6、合成刷新 L-7、回归计数（定向 212 / 全量 2654-36-0，978.11 s）、审计发现与处置表 |
+| 1.2 | 2026-12-15 | **P-054 关闭 L-6**：L-6 整格替换为已关闭（P-054，无 blocked/todo 残留）；L51/L66/L101 历史误标「L-5」订正为 L-6 并注明已关闭；L100「L-6」订正为 L-7（合成工件重跑）；补真实工件重跑实测读数（`p_value_hac` 空值 0 处、`rho_step_by_config` 9 配置、`l1_contributions` 5 条） |

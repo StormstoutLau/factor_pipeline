@@ -136,14 +136,16 @@ def test_stray_artifact_removed():
 
 
 def test_p052_legacy_states():
-    """T053-9: P-052 L-3 关闭 / L-6 blocked + trigger"""
+    """T053-9: P-052 L-3 关闭 / L-6 已由 P-054 关闭"""
     lines = (ROOT / 'spec' / 'p052-rho-step-multifactor' / 'CHECKLIST.md').read_text(
         encoding='utf-8').splitlines()
     l3 = next(line for line in lines if line.startswith('| L-3 |'))
     l6 = next(line for line in lines if line.startswith('| L-6 |'))
     assert '已关闭' in l3
-    assert 'blocked' in l6
-    assert 'todo: trigger=' in l6
+    assert '已关闭' in l6
+    assert 'P-054' in l6
+    assert 'blocked' not in l6
+    assert 'todo: trigger=' not in l6
 
 
 def test_version_and_cache_untouched():

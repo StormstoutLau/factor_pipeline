@@ -6,13 +6,56 @@ import os, sys
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_PROJECT_ROOT = os.path.dirname(_HERE)
+_REPO_PARENT = os.path.dirname(_PROJECT_ROOT)
+for _path in (_PROJECT_ROOT, _REPO_PARENT):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 from factor_pipeline.modules.statistical_classifier import StatisticalClassifier
 
 DATA_ROOT = r"E:\Ashare_data"
+CONVERTED_ROOT = os.path.join(DATA_ROOT, "_converted")
 N_PERIODS = 231
 TOP_N = 100
+
+
+def _read_pickle_with_guidance(path, label="换手率数据"):
+    if not os.path.exists(path):
+        print(f"[ERROR] {label} 不存在: {path}")
+        print("        处理: 请确认数据目录与文件名；本脚本不会跳过该因子。")
+        sys.exit(2)
+    try:
+        return pd.read_pickle(path)
+    except Exception as exc:
+        print(f"[ERROR] {label} 读取失败: {path}")
+        print(f"        异常: {type(exc).__name__}: {exc}")
+        print(f"        诊断: 若该 pickle 由更高版本 pandas 写出（疑似 pandas>=3），当前 pandas {pd.__version__} "
+              "仅保证读取当前或上一主版本写出的 pickle。")
+        print("        处理: 可先运行 python scripts/convert_legacy_pickles.py（默认输出 parquet 到 _converted/，"
+              "--format pickle 可生成兼容 pickle），或用 pandas>=3 重新导出 / 提供等价 CSV/pickle 后重跑；"
+              "本脚本不会静默跳过 turnover 因子。")
+        sys.exit(2)
+
+
+def load_turnover(converted_root=CONVERTED_ROOT, data_root=DATA_ROOT):
+    """优先读 _converted parquet；不存在回退原 pkl；缺失/不可读 exit 2。"""
+    parquet_path = os.path.join(converted_root, "price_volume_factors",
+                                "UTR_turnover.parquet")
+    if os.path.exists(parquet_path):
+        try:
+            return pd.read_parquet(parquet_path)
+        except Exception as exc:
+            print(f"[ERROR] 换手率数据 读取失败: {parquet_path}")
+            print(f"        异常: {type(exc).__name__}: {exc}")
+            print("        处理: 可运行 python scripts/convert_legacy_pickles.py --force 重新生成 _converted parquet；"
+                  "本脚本不会静默跳过 turnover 因子。")
+            sys.exit(2)
+    return _read_pickle_with_guidance(
+        os.path.join(data_root, "price_volume_factors", "UTR_turnover.pkl"),
+        "换手率数据",
+    )
 
 
 def _load_financial(subdir, fname, label, returns, common_cols, factors):
@@ -62,7 +105,7 @@ def build_factors(returns, mv):
     # 3. volatility_1m → 预期: static
     factors['volatility_1m'] = returns.rolling(21).std() * np.sqrt(252)
     # 4. turnover → 预期: mixed
-    turnover_raw = pd.read_pickle(os.path.join(DATA_ROOT, "price_volume_factors", "UTR_turnover.pkl"))
+    turnover_raw = load_turnover()
     if isinstance(turnover_raw.index, pd.DatetimeIndex):
         turnover_raw = turnover_raw.sort_index()
     cc = returns.columns.intersection(turnover_raw.columns)
