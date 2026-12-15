@@ -71,7 +71,7 @@
     }
   ],
   "l1_n_significant": 0,
-  "l2_n_comparisons": 0,
+  "l2_n_comparisons": 3,
   "rho_step_by_config": {
     "B0_baseline": {
       "rho_step": {

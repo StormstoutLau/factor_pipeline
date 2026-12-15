@@ -182,12 +182,46 @@ class DualNeutralizer:
 
             # 第二阶段：残差中性化
             if self.market_cap_data is not None and date in self.market_cap_data.index:
-                # 如果有市值数据，也加入第二阶段回归
-                mc = self.market_cap_data.loc[date, common_stocks].values.astype(float)
-                mc = mc.reshape(-1, 1)
-                mc_with_const = np.column_stack([np.ones(len(mc)), mc])
-                mc_beta = np.linalg.lstsq(mc_with_const, residual_first, rcond=None)[0]
-                residual_final = residual_first - mc_with_const @ mc_beta
+                # P-055: 市值面板可能含 NaN/Inf（真实数据存在缺失市值）；
+                # 只在有效子集上回归，缺失市值的股票保留 Stage 1 残差。
+                row = self.market_cap_data.loc[date]
+                if isinstance(row, pd.DataFrame):
+                    row = row.iloc[0]
+                mc = row.reindex(common_stocks).to_numpy(dtype=float)
+                valid = np.isfinite(mc) & np.isfinite(residual_first)
+                if int(valid.sum()) >= 2:
+                    mc_valid = mc[valid].reshape(-1, 1)
+                    mc_with_const = np.column_stack(
+                        [np.ones(len(mc_valid)), mc_valid])
+                    try:
+                        mc_beta = np.linalg.lstsq(
+                            mc_with_const, residual_first[valid], rcond=None)[0]
+                        residual_final = residual_first.copy()
+                        residual_final[valid] = (
+                            residual_first[valid] - mc_with_const @ mc_beta)
+                        if not valid.all():
+                            logger.debug(
+                                f"日期 {date} 市值存在缺失/非有限值: "
+                                f"{int((~valid).sum())} 只股票保留 Stage 1 残差")
+                    except Exception as e:
+                        logger.warning(
+                            f"日期 {date} 第二阶段市值回归失败，回退行业中性化: {e}")
+                        try:
+                            residual_final = self._neutralize_residual(
+                                residual_first, industry_dum)
+                        except Exception as exc:
+                            logger.warning(f"日期 {date} 第二阶段回归失败: {exc}")
+                            residual_final = residual_first
+                else:
+                    logger.warning(
+                        f"日期 {date} 有效市值样本不足 ({int(valid.sum())} < 2)，"
+                        "回退行业中性化")
+                    try:
+                        residual_final = self._neutralize_residual(
+                            residual_first, industry_dum)
+                    except Exception as e:
+                        logger.warning(f"日期 {date} 第二阶段回归失败: {e}")
+                        residual_final = residual_first
             else:
                 # 仅用行业哑变量回归
                 try:

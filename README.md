@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.18.3 消融脚本收尾与 L2 市值 NaN 守卫 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 T055-1~12 全绿；修复 `DualNeutralizer` Stage 2 含 NaN 市值回归崩溃、`run_ablation_real.py` 报告生成接线与版本横幅；真实工件重跑，L2 路由消融恢复产出；详见 [CHANGELOG](CHANGELOG.md) v3.18.3
+> **文档**: [调研](spec/p055-ablation-script-closure/RESEARCH.md) / [设计](spec/p055-ablation-script-closure/DESIGN.md) / [实施](spec/p055-ablation-script-closure/IMPLEMENTATION.md) / [验收](spec/p055-ablation-script-closure/CHECKLIST.md)
+> **版本 / 缓存**: 3.18.3 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: `DualNeutralizer.transform` Stage 2 对含 NaN/Inf 市值面板按有效子集回归、缺失股票保留 Stage 1 残差、不足 2 样本回退行业中性化；`run_ablation_real.py` 以 runner 实例调用 `generate_report` 并纳入 L2 结果，启动横幅读取包版本；真实工件重跑后 `l2_n_comparisons > 0`。
+
 ### v3.18.2 消融诊断 ρ_step 多因子口径与落盘 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T052-1~14 全绿；`ρ_step` 由「仅首因子代表」改为逐因子计算后取等权均值、新增逐因子明细、两个消融脚本落盘 JSON（递归 NaN→null）；生产 `fit/transform` 数值路径与缓存键零变更；详见 [CHANGELOG](CHANGELOG.md) v3.18.2

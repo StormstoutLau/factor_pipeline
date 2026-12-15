@@ -1,5 +1,25 @@
 # 开发日志 (Changelog)
 
+## v3.18.3 — 消融脚本收尾与 L2 市值 NaN 守卫（P-055）(已实施, 2026-12-16)
+
+### 概览
+
+闭环 P-054 真实运行暴露的两个缺陷：`run_ablation_real.py` 以类直接调用实例方法 `AblationRunner.generate_report` 导致报告每次被跳过；`DualNeutralizer` Stage 2 对含 NaN 市值面板直接 `np.linalg.lstsq` 抛 `SVD did not converge`，使 `L2_dynamic` 被脚本捕获后跳过。同时清理启动横幅硬编码 v3.1.0，并重跑真实工件。
+
+### 变更
+
+- **市值 NaN 守卫**：`DualNeutralizer.transform` Stage 2 对 `market_cap_data` 做 `reindex` + `isfinite` 有效子集回归；缺失/非有限市值股票保留 Stage 1 残差；有效样本 <2 或回归失败回退行业中性化（并记录 warning），不抛 `LinAlgError`、不静默注入 NaN；全有限输入逐位不变。
+- **消融报告接线**：`run_ablation_real.py` 的 `run_ablation` 返回 `runner`，`analyze_and_save` 以实例调用 `runner.generate_report(...)`，报告纳入 L2 路由消融结果与比较；成功写 `ablation_real_report.md`，失败仍写 JSON 且 `Saved:` 不再谎报未生成的 md。
+- **版本横幅**：启动横幅改用 `factor_pipeline.__version__`（当前 3.18.3），删除硬编码 `v3.1.0`。
+- **测试**：新增 `tests/test_p055_ablation_script_closure.py`（T055-1~12）；同步 3.18.2 → 3.18.3 版本锚点（11 pin + P-042a~d 守卫 + P-051~P-055 版本测试）。
+- **真实工件**：`python scripts/run_ablation_real.py` 重跑后 `l2_n_comparisons > 0`；`notebooks/ablation_real_report.md` 本地验证后删除、不跟踪。
+
+### 可见变化
+
+- dynamic 管线在真实/含缺失市值面板上不再因 NaN 市值崩溃；L2_dynamic 消融可产出。
+- 真实消融报告实际生成（验证后删除），JSON 的 `l2_n_comparisons` 由 0 变为非零。
+- 版本 **3.18.2 → 3.18.3**（patch）；缓存键 `v2.4.0-cache` 不变。
+
 ## v3.18.2 — 消融诊断 ρ_step 多因子口径与落盘（P-052）(已实施, 2026-12-15)
 
 ### 概览

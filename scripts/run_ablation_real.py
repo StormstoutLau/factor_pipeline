@@ -31,6 +31,7 @@ for _path in (_PROJECT_ROOT, _REPO_PARENT):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from factor_pipeline import __version__ as FACTOR_PIPELINE_VERSION
 from factor_pipeline.pipelines_v2 import PipelineV2Config
 from factor_pipeline.backtest.ablation_runner import (
     AblationRunner, build_rho_step_payload, to_json_safe,
@@ -250,6 +251,7 @@ def run_ablation(factor_data, fwd_returns, industry_data, market_cap_data):
         'b3': b3,
         'l1_results': l1_results, 'l1_comparisons': l1_comps,
         'l2_results': l2_results, 'l2_comparisons': l2_comps,
+        'runner': runner,
     }
 
 
@@ -327,17 +329,36 @@ def analyze_and_save(results, factor_data, fwd_returns, industry_data):
                   allow_nan=False)
 
     # Markdown 报告 (catch NaN in string formatting)
+    l2_layer_results = [
+        r for r in results['l2_results']
+        if getattr(getattr(r, 'config', None), 'layer', None) == 'L2'
+    ]
+    report_results = (
+        list(results['baselines'])
+        + [
+            r for r in results['l1_results']
+            if getattr(getattr(r, 'config', None), 'layer', None) != 'baseline'
+        ]
+        + l2_layer_results
+    )
+    report_comparisons = (
+        list(results['l1_comparisons']) + list(results['l2_comparisons'])
+    )
+    report_written = False
     try:
-        report = AblationRunner.generate_report(
-            list(results['baselines']) + list(results['l1_results']),
-            list(results['l1_comparisons']),
-        )
+        report = results['runner'].generate_report(
+            report_results, report_comparisons)
         with open(os.path.join(out_dir, 'ablation_real_report.md'), 'w', encoding='utf-8') as f:
             f.write(report)
+        report_written = True
     except Exception as e:
         print(f"   Report generation skipped (formatting issue): {e}")
 
-    print(f"\nSaved: {os.path.join(out_dir, 'ablation_real_results.json')} + {os.path.join(out_dir, 'ablation_real_report.md')}")
+    saved_tail = (
+        f" + {os.path.join(out_dir, 'ablation_real_report.md')}"
+        if report_written else ""
+    )
+    print(f"\nSaved: {os.path.join(out_dir, 'ablation_real_results.json')}{saved_tail}")
 
     # 与合成数据对比
     syn_path = os.path.join(out_dir, 'ablation_results.json')
@@ -366,7 +387,7 @@ def analyze_and_save(results, factor_data, fwd_returns, industry_data):
 
 def main():
     print("=" * 64)
-    print("Factor Pipeline v3.1.0 — Real A-Share Ablation")
+    print(f"Factor Pipeline {FACTOR_PIPELINE_VERSION} — Real A-Share Ablation")
     print("=" * 64)
 
     factor_data, fwd_returns, industry_data, market_cap_data = load_real_data()

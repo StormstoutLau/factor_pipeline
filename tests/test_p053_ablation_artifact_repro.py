@@ -150,7 +150,7 @@ def test_p052_legacy_states():
 
 def test_version_and_cache_untouched():
     """T053-10: 版本/缓存零变更（守护）"""
-    assert 'version = "3.18.2"' in (ROOT / 'pyproject.toml').read_text(encoding='utf-8')
-    assert '__version__ = "3.18.2"' in (ROOT / '__init__.py').read_text(encoding='utf-8')
+    assert 'version = "3.18.3"' in (ROOT / 'pyproject.toml').read_text(encoding='utf-8')
+    assert '__version__ = "3.18.3"' in (ROOT / '__init__.py').read_text(encoding='utf-8')
     assert 'v2.4.0-cache' in (
         ROOT / 'backtest' / 'cache_manager.py').read_text(encoding='utf-8')
