@@ -332,7 +332,7 @@ class TestRealScriptReport:
         assert 'Factor Pipeline v' not in src
         assert 'print(f"Factor Pipeline {FACTOR_PIPELINE_VERSION} — Real A-Share Ablation")' in src
         mod = _load_real_module()
-        assert getattr(mod, 'FACTOR_PIPELINE_VERSION', None) == '3.18.3'
+        assert getattr(mod, 'FACTOR_PIPELINE_VERSION', None) == '3.19.0'
 
 
 class TestArtifactAndRelease:
@@ -355,21 +355,21 @@ class TestArtifactAndRelease:
         assert proc.returncode == 1, f"returncode={proc.returncode}"
 
     def test_version_3183_and_cache(self):
-        """T055-11: 版本 3.18.3 锚点与缓存键 v2.4.0-cache"""
+        """T055-11: 版本 3.19.0 锚点与缓存键 v2.4.0-cache"""
         def _read(rel):
             return (ROOT / rel).read_text(encoding='utf-8')
 
-        assert 'version = "3.18.3"' in _read('pyproject.toml')
-        assert '__version__ = "3.18.3"' in _read('__init__.py')
-        assert 'default="3.18.3"' in _read('config_v2.py')
-        assert 'pipeline_version: str = "3.18.3"' in _read('reporting.py')
-        assert '### v3.18.3' in _read('README.md')
-        assert '## v3.18.3' in _read('CHANGELOG.md')
+        assert 'version = "3.19.0"' in _read('pyproject.toml')
+        assert '__version__ = "3.19.0"' in _read('__init__.py')
+        assert 'default="3.19.0"' in _read('config_v2.py')
+        assert 'pipeline_version: str = "3.19.0"' in _read('reporting.py')
+        assert '### v3.19.0' in _read('README.md')
+        assert '## v3.19.0' in _read('CHANGELOG.md')
         changelog = _read('CHANGELOG.md')
-        assert changelog.index('## v3.18.3') < changelog.index('## v3.18.2')
+        assert changelog.index('## v3.19.0') < changelog.index('## v3.18.2')
         assert 'v2.4.0-cache' in _read('backtest/cache_manager.py')
         import factor_pipeline
-        assert factor_pipeline.__version__ == '3.18.3'
+        assert factor_pipeline.__version__ == '3.19.0'
 
     def test_protected_scripts_unchanged(self):
         """T055-12（守护）: P-054 消融脚本契约保持（turnover / out_dir）"""

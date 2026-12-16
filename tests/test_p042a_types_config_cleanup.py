@@ -239,18 +239,18 @@ class TestP042aTypesConfigCleanup(unittest.TestCase):
     def test_11_version_3142_eight_anchors(self):
         """T042a-11: 版本统一八锚点（字面量随版本 bump 同步，方法名保留历史）"""
         checks = {
-            'pyproject.toml': r'version\s*=\s*"3\.18\.3"',
-            '__init__.py': r'__version__\s*=\s*"3\.18\.3"',
-            'config_v2.py': r'version:\s*str\s*=\s*Field\(default="3\.18\.3"',
-            'reporting.py': r'pipeline_version:\s*str\s*=\s*"3\.18\.3"',
-            'tests/test_fix3_version_unification.py': r'EXPECTED_VERSION\s*=\s*"3\.18\.3"',
-            'tests/test_backtest/verify_fix3_manual.py': r'EXPECTED_VERSION\s*=\s*"3\.18\.3"',
+            'pyproject.toml': r'version\s*=\s*"3\.19\.0"',
+            '__init__.py': r'__version__\s*=\s*"3\.19\.0"',
+            'config_v2.py': r'version:\s*str\s*=\s*Field\(default="3\.19\.0"',
+            'reporting.py': r'pipeline_version:\s*str\s*=\s*"3\.19\.0"',
+            'tests/test_fix3_version_unification.py': r'EXPECTED_VERSION\s*=\s*"3\.19\.0"',
+            'tests/test_backtest/verify_fix3_manual.py': r'EXPECTED_VERSION\s*=\s*"3\.19\.0"',
         }
         for rel_path, pattern in checks.items():
-            self.assertRegex(_read(rel_path), pattern, f'{rel_path} 未同步到 3.18.3')
+            self.assertRegex(_read(rel_path), pattern, f'{rel_path} 未同步到 3.19.0')
 
-        self.assertIn('### v3.18.3', _read('README.md'))
-        self.assertIn('## v3.18.3', _read('CHANGELOG.md'))
+        self.assertIn('### v3.19.0', _read('README.md'))
+        self.assertIn('## v3.19.0', _read('CHANGELOG.md'))
 
 
 if __name__ == '__main__':

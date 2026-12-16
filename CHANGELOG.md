@@ -1,5 +1,23 @@
 # 开发日志 (Changelog)
 
+## v3.19.0 — exQ1 覆盖层工程化（P-058）(已实施, 2026-12-16)
+
+### 概览
+
+将研究确认的唯一稳健多头落地形态 exQ1（「宽基底仓 + 排除最差 20%」）工程化为生产覆盖层模块，不新增多头选股 API；默认口径与研究报告逐位对账，并新增规模/流动性分位下限参数与下限敏感性对账。
+
+### 变更
+
+- **新增 `backtest/overlay.py`**：`build_exq1_overlay_weights(factor, ret, universe, *, exclude_frac=0.2, tradable=None, min_mv_rank=None, min_amt_rank=None, market_value=None, amount=None)` 与 `exq1_overlay_universe(...)`；`__all__` 仅两项；默认口径与 `verify_long_side_research.weights_exclude_bottom` 逐位一致（max_abs_diff=0）；分位下限秩在输入 universe 内计算、双下限独立交集；参数/对齐校验 ValueError；纯 numpy/pandas 无 scripts 依赖；`backtest/__init__.py` 同步导出。
+- **新增对账脚本 `scripts/p058_exq1_overlay.py`**：复用研究面板/评价函数构建 `exQ1_EW_tradable|all|full`，输出 `out/p058_exq1_overlay.json`（严格 JSON，无 NaN/Inf/时间戳）与 `docs/analysis/EXQ1_OVERLAY_ENGINEERING.md`（7 章）；默认口径与 `out/long_side_research.json` 14 项指标 diff=0、研究报告公开读数核对通过、`out/capacity_impact.json` base 对账通过；输出 0.3/0.5 单/双下限敏感性（仅描述）。
+- **测试**：新增 `tests/test_p058_exq1_overlay.py`（T058-1~12）；同步全部版本 pin/守卫（含 P-056/P-057 版本守护）到 3.19.0。
+- **版本**：3.18.3 → **3.19.0**（minor，新能力），6 源码/配置 pin + 测试 pin/守卫 + README/CHANGELOG + PROJECT_STATUS roadmap #6；缓存键 `v2.4.0-cache` 不变。
+
+### 可见变化
+
+- 生产包新增组合覆盖层 API（仅负面剔除，不做多头选股）；研究报告结论首次以生产代码 + 对账脚本形式可复现。
+- 版本 **3.18.3 → 3.19.0**（minor）；容量锚点 `out/capacity_impact.json` 不变；历史 P-056/P-057 报告文本保留 3.18.3。
+
 ## v3.18.3 — 消融脚本收尾与 L2 市值 NaN 守卫（P-055）(已实施, 2026-12-16)
 
 ### 概览

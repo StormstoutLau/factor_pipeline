@@ -41,6 +41,14 @@
 
 ## 版本更新摘要
 
+### v3.19.0 exQ1 覆盖层工程化 (2026.12, 已实施)
+
+> **状态**: 已实施，新增 `backtest/overlay.py`（负面剔除覆盖层 `build_exq1_overlay_weights` / `exq1_overlay_universe`，不新增多头选股 API）与 T058-1~12 全绿；默认口径与研究报告 `exQ1_EW_tradable` 逐位对账（权重 max_abs_diff=0、14 项指标 diff=0）；新增对账脚本/严格 JSON/报告；详见 [CHANGELOG](CHANGELOG.md) v3.19.0
+> **文档**: [调研](spec/p058-exq1-overlay-engineering/RESEARCH.md) / [设计](spec/p058-exq1-overlay-engineering/DESIGN.md) / [实施](spec/p058-exq1-overlay-engineering/IMPLEMENTATION.md) / [验收](spec/p058-exq1-overlay-engineering/CHECKLIST.md)
+> **版本 / 缓存**: 3.19.0 / `v2.4.0-cache`（无缓存键变更）
+
+**核心变更**: 新增组合覆盖层模块 `backtest/overlay.py`，仅提供 exQ1 负面剔除覆盖层权重与有效域解析（支持 `exclude_frac`、`tradable`、`min_mv_rank`/`min_amt_rank` 分位下限，默认下限关闭）；不提供 top-Q/多头选股 API；默认口径逐位复现研究 `exQ1_EW_tradable` 读数；对账脚本 `scripts/p058_exq1_overlay.py` 输出严格 JSON 与 [EXQ1_OVERLAY_ENGINEERING.md](docs/analysis/EXQ1_OVERLAY_ENGINEERING.md) 报告。
+
 ### v3.18.3 消融脚本收尾与 L2 市值 NaN 守卫 (2026.12, 已实施)
 
 > **状态**: 已实施，新增 T055-1~12 全绿；修复 `DualNeutralizer` Stage 2 含 NaN 市值回归崩溃、`run_ablation_real.py` 报告生成接线与版本横幅；真实工件重跑，L2 路由消融恢复产出；详见 [CHANGELOG](CHANGELOG.md) v3.18.3

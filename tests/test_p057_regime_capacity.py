@@ -297,12 +297,12 @@ def test_pointers_and_roadmap():
 
 
 def test_no_version_bump_guard():
-    """T057-10: 不升版本 3.18.3、缓存键与 P-046/κ/窗口默认不变"""
+    """T057-10: 不升版本 3.19.0、缓存键与 P-046/κ/窗口默认不变"""
     pyproject = (ROOT / 'pyproject.toml').read_text(encoding='utf-8')
-    assert 'version = "3.18.3"' in pyproject
+    assert 'version = "3.19.0"' in pyproject
     assert 'version = "3.18.4"' not in pyproject
     init_text = (ROOT / '__init__.py').read_text(encoding='utf-8')
-    assert '__version__ = "3.18.3"' in init_text
+    assert '__version__ = "3.19.0"' in init_text
     cache_text = (ROOT / 'backtest' / 'cache_manager.py').read_text(
         encoding='utf-8')
     assert 'CODE_VERSION = "v2.4.0-cache"' in cache_text

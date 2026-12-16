@@ -53,6 +53,12 @@ from .report import (
     render_markdown,
 )
 
+# 组合覆盖层（P-058）
+from .overlay import (
+    build_exq1_overlay_weights,
+    exq1_overlay_universe,
+)
+
 # 健康度与漂移
 from .health_bridge import HealthMonitorAdapter
 from .unified_drift import UnifiedDriftReporter
@@ -103,4 +109,7 @@ __all__ = [
     'build_assumptions',
     'build_report',
     'render_markdown',
+    # 组合覆盖层（P-058）
+    'build_exq1_overlay_weights',
+    'exq1_overlay_universe',
 ]

@@ -387,7 +387,7 @@ class TestEndToEndStatic:
 # =============================================================================
 
 class TestVersionAnchor:
-    """当前版本（3.18.3）与 11 pin + 4 守卫一致（本文件守护核心 7 处）"""
+    """当前版本（3.19.0）与 11 pin + 4 守卫一致（本文件守护核心 7 处）"""
 
     ROOT = Path(__file__).resolve().parents[1]
 
@@ -395,21 +395,21 @@ class TestVersionAnchor:
         return (self.ROOT / rel).read_text(encoding='utf-8')
 
     def test_version_3_18_2_everywhere(self):
-        assert 'version = "3.18.3"' in self._read('pyproject.toml')
-        assert '__version__ = "3.18.3"' in self._read('__init__.py')
-        assert 'default="3.18.3"' in self._read('config_v2.py')
-        assert 'pipeline_version: str = "3.18.3"' in self._read('reporting.py')
-        assert '### v3.18.3' in self._read('README.md')
-        assert '## v3.18.3' in self._read('CHANGELOG.md')
+        assert 'version = "3.19.0"' in self._read('pyproject.toml')
+        assert '__version__ = "3.19.0"' in self._read('__init__.py')
+        assert 'default="3.19.0"' in self._read('config_v2.py')
+        assert 'pipeline_version: str = "3.19.0"' in self._read('reporting.py')
+        assert '### v3.19.0' in self._read('README.md')
+        assert '## v3.19.0' in self._read('CHANGELOG.md')
 
     def test_changelog_order(self):
         changelog = self._read('CHANGELOG.md')
-        assert changelog.index('## v3.18.3') < changelog.index('## v3.18.1')
+        assert changelog.index('## v3.19.0') < changelog.index('## v3.18.1')
         assert changelog.index('## v3.18.1') < changelog.index('## v3.18.0')
 
     def test_runtime_version_matches(self):
         import factor_pipeline
-        assert factor_pipeline.__version__ == '3.18.3'
+        assert factor_pipeline.__version__ == '3.19.0'
 
 
 # =============================================================================
