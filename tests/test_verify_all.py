@@ -12,6 +12,7 @@ _SPEC.loader.exec_module(_MOD)
 collect = _MOD.collect
 merge_status = _MOD.merge_status
 main = _MOD.main
+TOOLS = _MOD.TOOLS
 
 
 def _report(tool, ok=True, status=None, artifacts=None):
@@ -45,7 +46,10 @@ def test_t390_36_aggregate(tmp_path):
     assert len(summary["tools"]) == 3
     assert sum(item["n_checks"] for item in summary["tools"]) == 3
     assert summary["tools"][0]["sha8"] == ["82728ce1"]
-    assert summary["missing"] == ["contract_gate"]
+    written = {"verify_capacity_impact", "verify_stat_evidence",
+               "verify_portfolio_backtest"}
+    assert summary["missing"] == [t for t in TOOLS if t not in written]
+    assert "contract_gate" in summary["missing"]
 
 
 def test_t390_37_missing_tolerance(tmp_path):
@@ -56,7 +60,8 @@ def test_t390_37_missing_tolerance(tmp_path):
     assert code == 0
     summary = json.loads(out.read_text(encoding="utf-8"))
     assert summary["overall"] == "pass"
-    assert set(summary["missing"]) == {"verify_portfolio_backtest", "contract_gate"}
+    written = {"verify_capacity_impact", "verify_stat_evidence"}
+    assert summary["missing"] == [t for t in TOOLS if t not in written]
     assert [item["tool"] for item in summary["tools"]] == [
         "verify_capacity_impact", "verify_stat_evidence"]
 
@@ -86,3 +91,166 @@ def test_t390_41_collect_skips_non_dict(tmp_path):
     _write(tmp_path, _report("verify_capacity_impact", ok=True))
     reports = collect(tmp_path)
     assert set(reports) == {"verify_capacity_impact"}
+
+
+# =============================================================================
+# P-059 T059-13：verify_all 双 schema 适配（三族 schema / 负例 / TOOLS 注册表）
+# =============================================================================
+
+_OLD4 = ("verify_capacity_impact", "verify_stat_evidence",
+         "verify_portfolio_backtest", "contract_gate")
+_NEW5 = ("verify_pipeline_streaming", "verify_runtime_memory",
+         "p056_multiday_capacity", "p057_regime_capacity",
+         "p058_exq1_overlay")
+
+
+def _write_raw(directory, name, payload):
+    path = directory / name
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
+def test_t059_tools_registry_guard():
+    assert tuple(TOOLS[:4]) == _OLD4
+    assert len(TOOLS) == 9
+    assert len(set(TOOLS)) == 9
+    assert set(_NEW5) <= set(TOOLS)
+
+
+def test_t059_p058_p056_p057_schema_normalized(tmp_path):
+    d = tmp_path / "pass"
+    d.mkdir()
+    _write_raw(d, "a.json", {
+        "meta": {"p058": True}, "baseline": {}, "reconciliation": {},
+        "floor_sensitivity": {},
+        "checks": [{"id": "c1", "ok": True, "detail": ""}]})
+    _write_raw(d, "b.json", {
+        "meta": {"p056": True}, "baseline": {}, "multiday": {},
+        "delay_cost": {}, "execution_days": {},
+        "checks": [{"id": "c1", "ok": True}, {"id": "c2", "ok": True}]})
+    _write_raw(d, "c.json", {
+        "meta": {"p057": True}, "baseline": {},
+        "checks": [{"id": "c1", "ok": True}]})
+    out = d / "summary.json"
+    code = main(["--reports-dir", str(d), "--out", str(out)])
+    assert code == 0
+    summary = json.loads(out.read_text(encoding="utf-8"))
+    rows = {row["tool"]: row for row in summary["tools"]}
+    assert set(rows) == {"p056_multiday_capacity", "p057_regime_capacity",
+                         "p058_exq1_overlay"}
+    assert rows["p058_exq1_overlay"]["status"] == "pass"
+    assert rows["p058_exq1_overlay"]["n_checks"] == 1
+    assert rows["p056_multiday_capacity"]["n_checks"] == 2
+    assert all(t not in summary["missing"] for t in rows)
+
+    d2 = tmp_path / "fail"
+    d2.mkdir()
+    _write_raw(d2, "bad.json", {
+        "meta": {"p058": True}, "checks": [{"id": "c1", "ok": False}]})
+    out2 = d2 / "summary.json"
+    code = main(["--reports-dir", str(d2), "--out", str(out2)])
+    assert code == 1
+    summary = json.loads(out2.read_text(encoding="utf-8"))
+    rows = {row["tool"]: row for row in summary["tools"]}
+    assert rows["p058_exq1_overlay"]["status"] == "fail"
+    assert summary["overall"] == "fail"
+
+
+def test_t059_streaming_schema_normalized(tmp_path):
+    d = tmp_path / "eq"
+    d.mkdir()
+    _write_raw(d, "s.json", {"mode": "equivalence", "panel": {},
+                             "config": {}, "equivalence_pass": True})
+    reports = collect(d)
+    assert set(reports) == {"verify_pipeline_streaming"}
+    assert reports["verify_pipeline_streaming"]["status"] == "pass"
+    assert reports["verify_pipeline_streaming"]["checks"] == [
+        {"id": "equivalence_pass", "ok": True}]
+
+    d2 = tmp_path / "eq_fail"
+    d2.mkdir()
+    _write_raw(d2, "s.json", {"mode": "equivalence", "panel": {},
+                              "config": {}, "equivalence_pass": False})
+    reports = collect(d2)
+    assert reports["verify_pipeline_streaming"]["status"] == "fail"
+
+    d3 = tmp_path / "gate"
+    d3.mkdir()
+    _write_raw(d3, "g.json", {"mode": "streaming", "panel": {},
+                              "config": {},
+                              "gate": {"pass": None, "ratio_pass": False}})
+    reports = collect(d3)
+    assert reports["verify_pipeline_streaming"]["status"] == "fail"
+
+    d4 = tmp_path / "gate_none"
+    d4.mkdir()
+    _write_raw(d4, "g.json", {"mode": "baseline", "panel": {},
+                              "config": {},
+                              "gate": {"pass": None, "ratio_pass": None}})
+    reports = collect(d4)
+    assert reports["verify_pipeline_streaming"]["status"] == "pass"
+
+
+def test_t059_runtime_memory_schema_normalized(tmp_path):
+    d = tmp_path / "ok"
+    d.mkdir()
+    _write_raw(d, "r.json", {
+        "meta": {"p047": True}, "payload": {},
+        "cases": {"1": {"status": "ok"}, "4": {"status": "skipped"}},
+        "gate": {"pass": None}})
+    reports = collect(d)
+    assert set(reports) == {"verify_runtime_memory"}
+    assert reports["verify_runtime_memory"]["status"] == "pass"
+
+    d2 = tmp_path / "err"
+    d2.mkdir()
+    _write_raw(d2, "r.json", {
+        "meta": {"p047": True}, "payload": {},
+        "cases": {"4": {"status": "error"}}, "gate": {"pass": None}})
+    reports = collect(d2)
+    assert reports["verify_runtime_memory"]["status"] == "fail"
+
+    d3 = tmp_path / "gate_fail"
+    d3.mkdir()
+    _write_raw(d3, "r.json", {
+        "meta": {"p047": True}, "payload": {},
+        "cases": {"4": {"status": "ok"}}, "gate": {"pass": False}})
+    reports = collect(d3)
+    assert reports["verify_runtime_memory"]["status"] == "fail"
+
+
+def test_t059_all_tools_present_strict_pass(tmp_path):
+    """P-059 验收③：9 工具齐备时 --strict 不因 missing 退出 1。"""
+    for tool in _OLD4:
+        _write(tmp_path, _report(tool, ok=True))
+    _write_raw(tmp_path, "s.json", {"mode": "equivalence", "panel": {},
+                                    "config": {}, "equivalence_pass": True})
+    _write_raw(tmp_path, "r.json", {"meta": {"p047": True}, "payload": {},
+                                    "cases": {"4": {"status": "ok"}},
+                                    "gate": {"pass": None}})
+    _write_raw(tmp_path, "a.json", {"meta": {"p056": True},
+                                    "checks": [{"id": "c1", "ok": True}]})
+    _write_raw(tmp_path, "b.json", {"meta": {"p057": True},
+                                    "checks": [{"id": "c1", "ok": True}]})
+    _write_raw(tmp_path, "c.json", {"meta": {"p058": True},
+                                    "checks": [{"id": "c1", "ok": True}]})
+    out = tmp_path / "summary.json"
+    assert main(["--reports-dir", str(tmp_path), "--out", str(out),
+                 "--strict"]) == 0
+    summary = json.loads(out.read_text(encoding="utf-8"))
+    assert summary["missing"] == []
+    assert summary["overall"] == "pass"
+    assert len(summary["tools"]) == 9
+
+
+def test_t059_unknown_schema_skipped_and_legacy_priority(tmp_path):
+    _write_raw(tmp_path, "u.json", {"foo": 1})
+    _write_raw(tmp_path, "p.json", {
+        "tool": "contract_gate", "meta": {"p058": True},
+        "checks": [{"id": "c", "ok": True}]})
+    _write_raw(tmp_path, "m1.json", {"meta": {"p058": True}, "checks": []})
+    _write_raw(tmp_path, "m2.json", {"meta": {"p058": True}})
+    _write_raw(tmp_path, "m3.json", {"meta": {"p058": True}, "checks": "x"})
+    reports = collect(tmp_path)
+    assert set(reports) == {"contract_gate"}
+    assert reports["contract_gate"]["tool"] == "contract_gate"
