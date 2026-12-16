@@ -400,18 +400,6 @@ class FactorFingerprinter:
         # 返回最小p值（最显著的滞后阶）
         return float(lb_result['lb_pvalue'].min())
 
-    def _manual_ljungbox(self, series: pd.Series, lags: int) -> float:
-        """手动计算Ljung-Box统计量"""
-        n = len(series)
-        autocorrs = []
-        for lag in range(1, lags + 1):
-            autocorrs.append(series.autocorr(lag))
-
-        lb_stat = n * (n + 2) * sum([(r ** 2) / (n - i) for i, r in enumerate(autocorrs, 1)])
-        # 卡方分布p值
-        p_value = 1 - stats.chi2.cdf(lb_stat, lags)
-        return float(p_value)
-
     def _estimate_half_life(self, factor_data: pd.DataFrame) -> float:
         """
         估计自相关系数半衰期

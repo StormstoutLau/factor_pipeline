@@ -93,115 +93,6 @@ class TestThresholdCalibration(unittest.TestCase):
 
         print(f"[PASS] P0-2-01: 分位数校准: dynamic={dynamic_threshold:.4f}, static={static_threshold:.4f}")
 
-    def test_10_calibrator_class_output(self):
-        """
-        [P0-2-02] ThresholdCalibrator 类输出验证
-
-        传入 AR(1) 值列表，验证 calibrate() 返回正确的阈值。
-        """
-        from factor_pipeline.pipelines_v2 import ThresholdCalibrator
-
-        calibrator = ThresholdCalibrator(method='percentile')
-        result = calibrator.calibrate(self.CALIBRATION_AR1_VALUES)
-
-        self.assertIn('dynamic_threshold', result)
-        self.assertIn('static_threshold', result)
-        self.assertAlmostEqual(result['dynamic_threshold'], self.CALIBRATION_DYNAMIC_P25, delta=0.01)
-        self.assertAlmostEqual(result['static_threshold'], self.CALIBRATION_STATIC_P75, delta=0.01)
-
-        print(f"[PASS] P0-2-02: Calibrator 输出: {result}")
-
-    def test_11_calibrator_edge_cases(self):
-        """
-        [P0-2-03] 边界情况处理
-
-        - 空列表: 返回默认阈值
-        - 单值: 返回默认阈值
-        - 所有值相同: 返回默认阈值
-        - 含 NaN: 忽略 NaN 后计算
-        - 全部 NaN: 返回默认阈值
-        """
-        from factor_pipeline.pipelines_v2 import ThresholdCalibrator
-
-        calibrator = ThresholdCalibrator(method='percentile')
-
-        # 手工计算默认阈值
-        default_dynamic = 0.40
-        default_static = 0.80
-
-        # 空列表
-        result = calibrator.calibrate([])
-        self.assertEqual(result['dynamic_threshold'], default_dynamic)
-        self.assertEqual(result['static_threshold'], default_static)
-        print(f"[INFO] P0-2-03a: 空列表 → 默认阈值: {result}")
-
-        # 单值 [0.5]
-        result = calibrator.calibrate([0.5])
-        self.assertEqual(result['dynamic_threshold'], default_dynamic)
-        self.assertEqual(result['static_threshold'], default_static)
-        print(f"[INFO] P0-2-03b: 单值 → 默认阈值: {result}")
-
-        # 所有值相同 [0.6, 0.6, 0.6]
-        result = calibrator.calibrate([0.6, 0.6, 0.6])
-        self.assertEqual(result['dynamic_threshold'], default_dynamic)
-        self.assertEqual(result['static_threshold'], default_static)
-        print(f"[INFO] P0-2-03c: 所有相同 → 默认阈值: {result}")
-
-        # 含 NaN
-        values_with_nan = self.CALIBRATION_AR1_VALUES + [np.nan, np.nan]
-        result = calibrator.calibrate(values_with_nan)
-        self.assertAlmostEqual(result['dynamic_threshold'], self.CALIBRATION_DYNAMIC_P25, delta=0.01)
-        self.assertAlmostEqual(result['static_threshold'], self.CALIBRATION_STATIC_P75, delta=0.01)
-        print(f"[INFO] P0-2-03d: 含NaN → 忽略NaN后计算: {result}")
-
-        # 全部 NaN
-        result = calibrator.calibrate([np.nan, np.nan])
-        self.assertEqual(result['dynamic_threshold'], default_dynamic)
-        self.assertEqual(result['static_threshold'], default_static)
-        print(f"[INFO] P0-2-03e: 全部NaN → 默认阈值: {result}")
-
-        print("[PASS] P0-2-03: 所有边界情况处理正确")
-
-    def test_12_market_presets(self):
-        """
-        [P0-2-04] 市场预设阈值
-
-        不同市场有不同的 AR(1) 分布特征：
-          - A股: 因子普遍高自相关，阈值应更高
-          - 美股: 因子自相关较低，阈值应更低
-          - 加密货币: 因子接近白噪声，阈值应极低
-
-        手工验证各预设的合理性。
-        """
-        from factor_pipeline.pipelines_v2 import ThresholdCalibrator
-
-        # A股预设
-        calibrator_cn = ThresholdCalibrator(method='preset', preset='a_share')
-        result_cn = calibrator_cn.calibrate([])
-        self.assertGreater(result_cn['static_threshold'], 0.80,
-            msg="A股静态阈值应 > 0.80")
-        self.assertGreater(result_cn['dynamic_threshold'], 0.40,
-            msg="A股动态阈值应 > 0.40")
-        print(f"[INFO] P0-2-04a: A股预设: {result_cn}")
-
-        # 美股预设
-        calibrator_us = ThresholdCalibrator(method='preset', preset='us_equity')
-        result_us = calibrator_us.calibrate([])
-        self.assertAlmostEqual(result_us['static_threshold'], 0.75, delta=0.01)
-        self.assertAlmostEqual(result_us['dynamic_threshold'], 0.35, delta=0.01)
-        print(f"[INFO] P0-2-04b: 美股预设: {result_us}")
-
-        # 加密货币预设
-        calibrator_crypto = ThresholdCalibrator(method='preset', preset='crypto')
-        result_crypto = calibrator_crypto.calibrate([])
-        self.assertLess(result_crypto['static_threshold'], 0.60,
-            msg="加密货币静态阈值应 < 0.60")
-        self.assertLess(result_crypto['dynamic_threshold'], 0.30,
-            msg="加密货币动态阈值应 < 0.30")
-        print(f"[INFO] P0-2-04c: 加密货币预设: {result_crypto}")
-
-        print("[PASS] P0-2-04: 三种市场预设验证通过")
-
     def test_13_pipeline_v2_uses_calibrated_thresholds(self):
         """
         [P0-2-05] FactorProcessingPipelineV2 支持使用校准后的阈值
@@ -287,13 +178,14 @@ class TestThresholdCalibration(unittest.TestCase):
         """
         from factor_pipeline.pipelines_v2 import (
             FactorProcessingPipelineV2, PipelineV2Config,
-            ThresholdCalibrator
         )
         from factor_pipeline.modules.factor_fingerprint import FingerprintConfig, ClassificationConfig, MonitorConfig
 
         # 从校准用数据中提取 AR(1) 值
-        calibrator = ThresholdCalibrator(method='percentile')
-        cal_result = calibrator.calibrate(self.CALIBRATION_AR1_VALUES)
+        cal_result = {
+            'dynamic_threshold': self.CALIBRATION_DYNAMIC_P25,
+            'static_threshold': self.CALIBRATION_STATIC_P75,
+        }
 
         # 使用校准后的阈值创建配置
         config = PipelineV2Config(

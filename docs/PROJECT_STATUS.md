@@ -323,6 +323,11 @@ v3.5.x (远期)     内生性-溢价诊断交互 — ❌ 不实现 (P-027 Stage 
 | — | Claude 评审遗留 3.1/3.2（decay 输入/符号/HAC；FM t 的 T_eff） | ✅ **P-032**（done，v3.11.4：Step 1-10 完成，CHECKLIST 53/53，全量 2316/36/0） | [REVIEW_V3.3.0_STRICT](private/REVIEW_V3.3.0_STRICT.md) §3.1-3.2 |
 | — | Anderson-Rubin 后验检验 (中性化质量监控) | ✅ v3.2.0 (`enable_ar_check`, 默认关闭) | v3.2.0 Step 8；P-011 裁决：关闭 |
 
+> 🗂 **Claude 评审遗留总索引**（[REVIEW_V3.3.0_STRICT.md](private/REVIEW_V3.3.0_STRICT.md)，2026-07-15；19 项 = 4 严重 + 7 中等 + 8 轻微；Appendix B 2026-07-22 源码复审确认）：**18/18 有处置，2026-12-16 残尾死代码清理完成**。
+> - **P0（4/4）**：#1 DF τ → **P-036**（v3.11.7，MacKinnon 2010 响应面）；#2 断点 sup-F → `e6eddf1`（Andrews 1993 临界值）+ v3.4.13（短样本守卫）+ v3.5.3（ADR-049 bootstrap）；#3 Oster δ → `e6eddf1`（Oster 2019 Eq.5）；#4 Little MCAR → **P-036** + **P-043**（输入契约/N>80）。
+> - **P1（7/7）**：#5 衰减显著性、#6 stable/suspect 阈值 → **P-032**（v3.11.4）+ **P-033**（v3.11.6）；#7 White 检验、#8 滚动窗口 → **P-037**（v3.17.1）；#9 E8 标准化 + Ferson-Schadt 署名 → **P-035**（v3.11.5）；#10 MNAR 标签 → `e6eddf1`（returns 相关判 MAR）；#11 软路由死代码 → **v3.4.0**（ADR-042，删 3 路由函数 + 5 配置字段）+ **2026-12-16 清理**（删 `_merge_transition_weights` / `ThresholdCalibrator`；`_ks_migration_significance` 保留 BH-FDR 测试）；#12 OOS 中性化 NaN → **P-031**（v3.11.3）。
+> - **P2/轻微（§7 #13~#18 + Appendix B P2-1~P2-8）**：#13 运算符优先级 → `e6eddf1`；#14 AET 死路径 → **P-031**；#15 文档漂移 7 处 → **P-031**（3 处）+ v3.4.0/`e6eddf1`（运行期文档对齐；README/CHANGELOG/CODE_WIKI 旧版段保留历史快照）；#16 学术归属 + tox → **P-038**（7447516）+ **P-042a**（删 `volume_data`）；#17 `chow_max_stat` → `e6eddf1`；#18 VR z2 → **P-036**；Appendix B P2-7 `_manual_ljungbox` → **2026-12-16 清理**删除。
+
 ---
 
 ### v3.1.0 消融实验 (已有) — 保留历史参考
