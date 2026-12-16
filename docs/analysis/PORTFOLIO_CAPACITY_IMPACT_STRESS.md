@@ -8,6 +8,7 @@
 > Q5 容量 5-11 亿, 冲击后超额归零 — 与其「低风险画像溢价」定性一致, 不可产品化。
 > **复审状态**: 已异构复审 (2026-11-17, 5 视角 × 8 探针, **PASS_WITH_FIXES**; 0 推翻 / 0 重大 — 见 §12)
 > **后续复算（2026-12-16，P-056）**: 本报告 §2.2/§7/§8 的单日成交假设已由 [PORTFOLIO_CAPACITY_MULTIDAY_RECOMPUTE.md](PORTFOLIO_CAPACITY_MULTIDAY_RECOMPUTE.md) 按 h=1/2/3 日均匀拆分执行 + 延迟成本复算（全样本日频 + 分钟窗标定分层披露）；本报告原文保留为 2026-11-17 历史快照。
+> **后续复算（2026-12-16，P-057）**: 本报告 §8 的流动性 regime / 极端月（2024-02 等）压力测试已由 [PORTFOLIO_CAPACITY_REGIME_STRESS.md](PORTFOLIO_CAPACITY_REGIME_STRESS.md) 按月末全市场 21 日 ADV 五分位、κ 三情景与 AveW 4 窗复算；本报告原文保留为 2026-11-17 历史快照。
 
 ---
 
