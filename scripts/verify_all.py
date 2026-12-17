@@ -27,6 +27,13 @@ TOOLS = (
 )
 
 
+def _normalize_artifacts(out):
+    """浅拷贝 out 并把非 list 的 artifacts 归一为 []（缺失/null/标量/dict）。"""
+    if not isinstance(out.get("artifacts"), list):
+        out["artifacts"] = []
+    return out
+
+
 def _checks_from_payload(payload, tool):
     """p05x 对账 schema：要求非空 checks 列表；不合法 → None（跳过）。"""
     checks = payload.get("checks")
@@ -34,8 +41,7 @@ def _checks_from_payload(payload, tool):
         return None
     out = dict(payload)
     out["tool"] = tool
-    out.setdefault("artifacts", [])
-    return out
+    return _normalize_artifacts(out)
 
 
 def normalize_report(payload):
@@ -44,7 +50,7 @@ def normalize_report(payload):
         return None
     tool = payload.get("tool")
     if isinstance(tool, str) and tool:
-        return dict(payload)                 # legacy 路径优先（内容原样，浅拷贝）
+        return _normalize_artifacts(dict(payload))  # legacy 优先；artifacts 非 list → []
     meta = payload.get("meta")
     meta = meta if isinstance(meta, dict) else {}
     if meta.get("p058") is True:
@@ -68,8 +74,7 @@ def normalize_report(payload):
         out["tool"] = "verify_runtime_memory"
         out["checks"] = checks
         out["status"] = "fail" if any(not c["ok"] for c in checks) else "pass"
-        out.setdefault("artifacts", [])
-        return out
+        return _normalize_artifacts(out)
     if all(k in payload for k in ("mode", "panel", "config")):
         if "equivalence_pass" in payload:
             ok = bool(payload.get("equivalence_pass"))
@@ -77,8 +82,7 @@ def normalize_report(payload):
             out["tool"] = "verify_pipeline_streaming"
             out["checks"] = [{"id": "equivalence_pass", "ok": ok}]
             out["status"] = "pass" if ok else "fail"
-            out.setdefault("artifacts", [])
-            return out
+            return _normalize_artifacts(out)
         gate = payload.get("gate")
         if isinstance(gate, dict) and ("pass" in gate or "ratio_pass" in gate):
             checks = []
@@ -90,8 +94,7 @@ def normalize_report(payload):
             out["tool"] = "verify_pipeline_streaming"
             out["checks"] = checks
             out["status"] = "pass" if all(c["ok"] for c in checks) else "fail"
-            out.setdefault("artifacts", [])
-            return out
+            return _normalize_artifacts(out)
     return None
 
 

@@ -2,6 +2,7 @@
 """I13：overlay 权重有效域/归一化/剔除/下限不变量（P-058）。"""
 import numpy as np
 import pandas as pd
+from scipy.stats import rankdata
 
 from backtest.overlay import build_exq1_overlay_weights, exq1_overlay_universe
 
@@ -24,6 +25,19 @@ def _frames(panel):
     mv = frame(np.tile(panel.mktcap, (close.shape[0], 1)))
     return (frame(panel.factor), frame(ret), universe, tradable, mv,
             frame(panel.amount))
+
+
+def _independent_rank_pct(frame):
+    """独立平均秩（scipy rankdata；不依赖 pandas rank，作为 O-5 独立锚点）。"""
+    arr = frame.to_numpy(dtype=float)
+    out = np.full(arr.shape, np.nan)
+    for i in range(arr.shape[0]):
+        row = arr[i]
+        valid = np.isfinite(row)
+        n = int(valid.sum())
+        if n:
+            out[i, valid] = rankdata(row[valid], method="average") / n
+    return out
 
 
 def check_i13(panel):
@@ -68,7 +82,15 @@ def check_i13(panel):
     if bad.any():
         return False, "exclude_violation first_bad=%s" % (
             tuple(int(v) for v in np.argwhere(bad)[0]),)
-    return True, "overlay domain/rowsum/floor/exclude ok (rows=%d)" % len(w)
+    ind_mv = _independent_rank_pct(mv.where(universe))
+    ind_amt = _independent_rank_pct(amount.where(universe))
+    ind_excl = _independent_rank_pct(factor.where(valid))
+    bad = held & ((ind_mv <= 0.3) | (ind_amt <= 0.3) | (ind_excl <= 0.2))
+    if bad.any():
+        return False, "anchor_rank_violation first_bad=%s" % (
+            tuple(int(v) for v in np.argwhere(bad)[0]),)
+    return True, ("overlay domain/rowsum/floor/exclude ok (rows=%d); "
+                  "independent_rank anchor ok") % len(w)
 
 
 register(Invariant("I13_overlay_weights_domain", "backtest.overlay",

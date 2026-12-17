@@ -12,6 +12,7 @@ _SPEC.loader.exec_module(_MOD)
 collect = _MOD.collect
 merge_status = _MOD.merge_status
 main = _MOD.main
+normalize_report = _MOD.normalize_report
 TOOLS = _MOD.TOOLS
 
 
@@ -254,3 +255,71 @@ def test_t059_unknown_schema_skipped_and_legacy_priority(tmp_path):
     reports = collect(tmp_path)
     assert set(reports) == {"contract_gate"}
     assert reports["contract_gate"]["tool"] == "contract_gate"
+
+
+# =============================================================================
+# P-060 T060-1：O-1 artifacts 非 list 窄归一（缺失/null/标量/dict → []）
+# =============================================================================
+
+
+def test_t060_o1_normalize_artifacts_non_list():
+    base = {"tool": "verify_capacity_impact",
+            "checks": [{"id": "c1", "ok": True}]}
+    for value in (None, "x", {"a": 1}, 3):
+        payload = dict(base, artifacts=value)
+        out = normalize_report(payload)
+        assert out["artifacts"] == []
+        assert payload["artifacts"] == value  # 浅拷贝：不修改入参
+    payload = dict(base)  # 缺失 artifacts 键
+    assert normalize_report(payload)["artifacts"] == []
+    keep = [{"path": "a.json", "sha256": "ab" * 32}]
+    assert normalize_report(dict(base, artifacts=keep))["artifacts"] == keep
+    assert normalize_report(dict(base, artifacts=[]))["artifacts"] == []
+
+
+def test_t060_o1_new_schemas_artifacts_null(tmp_path):
+    payloads = {
+        "p058": {"meta": {"p058": True},
+                 "checks": [{"id": "c1", "ok": True}],
+                 "artifacts": None},
+        "p047": {"meta": {"p047": True},
+                 "cases": {"1": {"status": "ok"}},
+                 "gate": {"pass": None}, "artifacts": None},
+        "eq": {"mode": "equivalence", "panel": {}, "config": {},
+               "equivalence_pass": True, "artifacts": None},
+        "gate": {"mode": "baseline", "panel": {}, "config": {},
+                 "gate": {"pass": None}, "artifacts": None},
+    }
+    for key, payload in payloads.items():
+        out = normalize_report(payload)
+        assert out is not None, key
+        assert out["artifacts"] == [], key
+        assert payload["artifacts"] is None, key
+    no_key = {"meta": {"p058": True}, "checks": [{"id": "c1", "ok": True}]}
+    assert normalize_report(no_key)["artifacts"] == []
+    d = tmp_path / "dir"
+    d.mkdir()
+    _write_raw(d, "p058.json", payloads["p058"])
+    _write_raw(d, "p047.json", payloads["p047"])
+    _write_raw(d, "eq.json", payloads["eq"])
+    reports = collect(d)
+    assert set(reports) == {"p058_exq1_overlay", "verify_runtime_memory",
+                            "verify_pipeline_streaming"}
+    assert all(row["artifacts"] == [] for row in reports.values())
+
+
+def test_t060_o1_main_legacy_null_no_crash(tmp_path):
+    _write_raw(tmp_path, "legacy_null.json", {
+        "tool": "verify_capacity_impact",
+        "checks": [{"id": "c1", "ok": True}],
+        "artifacts": None,
+    })
+    out = tmp_path / "summary.json"
+    code = main(["--reports-dir", str(tmp_path), "--out", str(out)])
+    assert code == 0
+    summary = json.loads(out.read_text(encoding="utf-8"))
+    rows = {row["tool"]: row for row in summary["tools"]}
+    assert summary["overall"] == "pass"
+    assert rows["verify_capacity_impact"]["status"] == "pass"
+    assert rows["verify_capacity_impact"]["n_artifacts"] == 0
+    assert rows["verify_capacity_impact"]["sha8"] == []

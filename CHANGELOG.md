@@ -1,5 +1,33 @@
 # 开发日志 (Changelog)
 
+## 未发版 — P-059 观察项小清理批（P-060）(未发版/不升版本, 2026-12-16)
+
+### 概览
+
+闭环 P-059 Step 10 审计观察项 O-1/O-2/O-4/O-5 与台账小漂移：聚合器 `artifacts: null` 归一、I13/I14/I16/I18/I19 变异负例、I13/I16 独立锚点、dev-log/CHANGELOG `spec/` 指针回溯 P-056~P-059。纯测试/只读聚合脚本/文档，不改生产、不升版本（保持 3.19.0）。
+
+### 变更
+
+- **O-1（`scripts/verify_all.py`）**：`normalize_report` 四类返回路径（legacy / p05x / runtime / streaming）统一把非 list 的 `artifacts`（缺失/null/标量/dict）窄归一为 `[]`；`collect`/`main`/`TOOLS`/summary/退出码语义不变；legacy `artifacts: null` 时 `main` 不再抛 `TypeError`。
+- **O-2（`tests/invariants/test_invariant_sensitivity.py`，新）**：I13/I14/I16/I18/I19 各补 1 条 monkeypatch 变异负例（篡改 invariant 模块内符号 → `check_iN` 返回 `(False, detail)`）；`tests/invariants` 收集 23 → 28。
+- **O-5（`tests/invariants/overlay.py` / `alignment.py`）**：I13 增补独立平均秩锚点（scipy `rankdata`，不依赖 pandas `rank`）；I16 增补 3×2 手工常量面板锚点（硬编码期望值）；原同构性质断言保留；披露共模残余风险（不宣称彻底消除）。
+- **O-4（文档）**：新增 `docs/dev-log/DEV-LOG-2026-12-16.md`（P-060 本批 + P-056~P-059 回溯摘要）；本段与 `## v3.19.0` 段末 P-058 规范指针；历史批次指针回填见下。
+- **台账**：`docs/PROJECT_STATUS.md` L157 补「现行至 P-060」、§2 P2 表三处陈旧 pending（P-018/P-029/P-030）更新为 done；`docs/SPEC_COMPLIANCE.md` P 范围 → `P-001 ~ P-060`、ADR 范围 → `ADR-001 ~ ADR-062`。
+- **测试**：`tests/test_verify_all.py` 新增 T060-1 3 例；四文档 `spec/p060-p059-observations-cleanup/`；不升版本（3.19.0）、零新增依赖、生产零改动。
+
+### 可见变化
+
+- `verify_all` 对 legacy `artifacts: null` 不再崩溃（按 `n_artifacts=0`、`sha8=[]` 聚合）；非 null 行为逐位不变。
+- 不变量测试增 5 条敏感性负例与 I13/I16 独立锚点（`tests/invariants` 28 例）；生产代码、版本 3.19.0、锚点与缓存键不变。
+- 规范指针：`spec/p060-p059-observations-cleanup/`（RESEARCH / DESIGN / IMPLEMENTATION / CHECKLIST）。
+
+### 历史批次指针回填（P-056~P-059）
+
+- P-056 多日执行模型 exQ1 容量真实口径复算（不升版本 3.18.3）：`spec/p056-multiday-capacity-recompute/`
+- P-057 流动性 regime / 极端月 exQ1 容量压力测试（不升版本 3.18.3）：`spec/p057-regime-capacity-stress/`
+- P-058 exQ1 覆盖层工程化（v3.19.0）：`spec/p058-exq1-overlay-engineering/`
+- P-059 测试补齐：模拟数据/不变量与集成测试覆盖新模块（不升版本 3.19.0）：`spec/p059-test-coverage-new-modules/`
+
 ## v3.19.0 — exQ1 覆盖层工程化（P-058）(已实施, 2026-12-16)
 
 ### 概览
@@ -17,6 +45,7 @@
 
 - 生产包新增组合覆盖层 API（仅负面剔除，不做多头选股）；研究报告结论首次以生产代码 + 对账脚本形式可复现。
 - 版本 **3.18.3 → 3.19.0**（minor）；容量锚点 `out/capacity_impact.json` 不变；历史 P-056/P-057 报告文本保留 3.18.3。
+- **规范指针**：[spec/p058-exq1-overlay-engineering/](spec/p058-exq1-overlay-engineering/)（RESEARCH / DESIGN / IMPLEMENTATION / CHECKLIST）。
 
 ## v3.18.3 — 消融脚本收尾与 L2 市值 NaN 守卫（P-055）(已实施, 2026-12-16)
 

@@ -20,6 +20,20 @@ def _same(a, b):
     return (a == b) | (np.isnan(a) & np.isnan(b))
 
 
+# O-5 独立锚点：3×2 手工常量面板（期望值为硬编码十进制，不复制生产公式）
+_ANCHOR_CLOSE = np.array([[10.0, 20.0],
+                          [11.0, 20.0],
+                          [12.1, 18.0]])
+_ANCHOR_OPEN = np.array([[10.0, 19.0],
+                         [10.5, 21.0],
+                         [12.0, 17.5]])
+_ANCHOR_RET = np.array([[np.nan, np.nan],
+                        [0.1, 0.0],
+                        [0.1, -0.1]])
+_ANCHOR_GAP = np.array([[0.05, 0.05],
+                        [0.09090909090909091, -0.125]])
+
+
 def check_i16(panel):
     close, open_ = panel.close, panel.open
     r, _ = build_aligned_returns(close, open_, "same_close")
@@ -45,7 +59,16 @@ def check_i16(panel):
     if not _same(r[:t + 1], r2[:t + 1]).all():
         return False, "lookahead first_diff=%s" % (
             tuple(int(v) for v in np.argwhere(~_same(r[:t + 1], r2[:t + 1]))[0]),)
-    return True, "alignment same_close/gap identity + no-lookahead ok"
+    r_anchor, _ = build_aligned_returns(_ANCHOR_CLOSE, _ANCHOR_OPEN, "same_close")
+    if not np.allclose(r_anchor, _ANCHOR_RET, rtol=0.0, atol=1e-12,
+                       equal_nan=True):
+        return False, "anchor same_close mismatch"
+    g_anchor = compute_overnight_gap(_ANCHOR_CLOSE, _ANCHOR_OPEN)
+    if not np.allclose(g_anchor, _ANCHOR_GAP, rtol=0.0, atol=1e-12,
+                       equal_nan=True):
+        return False, "anchor gap mismatch"
+    return True, ("alignment same_close/gap identity + no-lookahead ok; "
+                  "anchor constants ok")
 
 
 register(Invariant("I16_alignment_same_close_identity", "backtest.alignment",
